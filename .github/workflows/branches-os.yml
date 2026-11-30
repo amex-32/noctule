@@ -21,11 +21,11 @@ jobs:
             # contenu exact de main, puis on retire ce qui ne sert pas à ce système
             git rm -q -r --cached . && git clean -q -fdx && git checkout -q origin/main -- .
             case "$os" in
-              windows) git rm -q -- launcher/icon.icns install.sh Installer.command launcher/sonar.sh launcher/Sonar.command ;;
-              mac)     git rm -q -- launcher/icon.ico install.ps1 Installer.cmd launcher/Sonar.bat launcher/sonar.sh ;;
-              linux)   git rm -q -- launcher/icon.ico launcher/icon.icns install.ps1 Installer.cmd launcher/Sonar.bat Installer.command launcher/Sonar.command ;;
+              windows) git rm -q -f -- launcher/icon.icns install.sh Installer.command launcher/sonar.sh launcher/Sonar.command ;;
+              mac)     git rm -q -f -- launcher/icon.ico install.ps1 Installer.cmd launcher/Sonar.bat launcher/sonar.sh ;;
+              linux)   git rm -q -f -- launcher/icon.ico launcher/icon.icns install.ps1 Installer.cmd launcher/Sonar.bat Installer.command launcher/Sonar.command ;;
             esac
-            git rm -q -r -- .github
+            git rm -q -r -f -- .github
             git diff --cached --quiet || git commit -q -m "Version $os : $(git log -1 --format=%s origin/main)"
             git push -q origin "$os"
           done
