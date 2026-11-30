@@ -123,3 +123,21 @@ except a.AssistantError as e:
     assert 'https' in str(e)
 
 print('OK - assistant')
+
+# délai : 10 min pour Ollama local (chargement + réponse entière), 2 min ailleurs
+_seen = []
+_orig = a._real_post
+a._real_post = lambda u, h, b, timeout=0: (_seen.append(timeout), b'{"message": {"content": "ok"}}')[1]
+try:
+    a.ask({'provider': 'local', 'endpoint': '', 'model': '', 'api_key': ''}, 'q')
+    assert _seen == [a.LOCAL_TIMEOUT], _seen
+finally:
+    a._real_post = _orig
+_seen.clear()
+try:
+    a.ask({'provider': 'local', 'endpoint': '', 'model': '', 'api_key': ''}, 'q', post=lambda *a: (_ for _ in ()).throw(TimeoutError()))
+except a.AssistantError as e:
+    assert 'min' in str(e), e
+else:
+    raise AssertionError('délai non signalé')
+print('délai local OK')
