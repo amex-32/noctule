@@ -306,7 +306,10 @@ class Store:
             raise KeyError(inv_id)
         strip = lambda rows: [{k: v for k, v in r.items() if k not in ('id', 'inv_id')} for r in rows]  # noqa: E731
         ents = [{k: v for k, v in e.items() if k != 'inv_id'} for e in self.entities(inv_id)]
-        links = [{k: v for k, v in r.items() if k not in ('id', 'inv_id')} for r in self.links(inv_id)]
+        # historique des modifications de chaque relation joint à l'export (import : champ ignoré)
+        links = [{**{k: v for k, v in r.items() if k not in ('id', 'inv_id')},
+                  'history': [{k: v for k, v in h.items() if k not in ('id', 'link_id')}
+                              for h in self.link_history(r['id'])]} for r in self.links(inv_id)]
         return {'format': 'sonar-investigation', 'version': 3, 'investigation': inv,
                 'events': strip(self.events(inv_id)), 'results': strip(self.results(inv_id)),
                 'reports': strip(self.reports(inv_id)), 'entities': ents, 'links': links}

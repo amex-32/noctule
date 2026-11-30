@@ -5,7 +5,10 @@ import time
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
+from urllib.parse import urlparse
 
+import analysis
+import assistant
 import exports
 import security
 import settings
@@ -364,6 +367,14 @@ class ReportsPage(_Page):
             ttk.Radiobutton(row, text=FORMAT_LABELS.get(f, f.upper()), value=f, variable=self.fmt).pack(side='left', padx=(0, 10))
         self.gen = ttk.Button(row, text='Générer', style='Accent.TButton', command=self._generate)
         self.gen.pack(side='left', padx=10)
+        opt = ttk.Frame(self.body)
+        opt.pack(anchor='w', pady=(0, 6))
+        ttk.Label(opt, text='Modèle :').pack(side='left', padx=(0, 6))
+        self.tpl = tk.StringVar(value=exports.TEMPLATE_LABELS['complet'])
+        ttk.Combobox(opt, textvariable=self.tpl, state='readonly', width=14,
+                     values=list(exports.TEMPLATE_LABELS.values())).pack(side='left', padx=(0, 14))
+        self.ai = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opt, text='Ajouter une synthèse IA (facultatif)', variable=self.ai).pack(side='left')
         self.status = ttk.Label(self.body, text='', style='Muted.TLabel')
         self.status.pack(anchor='w')
         ttk.Label(self.body, text="Les secrets de config.ini sont masqués dans tous les formats. "
@@ -402,12 +413,30 @@ class ReportsPage(_Page):
             return
         app, inv_id = self.app, inv['id']
         secrets = app.secrets()
+        tpl = next((k for k, v in exports.TEMPLATE_LABELS.items() if v == self.tpl.get()), 'complet')
+        cfg, sent, note = None, None, ''
+        if self.ai.get():
+            cfg = settings.ai_config()
+            if not assistant.enabled(cfg):
+                note, cfg = ' Synthèse IA ignorée : assistant non configuré.', None
+            else:
+                sent = security.redact_all(app.db.export(inv_id), secrets)  # envoyé tel que montré
+                if assistant.is_external(cfg) and not self._confirm_external(
+                        cfg, assistant.payload_preview(cfg, analysis.SUMMARY_QUESTION, sent)):
+                    note, cfg = ' Synthèse IA non envoyée (refus).', None
         self.gen.state(['disabled'])
         self.status.configure(text='Génération en cours…')
 
         def work():
+            nonlocal note
+            summary = ''
             try:
-                exports.write(app.db.export(inv_id), fmt, path, secrets=secrets)
+                if cfg:
+                    try:
+                        summary = analysis.summarize(cfg, sent)
+                    except Exception as exc:  # noqa: BLE001 : le rapport reste généré sans synthèse
+                        note = ' Synthèse IA indisponible : ' + security.redact(str(exc), secrets)[:200]
+                exports.write(app.db.export(inv_id), fmt, path, secrets=secrets, template=tpl, ai_summary=summary)
                 app.ui(done)
             except Exception as exc:  # noqa: BLE001 : toute erreur d'export est montrée
                 app.ui(fail, security.redact(str(exc), secrets))
@@ -416,7 +445,7 @@ class ReportsPage(_Page):
             self.gen.state(['!disabled'])
             app.db.add_report(inv_id, f'Rapport {fmt.upper()}', path)
             app.db.event(inv_id, 'rapport', '', os.path.basename(path))
-            self.status.configure(text=f'Rapport enregistré : {os.path.basename(path)}')
+            self.status.configure(text=f'Rapport enregistré : {os.path.basename(path)}.{note}')
             if app.active == inv_id:
                 self.refresh()
             app.L.open_path(path)
@@ -426,6 +455,14 @@ class ReportsPage(_Page):
             self.status.configure(text='')
             messagebox.showerror('Rapport', text)
         threading.Thread(target=work, daemon=True).start()
+
+    def _confirm_external(self, cfg, preview):
+        """Même règle que l'assistant : texte exact montré, confirmation avant tout envoi externe."""
+        ep = (cfg.get('endpoint') or '').strip() or assistant.PROVIDERS[cfg['provider']][1]
+        host = urlparse(ep).hostname or ep
+        return theme.text_dialog(self.app, 'Envoi vers un service externe',
+                                 f"Le texte ci-dessous sera envoyé à {host} pour la synthèse IA. "
+                                 "Les secrets de config.ini sont masqués. Continuer ?", preview)
 
     def _open(self, _e=None):
         sel = self.tv.selection()
