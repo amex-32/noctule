@@ -54,8 +54,33 @@ Statuts : fait (testé), en cours, à faire.
 | 14 | Graphe avancé | fait |
 | 15 | Rapports professionnels | fait |
 | 16 | Tableau de bord et ergonomie | fait |
-| 17 | Tests multi-systèmes et distribution | à faire |
+| 17 | Tests multi-systèmes et distribution | fait (Windows vérifié ; Linux et macOS via CI, à confirmer) |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 17 : tests, optimisation et distribution
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Lanceur de tests : un sous-processus par `test_*.py`, résumé OK / FAIL, code de sortie ; `--integration` pour les tests facultatifs | `launcher/run_tests.py` | lui-même (16 fichiers de test) | fait |
+| Intégration continue : Windows, Linux (`xvfb-run`), macOS, Python 3.12, permissions en lecture seule, sans secret | `.github/workflows/tests.yml` | validation YAML | fait (Windows vérifié en local ; Linux et macOS via CI, à confirmer au premier passage) |
+| Installateurs vérifiés sans exécution : `bash -n`, analyseur PowerShell, chemins cités, pas de `config.ini`, pas de `curl` vers `sh` | `launcher/test_install.py` | idem | fait |
+| Migrations : bases v0 et v1 jusqu'à la dernière version sans perte ; ancien export v1 (v2 : `test_graph.py`) | `launcher/test_migration.py` | idem | fait |
+| Intégration facultative : vrai Ollama local (lecture seule), DNS ; `SKIP` sans Ollama ni réseau | `launcher/test_integration_ollama.py` | lancé seulement avec `--integration` | fait |
+| Distribution : version unique `VERSION`, archives par système depuis `git ls-files`, workflow sur tag `v*` (artefacts, aucune release) | `launcher/build_release.py`, `.github/workflows/release.yml` | `launcher/test_build_release.py` | fait |
+| Documentation technique, procédure de mise à jour et de désinstallation | `docs/architecture.md` | relue contre le code | fait |
+
+Mesures (Windows, Python 3.12, base de 300 entités et 299 relations ; aucun code d'optimisation modifié, donc mesures identiques avant et après) :
+
+| Point | Mesure | Décision |
+|---|---|---|
+| Démarrage de l'application | 334 ms ; 3,7 Mo en pic | rien à corriger |
+| Rafraîchissement du tableau de bord | 14 ms | rien à corriger |
+| Disposition du graphe, 300 nœuds | 582 ms ; 0,1 Mo | déjà bornée (moins d'itérations au-delà de 150 nœuds) ; 1 000 nœuds : 1,9 s |
+| Rapport HTML / PDF (300 entités, 299 relations) | 7 ms / 669 ms ; 5,5 Mo en pic (PDF) | rien à corriger |
+
+Limites : tests exécutés en local sous Windows seulement ; Linux et macOS sont couverts par `tests.yml`, à confirmer au premier passage de la CI. `install.ps1` n'est qu'analysé (jamais exécuté), les installateurs ne sont pas lancés en test, et un `bash -n` ou une analyse PowerShell impossibles sont affichés « SKIP ». Les archives reprennent l'arbre de travail des fichiers suivis par git (un nouveau fichier, dont `VERSION`, doit être ajouté à git pour y figurer). Mise à jour et désinstallation : procédure documentée, aucun mécanisme automatique. Téléchargement, interruption et reprise d'un modèle testés avec un faux serveur Ollama (`test_local_ai.py`), jamais avec un vrai ; appels aux fournisseurs d'IA simulés. Mesures faites une seule fois sur un seul PC.
+
+Revue de sécurité : 0 correction. Archives construites uniquement depuis `git ls-files` avec refus explicite de config.ini, Data/, Reports/, Tools/, tor-data et .env ; workflows en lecture seule (`contents: read`), sans secret, release.yml sur tag seulement et sans publication automatique.
 
 ### Phase 16 : tableau de bord et ergonomie
 
