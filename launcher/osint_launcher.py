@@ -3,6 +3,7 @@ la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé da
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
 import configparser
+import logging
 import os
 import queue
 import re
@@ -20,6 +21,8 @@ from tkinter import ttk, messagebox
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import name_search as ns  # noqa: E402
 import report_runner as rr  # noqa: E402
+import security  # noqa: E402
+import store  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
@@ -39,6 +42,14 @@ else:
     TOR_EXE = shutil.which('tor') or '/usr/bin/tor'
 TOR_PORT = 9050
 MAX_SCREEN_LINES = 5000
+DEFAULT_TIMEOUT = 30 * 60  # secondes ; un outil bloqué est arrêté (clé 'timeout' par outil, None = jamais)
+LOG_FILE = os.path.join(store.DATA_DIR, 'logs', 'sonar.log')
+log = logging.getLogger('sonar')
+log.addHandler(logging.NullHandler())  # tests : pas de trace sur la console
+CONSENT = ("Nouvelle investigation sur « {} ».\n\n"
+           "Confirmes-tu agir dans un cadre légal : sur toi-même, avec l'autorisation explicite de la personne "
+           "ou du propriétaire de la cible, ou dans le cadre d'une mission autorisée ?\n\n"
+           "Ta réponse est enregistrée dans la chronologie de l'investigation.")
 CONSENSUS_DIR = os.path.join(TOOLS_DIR, 'Consensus')  # paquet d'installation ; l'appli s'installe dans le profil
 CONSENSUS_CMD = os.path.join(os.path.expanduser('~'), '.local', 'share', 'consensus-app', 'bin',
                              'consensus.cmd' if WIN else 'consensus')
@@ -126,7 +137,8 @@ TOOLS = [
      'cmd': ['python', '-m', 'sherlock_project', '{variants}', '--no-color', '--csv', '--folderoutput', '{outdir}']},
     {'name': 'Maigret (pseudos probables)', 'cat': 'Nom / Prénom', 'input': 'name', 'folder': 'maigret',
      'desc': "Comme Sherlock, avec plus de détails par profil. Long : un rapport PDF par pseudo.",
-     'cmd': ['python', '-m', 'maigret', '{variants}', '--pdf', '--folderoutput', '{outdir}'], 'native_pdf': True},
+     'cmd': ['python', '-m', 'maigret', '{variants}', '--pdf', '--folderoutput', '{outdir}'], 'native_pdf': True,
+     'timeout': 3 * 3600},
     {'name': 'Toutatis', 'cat': 'Réseaux sociaux', 'input': 'pseudo', 'folder': 'toutatis',
      'desc': "Instagram : infos d'un compte (email/téléphone masqués, ID, bio...). "
              "Nécessite le sessionid Instagram dans launcher\\config.ini. "
@@ -155,7 +167,7 @@ TOOLS = [
              '{target}']},
     {'name': 'ngrok', 'cat': 'Réseau', 'input': 'port', 'folder': None,
      'desc': "Expose un port local sur Internet (nécessite un compte ngrok). Bouton Arrêter pour couper.",
-     'cmd': ['ngrok', 'http', '{target}', '--log', 'stdout']},
+     'cmd': ['ngrok', 'http', '{target}', '--log', 'stdout'], 'timeout': None},
     {'name': 'OnionSearch', 'cat': 'Dark web', 'input': 'query', 'folder': 'DarkWeb/OnionSearch', 'tor': True,
      'desc': "Cherche le mot-clé sur les moteurs de recherche .onion (via Tor). Résultats aussi en CSV.",
      'cmd': ['python', '-c', ONIONSEARCH, '{target}', '--limit', '3',
@@ -399,7 +411,7 @@ def _new_pdfs(dirs, since):
     return found
 
 
-def execute_all(tool, raws, on_line, on_start, cancel):
+def execute_all(tool, raws, on_line, on_start, cancel, on_done=None):
     """Lance chaque outil de tool['all'] à la suite, puis écrit la synthèse. Retourne (0, synthèse, liens)."""
     target = build_command(tool, raws)[2]
     by_name = {t['name']: t for t in TOOLS}
@@ -410,8 +422,9 @@ def execute_all(tool, raws, on_line, on_start, cancel):
             continue
         on_line(f'\n===== {name} ({i}/{len(tool["all"])}) =====')
         try:
-            rc, path, links = execute(by_name[name], raws, on_line, on_start)
+            rc, path, links = execute(by_name[name], raws, on_line, on_start, cancel=cancel, on_done=on_done)
         except Exception as exc:  # un outil en échec n'arrête pas la série
+            log.exception('%s : échec', name)
             on_line(f'{name} : échec ({exc})')
             rc, path, links = -1, None, []
         results.append((name, None if cancel.is_set() else rc, path, len(links)))
@@ -422,21 +435,29 @@ def execute_all(tool, raws, on_line, on_start, cancel):
     return 0, path, list(links_by_url)
 
 
-def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None):
-    """Lance l'outil, transmet chaque ligne, range le rapport. Retourne (code, chemin du rapport, liens)."""
+def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None, on_done=None):
+    """Lance l'outil, transmet chaque ligne, range le rapport. Retourne (code, chemin du rapport, liens).
+    on_done(outil, code, rapport, liens) est appelé pour chaque outil terminé (chaque outil d'une série)."""
+    cancel = cancel or threading.Event()
     if tool.get('all'):
-        return execute_all(tool, raws, on_line, on_start, cancel or threading.Event())
+        return execute_all(tool, raws, on_line, on_start, cancel, on_done)
     args, cwd, target, shown = build_command(tool, raws)
     outdir = rr.target_dir(target)
     os.makedirs(outdir, exist_ok=True)  # les rapports natifs des outils y vont aussi
+    secrets = security.config_secrets(CONFIG_FILE)
     lines = []
 
     def emit(line):
+        line = security.redact(line, secrets)  # un outil qui réaffiche ses arguments ne fuit pas le cookie
         lines.append(line)
         on_line(line)
 
     start = time.time() - 1
+    log.info('Lancement %s : %s', tool['name'], ' '.join(shown))
     if tool.get('tor') and not ensure_tor(emit):
+        rc = -1
+    elif cancel.is_set():  # « Arrêter » pendant le démarrage de Tor
+        emit('Arrêté avant le lancement.')
         rc = -1
     else:
         # PYTHONUTF8 : sans lui, certains outils plantent en écrivant leurs fichiers (encodage Windows)
@@ -444,18 +465,46 @@ def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, c
         try:
             proc = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     stdin=subprocess.DEVNULL, text=True, encoding='utf-8',
-                                    errors='replace', env=env, creationflags=CREATE_NO_WINDOW)
+                                    errors='replace', env=env, **security.popen_group_kwargs())
         except OSError as exc:
             emit(f"Impossible de lancer {args[0]} : {exc}")
             rc = -1
         else:
+            security.track(proc)
             on_start(proc)
-            for raw_line in proc.stdout:
-                line = rr.clean_line(raw_line)
-                if line is not None:
-                    emit(line)
-            rc = proc.wait()
+            timeout = tool.get('timeout', DEFAULT_TIMEOUT)
+            timed_out, finished = threading.Event(), threading.Event()
+
+            def watch():  # « Arrêter » et délai maximal, jusqu'à la fin de la lecture (enfants compris)
+                deadline = time.time() + timeout if timeout else None
+                while not finished.wait(0.5):
+                    if cancel.is_set() or (deadline and time.time() > deadline):
+                        if not cancel.is_set():
+                            timed_out.set()
+                        security.kill_tree(proc)
+                        return
+
+            threading.Thread(target=watch, daemon=True).start()
+            try:
+                for raw_line in proc.stdout:
+                    line = rr.clean_line(raw_line)
+                    if line is not None:
+                        emit(line)
+                rc = proc.wait()
+            finally:
+                finished.set()
+            if timed_out.is_set():
+                emit(f'Arrêté : délai maximal dépassé ({timeout / 60:g} min).')
+    log.info('Fin %s : code %s', tool['name'], rc)
     links = rr.extract_links(lines)
+    path = _report(tool, target, shown, rc, lines, links, outdir, cwd, start, emit)
+    if on_done:
+        on_done(tool['name'], rc, path, links)
+    return rc, path, links
+
+
+def _report(tool, target, shown, rc, lines, links, outdir, cwd, start, emit):
+    """Range le PDF natif de l'outil s'il en a produit un, sinon écrit le rapport. Retourne son chemin."""
 
     if tool.get('native_pdf'):
         natives = []
@@ -472,12 +521,12 @@ def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, c
             if links:  # le PDF natif reste intact ; les liens trouvés sont mis à côté
                 with open(rr.report_path(tool['name'] + '_liens', target, '.txt'), 'w', encoding='utf-8') as f:
                     f.write('\n'.join(links))
-            return rc, max(natives, key=os.path.getmtime), links
+            return max(natives, key=os.path.getmtime)
         emit("(Pas de PDF natif produit : rapport généré à partir de la sortie.)")
 
     path = rr.report_path(tool['name'], target)
     rr.write_pdf(path, tool['name'], target, shown, rc, lines, links)
-    return rc, path, links
+    return path
 
 
 def install_command(tool):
@@ -529,6 +578,10 @@ class App(tk.Tk):
         self._tools_view = []
         self.screen_lines = 0
         self.protocol('WM_DELETE_WINDOW', self.on_close)
+        self.db = store.Store()
+        self.inv_id = None
+        security.setup_log(LOG_FILE, lambda: security.config_secrets(CONFIG_FILE))
+        log.info('Démarrage de Sonar')
 
         left = ttk.Frame(self, padding=8)
         left.pack(side='left', fill='y')
@@ -684,10 +737,20 @@ class App(tk.Tk):
             return
         raws = self.raw_values()
         try:
-            build_command(tool, raws)
+            target = build_command(tool, raws)[2]
         except ValueError as exc:
             messagebox.showwarning('Saisie', str(exc))
             return
+        inv = self.db.by_target(target)
+        if inv is None:  # première recherche sur cette cible : cadre légal confirmé et enregistré
+            if not messagebox.askyesno('Cadre légal', CONSENT.format(target)):
+                return
+            inv = self.db.get(self.db.create(
+                name=target, target=target, categories=tool['cat'],
+                scope=f"Autorisation confirmée par l'utilisateur le {store.now()}"))
+        self.inv_id = inv_id = inv['id']
+        self.running_name = tool['name']
+        self.db.event(inv_id, 'lancement', tool['name'], f'Cible : {target}')
         self.output.configure(state='normal')
         self.output.delete('1.0', 'end')
         self.output.configure(state='disabled')
@@ -701,24 +764,46 @@ class App(tk.Tk):
 
         self.cancel = cancel = threading.Event()
 
+        def record(name, rc, path, links):  # chaque outil terminé : chronologie, résultats, rapport
+            self.db_safe('event', inv_id, 'fin', name, f'Code {rc}, {len(links)} lien(s)')
+            self.db_safe('add_results', inv_id, name, links)
+            if path:
+                self.db_safe('add_report', inv_id, name, path)
+
         def worker():
             try:
                 result = execute(tool, raws,
                                  on_line=lambda l: self.events.put(('line', l)),
-                                 on_start=lambda p: self.events.put(('proc', p)), cancel=cancel)
+                                 on_start=lambda p: self.events.put(('proc', p)), cancel=cancel, on_done=record)
+                if tool.get('all'):
+                    self.db_safe('add_report', inv_id, 'Synthèse', result[1])
                 self.events.put(('done', result))
             except Exception as exc:  # rapport impossible : on l'affiche au lieu de planter
-                self.events.put(('error', str(exc)))
+                log.exception('Erreur pendant %s', tool['name'])
+                msg = security.redact(str(exc), security.config_secrets(CONFIG_FILE))
+                self.db_safe('event', inv_id, 'erreur', tool['name'], msg)
+                self.events.put(('error', msg))
 
         threading.Thread(target=worker, daemon=True).start()
 
     def stop(self):
         if self.proc is None:
             return
-        self.cancel.set()  # « tous les outils » : pas d'outil suivant
-        if self.proc != 'starting':
-            self.proc.terminate()
+        self.cancel.set()  # le fil de l'outil l'arrête avec ses enfants ; pas d'outil suivant
+        if self.inv_id:
+            self.db_safe('event', self.inv_id, 'arrêt', self.running_name, 'Arrêt manuel')
         self.status.set('Arrêt demandé, écriture du rapport...')
+
+    def db_safe(self, method, *args):
+        """Écriture en base sans bloquer l'interface si la base est indisponible (verrou, disque plein)."""
+        try:
+            getattr(self.db, method)(*args)
+        except Exception:
+            log.exception('Base de données : %s', method)
+
+    def report_callback_exception(self, *exc_info):
+        log.error('Erreur interface', exc_info=exc_info)  # trace masquée dans le journal
+        messagebox.showerror('Erreur', security.redact(str(exc_info[1]), security.config_secrets(CONFIG_FILE)))
 
     def poll(self):
         try:
@@ -780,8 +865,10 @@ class App(tk.Tk):
             self.status.set('Installation lancée dans une fenêtre console.')
 
     def on_close(self):
-        if self.proc not in (None, 'starting'):
-            self.proc.terminate()
+        if self.proc is not None:
+            self.cancel.set()  # pas d'outil suivant ni de lancement après Tor
+            if self.proc != 'starting':
+                security.kill_tree(self.proc, grace=1)  # tout de suite : les fils s'arrêtent avec l'app
         stop_tor()
         self.destroy()
 

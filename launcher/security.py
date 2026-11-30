@@ -1,0 +1,131 @@
+"""Sécurité : masquage des secrets, noms de dossiers sûrs, arrêt complet des processus, journal."""
+import configparser
+import logging
+import logging.handlers
+import os
+import re
+import signal
+import subprocess
+import time
+import urllib.parse
+
+WIN = os.name == 'nt'
+MASK = '<secret masqué>'
+RESERVED = {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(10)), *(f'LPT{i}' for i in range(10))}
+
+
+def config_secrets(config_file):
+    """Toutes les valeurs de config.ini (sessionid, futures clés API) : à masquer partout."""
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read(config_file, encoding='utf-8')
+    values = (cfg.get(s, k).strip().strip('"\'').strip() for s in cfg.sections() for k in cfg[s])
+    return [v for v in values if len(v) >= 6]  # valeurs trop courtes : risque de masquer du texte normal
+
+
+def redact(text, secrets):
+    """Remplace chaque secret et ses formes encodées / décodées (URL, minuscules) par un masque."""
+    for s in secrets:
+        raw = urllib.parse.unquote(s)
+        quoted = urllib.parse.quote(raw, safe='')
+        forms = {s, raw, quoted, re.sub(r'%[0-9A-F]{2}', lambda m: m.group().lower(), quoted)}
+        for form in sorted(forms, key=len, reverse=True):  # le plus long d'abord
+            text = text.replace(form, MASK)
+    return text
+
+
+def safe_dirname(text, limit=80):
+    """Nom de dossier sans séparateur ni « . » / « .. » : une cible ne sort jamais de Reports."""
+    name = re.sub(r'[^A-Za-z0-9._@+-]+', '_', text)[:limit].strip('. ')
+    if name.split('.')[0].upper() in RESERVED:  # CON, NUL, COM1... : périphériques sous Windows
+        name = '_' + name
+    return name or '_'
+
+
+def popen_group_kwargs():
+    """Lance l'outil dans son propre groupe de processus, pour pouvoir arrêter aussi ses enfants."""
+    if WIN:
+        return {'creationflags': 0x08000000 | 0x00000200}  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+    return {'start_new_session': True}
+
+
+def track(proc):
+    """Windows : place l'outil dans un « job » ; tuer le job tue aussi les enfants, même si le parent
+    est déjà sorti (taskkill /T ne les retrouve plus). Le job meurt aussi si Sonar se ferme."""
+    if not WIN:
+        return
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+    class Basic(ctypes.Structure):
+        _fields_ = [('a', ctypes.c_int64), ('b', ctypes.c_int64), ('LimitFlags', wintypes.DWORD),
+                    ('c', ctypes.c_size_t), ('d', ctypes.c_size_t), ('e', wintypes.DWORD),
+                    ('f', ctypes.c_size_t), ('g', wintypes.DWORD), ('h', wintypes.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [('Basic', Basic), ('Io', ctypes.c_uint64 * 6), ('i', ctypes.c_size_t * 4)]
+
+    k32.CreateJobObjectW.restype = wintypes.HANDLE
+    job = k32.CreateJobObjectW(None, None)
+    info = Extended()
+    info.Basic.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if job and k32.SetInformationJobObject(wintypes.HANDLE(job), 9, ctypes.byref(info), ctypes.sizeof(info)) \
+            and k32.AssignProcessToJobObject(wintypes.HANDLE(job), wintypes.HANDLE(int(proc._handle))):
+        # shortcut: un enfant créé avant l'assignation (quelques ms) échappe au job ; taskkill /T le couvre
+        proc.sonar_job = (k32, job)
+
+
+def kill_tree(proc, grace=5):
+    """Arrête le processus et tous ses enfants (terminate seul laisse tourner les sous-processus)."""
+    if WIN:
+        if proc.poll() is None:
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000)
+        job = getattr(proc, 'sonar_job', None)
+        if job:
+            from ctypes import wintypes
+            job[0].TerminateJobObject(wintypes.HANDLE(job[1]), 1)
+        return
+    try:  # le groupe peut survivre au parent : on le vise même si le parent est sorti
+        os.killpg(proc.pid, signal.SIGTERM)
+        deadline = time.time() + grace
+        while proc.poll() is None and time.time() < deadline:
+            time.sleep(0.1)
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+class RedactFilter(logging.Filter):
+    def __init__(self, secrets_fn):
+        super().__init__()
+        self.secrets_fn = secrets_fn
+
+    def filter(self, record):
+        msg = record.getMessage()
+        if record.exc_info:  # la trace d'erreur peut contenir la commande : masquée aussi
+            msg += '\n' + logging.Formatter().formatException(record.exc_info)
+            record.exc_info = record.exc_text = None
+        record.msg = redact(msg, self.secrets_fn())
+        record.args = ()
+        return True
+
+
+def setup_log(path, secrets_fn):
+    """Journal de l'application (tournant, 1 Mo x 3), secrets masqués."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handler = logging.handlers.RotatingFileHandler(path, maxBytes=1_000_000, backupCount=3, encoding='utf-8')
+    handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
+    handler.addFilter(RedactFilter(secrets_fn))
+    log = logging.getLogger('sonar')
+    log.setLevel(logging.INFO)
+    log.addHandler(handler)
+    private(os.path.dirname(path))
+    private(path)
+    return log
+
+
+def private(path):
+    """Droits 700/600 sur Linux/macOS (données d'enquête). Sans effet sous Windows."""
+    if not WIN and os.path.exists(path):
+        os.chmod(path, 0o700 if os.path.isdir(path) else 0o600)

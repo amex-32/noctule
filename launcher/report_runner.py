@@ -9,6 +9,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
 
+import security
+
 REPORT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Reports'))
 # couleurs (CSI) et liens cliquables (OSC 8) des terminaux
 ANSI_RE = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)')
@@ -52,7 +54,7 @@ def safe(text):
 
 def target_dir(target):
     """Dossier de la cible (un par email, pseudo, numéro...). Ne crée rien."""
-    return os.path.join(REPORT_DIR, re.sub(r'[^A-Za-z0-9._@+-]+', '_', target)[:80])
+    return os.path.join(REPORT_DIR, security.safe_dirname(target))  # « .. » ne sort pas de Reports
 
 
 def report_path(name, target, ext='.pdf'):
