@@ -15,6 +15,7 @@ Objet `app` (fenêtre principale, `osint_launcher.App`) :
 | `app.show(name)` | affiche une page : `dashboard`, `investigations`, `search`, `graph`, `enrich`, `tools`, `reports`, `localai`, `assistant`, `settings` |
 | `app.search_category(cat)` | ouvre la page Recherche sur une catégorie de `CATEGORIES` |
 | `app.ui(fn, *args)` | exécute `fn(*args)` sur le fil Tk (sûr depuis un autre fil) |
+| `app.notify(text, level='info')` | bandeau non bloquant (`info`, `ok`, `error`), fil Tk seulement (sinon `app.ui(app.notify, ...)`) ; facultatif pour les pages (`pages._notify`) |
 | `app.secrets()` | valeurs de `config.ini` à masquer (à passer à `exports.write`, à `security.redact`) |
 | `app.ensure_investigation(target, categories='')` | investigation active sur la cible ; la crée après confirmation du cadre légal ; `None` si refus |
 | `app.fonts` | `{'base','title','h2','mono','big'}` |
