@@ -18,7 +18,8 @@ def config_secrets(config_file):
     """Toutes les valeurs de config.ini (sessionid, futures clés API) : à masquer partout."""
     cfg = configparser.ConfigParser(interpolation=None)
     cfg.read(config_file, encoding='utf-8')
-    values = (cfg.get(s, k).strip().strip('"\'').strip() for s in cfg.sections() for k in cfg[s])
+    values = (cfg.get(s, k).strip().strip('"\'').strip() for s in cfg.sections() for k in cfg[s]
+              if not (s == 'ai' and k in ('provider', 'model', 'endpoint')))  # réglages non secrets
     return [v for v in values if len(v) >= 6]  # valeurs trop courtes : risque de masquer du texte normal
 
 
@@ -31,6 +32,17 @@ def redact(text, secrets):
         for form in sorted(forms, key=len, reverse=True):  # le plus long d'abord
             text = text.replace(form, MASK)
     return text
+
+
+def redact_all(obj, secrets):
+    """Masque les secrets dans toutes les chaînes d'une structure."""
+    if isinstance(obj, str):
+        return redact(obj, secrets)
+    if isinstance(obj, dict):
+        return {k: redact_all(v, secrets) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [redact_all(v, secrets) for v in obj]
+    return obj
 
 
 def safe_dirname(text, limit=80):

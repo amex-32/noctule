@@ -1,0 +1,177 @@
+"""Assistant d'analyse optionnel pour Sonar (stdlib uniquement, HTTP brut)."""
+import json
+import urllib.error
+import urllib.request
+from urllib.parse import urlparse
+
+# id -> (libellé, endpoint par défaut, modèle par défaut)
+PROVIDERS = {
+    'anthropic': ('Anthropic', 'https://api.anthropic.com', 'claude-sonnet-5-5'),
+    'openai': ('OpenAI (compatible)', 'https://api.openai.com/v1', 'gpt-4.1-mini'),
+    'local': ('Local (Ollama)', 'http://localhost:11434/v1', 'llama3.1'),
+}
+ANTHROPIC_VERSION = '2023-06-01'
+TIMEOUT = 120
+
+SYSTEM_PROMPT = (
+    "Tu es un assistant d'analyse OSINT pour une enquête autorisée. "
+    "Sépare clairement ta réponse en trois rubriques, avec ces titres exacts : "
+    "« Faits (sources citées) », « Correspondances possibles », « Hypothèses (à vérifier) ». "
+    "Ne présente jamais une hypothèse comme un fait. Cite l'outil ou la source de chaque fait. "
+    "Propose les prochaines vérifications en n'utilisant que des méthodes passives et légales. "
+    "Refuse d'aider pour du harcèlement, du traque (stalking), du doxxing malveillant, "
+    "le contournement d'authentification ou de protections. "
+    "Indique quand les données sont insuffisantes. Réponds en français."
+)
+
+
+class AssistantError(Exception):
+    """Erreur lisible (français), sans clé API."""
+
+
+def _name(cfg):
+    return (cfg or {}).get('provider', '') or ''
+
+
+def enabled(cfg):
+    return _name(cfg) in PROVIDERS
+
+
+def _endpoint(cfg):
+    return ((cfg.get('endpoint') or '').strip() or PROVIDERS[_name(cfg)][1]).rstrip('/')
+
+
+def _model(cfg):
+    return (cfg.get('model') or '').strip() or PROVIDERS[_name(cfg)][2]
+
+
+def is_external(cfg):
+    if not enabled(cfg):
+        return False
+    host = urlparse(_endpoint(cfg)).hostname or ''
+    return host.lower() not in ('localhost', '127.0.0.1', '::1')
+
+
+def context_text(data, max_chars=12000):
+    data = data or {}
+    inv = data.get('investigation') or {}
+    ents = data.get('entities') or []
+    byid = {e.get('id'): e.get('value', '?') for e in ents}
+    out = []
+    for key, label in (('name', 'Enquête'), ('target', 'Cible'), ('scope', 'Périmètre'),
+                       ('notes', 'Notes'), ('description', 'Description')):
+        if inv.get(key):
+            out.append(f"{label} : {inv[key]}")
+    res = data.get('results') or []
+    if res:
+        out.append("\nRésultats :")
+        for r in res:
+            tools = r.get('tools')
+            tools = ', '.join(tools) if isinstance(tools, (list, tuple)) else (tools or '')
+            out.append(f"- [{r.get('kind', '')}] {r.get('value', '')} (outils : {tools}; statut : {r.get('status', '')})")
+    if ents:
+        out.append("\nEntités par confiance :")
+        groups = {}
+        for e in ents:
+            groups.setdefault(str(e.get('confidence', 'inconnue')), []).append(e)
+        for conf, items in sorted(groups.items()):
+            out.append(f"[{conf}]")
+            for e in items:
+                note = f" - {e['note']}" if e.get('note') else ''
+                out.append(f"- {e.get('kind', '')} : {e.get('value', '')} (source : {e.get('source', '')}){note}")
+    links = data.get('links') or []
+    if links:
+        out.append("\nLiens :")
+        for l in links:
+            out.append(f"- {byid.get(l.get('src'), l.get('src'))} --{l.get('relation', '')}--> "
+                       f"{byid.get(l.get('dst'), l.get('dst'))} (confiance : {l.get('confidence', '')}; source : {l.get('source', '')})")
+    events = (data.get('events') or [])[-30:]
+    if events:
+        out.append("\nDerniers événements :")
+        for ev in events:
+            out.append(f"- {ev.get('ts', '')} {ev.get('kind', '')} {ev.get('tool', '')} {ev.get('detail', '')}".rstrip())
+    text = '\n'.join(out)
+    if len(text) > max_chars:
+        text = text[:max_chars] + "\n[... contexte tronqué ...]"
+    return text
+
+
+def _user_text(question, data):
+    if data is None:
+        return question
+    return f"Contexte de l'enquête :\n{context_text(data)}\n\nQuestion : {question}"
+
+
+def payload_preview(cfg, question, data):
+    return _user_text(question, data)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None  # une redirection ferait fuiter la clé API vers un autre hôte
+
+
+def _real_post(url, headers, body):
+    req = urllib.request.Request(url, data=body, headers=headers, method='POST')
+    with urllib.request.build_opener(_NoRedirect).open(req, timeout=TIMEOUT) as r:
+        return r.read()
+
+
+def _clean(msg, key):
+    return msg.replace(key, '***') if key else msg
+
+
+def _http_message(e, key):
+    if e.code in (401, 403):
+        return 'Clé API refusée'
+    if e.code == 429:
+        return 'Limite de requêtes atteinte'
+    detail = ''
+    try:
+        err = json.loads(e.read().decode('utf-8', 'replace')).get('error')
+        detail = err.get('message', '') if isinstance(err, dict) else str(err or '')
+    except Exception:
+        pass
+    return _clean(f"Erreur HTTP {e.code}" + (f" : {detail[:300]}" if detail else ''), key)
+
+
+def ask(cfg, question, data=None, post=None):
+    if not enabled(cfg):
+        raise AssistantError("Assistant désactivé : choisissez un fournisseur dans les réglages.")
+    name, key = _name(cfg), (cfg.get('api_key') or '').strip()
+    if name in ('anthropic', 'openai') and not key:
+        raise AssistantError("Clé API manquante pour ce fournisseur.")
+    base, model, text = _endpoint(cfg), _model(cfg), _user_text(question, data)
+    if is_external(cfg) and not base.lower().startswith('https://'):
+        raise AssistantError("Service externe : une adresse https est obligatoire.")
+    headers = {'content-type': 'application/json'}
+    if name == 'anthropic':
+        url = base + '/v1/messages'
+        headers.update({'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION})
+        body = {'model': model, 'max_tokens': 4096, 'system': SYSTEM_PROMPT,
+                'messages': [{'role': 'user', 'content': text}]}
+    else:
+        url = base + '/chat/completions'
+        if key:
+            headers['Authorization'] = 'Bearer ' + key
+        body = {'model': model, 'messages': [{'role': 'system', 'content': SYSTEM_PROMPT},
+                                             {'role': 'user', 'content': text}]}
+    try:
+        raw = (post or _real_post)(url, headers, json.dumps(body).encode('utf-8'))
+    except urllib.error.HTTPError as e:
+        raise AssistantError(_http_message(e, key)) from None
+    except urllib.error.URLError:
+        host = urlparse(base).hostname or base
+        hint = ' Ollama est-il lancé ?' if name == 'local' else ''
+        raise AssistantError(f"Service injoignable : {host}.{hint}".replace('..', '.')) from None
+    except (TimeoutError, OSError):
+        raise AssistantError("Délai dépassé ou service injoignable.") from None
+    try:
+        j = json.loads(raw.decode('utf-8'))
+        if name == 'anthropic':
+            out = ''.join(b.get('text', '') for b in j['content'] if b.get('type') == 'text')
+        else:
+            out = j['choices'][0]['message']['content']
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        raise AssistantError("Réponse du service illisible.") from None
+    return (out or '').strip()

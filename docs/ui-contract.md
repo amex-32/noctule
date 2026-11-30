@@ -1,0 +1,28 @@
+# Contrat des pages de l'interface
+
+Chaque page est une classe `ttk.Frame` : `__init__(self, master, app)` construit ses widgets, `refresh(self)` recharge
+les données (appelée à chaque affichage de la page et quand l'investigation active change). La page affiche
+son propre titre (`ttk.Label(..., style='Title.TLabel')`). Aucune page ne bloque le fil Tk : tout appel réseau ou
+sous-processus passe par un `threading.Thread(daemon=True)` et revient avec `app.ui(fn, *args)`.
+
+Objet `app` (fenêtre principale, `osint_launcher.App`) :
+
+| Membre | Rôle |
+|---|---|
+| `app.db` | `store.Store` (investigations, events, results, reports, entities, links ; voir `store.py`) |
+| `app.active` | id de l'investigation active, ou `None` |
+| `app.set_active(inv_id)` | change l'investigation active (en-tête et pages rafraîchis) |
+| `app.show(name)` | affiche une page : `dashboard`, `investigations`, `search`, `graph`, `enrich`, `tools`, `reports`, `assistant`, `settings` |
+| `app.search_category(cat)` | ouvre la page Recherche sur une catégorie de `CATEGORIES` |
+| `app.ui(fn, *args)` | exécute `fn(*args)` sur le fil Tk (sûr depuis un autre fil) |
+| `app.secrets()` | valeurs de `config.ini` à masquer (à passer à `exports.write`, à `security.redact`) |
+| `app.ensure_investigation(target, categories='')` | investigation active sur la cible ; la crée après confirmation du cadre légal ; `None` si refus |
+| `app.fonts` | `{'base','title','h2','mono','big'}` |
+| `app.L` | module `osint_launcher` : `TOOLS`, `CATEGORIES`, `INPUTS`, `tool_folder`, `install_command`, `open_console`, `open_path`, `resolve_exe`, `REPORT_DIR`, `rr` (`report_runner`) |
+| `app.log` | `logging.Logger` (secrets masqués) |
+
+Modules : `theme` (`C` couleurs, `CONF` couleur par confiance, `scrolled`, `text_dialog`), `settings`
+(`FIELDS`, `get`, `put`, `ai_config`), `enrich`, `exports`, `assistant`, `security`.
+
+Confiance : `store.CONFIDENCE = ('vérifié', 'possible', 'hypothèse')`. Les trois niveaux sont toujours affichés
+séparément ; une hypothèse n'est jamais présentée comme un fait.
