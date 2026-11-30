@@ -16,9 +16,9 @@ jobs:
           for os in windows mac linux; do
             git checkout -q -B "$os" origin/main
             case "$os" in
-              windows) git rm -q -- install.sh Installer.command launcher/lancer-osint.sh "launcher/Lancer OSINT.command" ;;
-              mac)     git rm -q -- install.ps1 Installer.cmd "launcher/Lancer OSINT.bat" launcher/lancer-osint.sh ;;
-              linux)   git rm -q -- install.ps1 Installer.cmd "launcher/Lancer OSINT.bat" Installer.command "launcher/Lancer OSINT.command" ;;
+              windows) git rm -q -- launcher/icon.icns install.sh Installer.command launcher/lancer-osint.sh "launcher/Lancer OSINT.command" ;;
+              mac)     git rm -q -- launcher/icon.ico install.ps1 Installer.cmd "launcher/Lancer OSINT.bat" launcher/lancer-osint.sh ;;
+              linux)   git rm -q -- launcher/icon.ico launcher/icon.icns install.ps1 Installer.cmd "launcher/Lancer OSINT.bat" Installer.command "launcher/Lancer OSINT.command" ;;
             esac
             git rm -q -r -- .github
             git commit -q -m "Version $os (générée depuis main)"

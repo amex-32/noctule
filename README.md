@@ -80,7 +80,8 @@ copy launcher\config.example.ini launcher\config.ini
 - installe ses dépendances Python (`requirements.txt`, sinon `pip install -e .`) ;
 - télécharge les exécutables Windows de PhoneInfoga et xurlfind3r dans `bin/` ;
 - télécharge le paquet de la dernière release de [Consensus](https://github.com/OSINT-Experts-Society/Consensus-OSINT) dans `Tools/Consensus/` (son installation se lance ensuite avec le bouton Consensus du lanceur) ;
-- saute les outils déjà présents : on peut le relancer sans risque.
+- saute les outils déjà présents : on peut le relancer sans risque ;
+- propose à la fin un raccourci « Lancer OSINT » sur le Bureau, avec le logo de l'app (aussi sur macOS et Linux).
 
 Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (supprimer d'abord son dossier pour un nouveau clone).
 

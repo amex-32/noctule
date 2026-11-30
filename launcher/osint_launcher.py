@@ -520,6 +520,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title('Lanceur OSINT')
+        self.iconphoto(True, tk.PhotoImage(file=os.path.join(HERE, 'icon.png')))
         self.geometry('1080x720')
         self.minsize(900, 600)
         self.proc = None
