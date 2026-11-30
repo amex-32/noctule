@@ -18,7 +18,8 @@ import security
 import settings
 import theme
 
-ROOT_KIND = {'email': 'email', 'ip': 'ip', 'domain': 'domaine', 'url': 'url', 'address': 'adresse'}
+ROOT_KIND = {'email': 'email', 'ip': 'ip', 'domain': 'domaine', 'url': 'url', 'address': 'adresse',
+             'username': 'pseudo', 'phone': 'téléphone'}
 NOCONSOLE = 0x08000000 if os.name == 'nt' else 0
 
 
@@ -100,7 +101,7 @@ class EnrichPage(ttk.Frame):
             ttk.Checkbutton(r, text=info['label'], variable=v,
                             state='disabled' if missing else 'normal').pack(side='left')
             ttk.Label(r, style='Muted.TLabel',
-                      text=f"  → {info['service']}" + ('  (clé requise, absente)' if missing else '')
+                      text=f"  → {enrich.service_of(m, t)}" + ('  (clé requise, absente)' if missing else '')
                       ).pack(side='left')
         if not self.running:
             self.run_btn.configure(state='normal')
@@ -113,7 +114,7 @@ class EnrichPage(ttk.Frame):
             messagebox.showinfo('Enrichissement', 'Coche au moins un module.')
             return
         target = self.target
-        services = '\n'.join(f"- {enrich.MODULES[m]['service']}" for m in chosen)
+        services = '\n'.join(f"- {enrich.service_of(m, target)}" for m in chosen)
         if not messagebox.askyesno('Confirmer l\'envoi',
                                    f'Services qui seront contactés :\n{services}\n\nDonnée envoyée : {target}'):
             return
@@ -127,7 +128,7 @@ class EnrichPage(ttk.Frame):
         threading.Thread(target=self._work, args=(inv, target, chosen), daemon=True).start()
 
     def _work(self, inv, target, chosen):
-        app, total, added = self.app, len(chosen), 0
+        app, total, added, allf = self.app, len(chosen), 0, []
         root_kind = ROOT_KIND.get(enrich.kind_of(target), 'adresse')
         for i, m in enumerate(chosen, 1):
             info = enrich.MODULES[m]
@@ -139,6 +140,7 @@ class EnrichPage(ttk.Frame):
                 app.db.add_findings(inv, root_kind, target, found)
                 app.db.event(inv, 'enrichissement', info['label'], f'{len(found)} résultat(s)')
                 added += len(found)
+                allf += found
             except Exception as e:  # EnrichError ou autre : on continue avec le module suivant
                 msg = f"{info['label']} : " + security.redact(str(e), app.secrets())
                 app.ui(self._error_row, msg)
@@ -146,6 +148,14 @@ class EnrichPage(ttk.Frame):
                     app.db.event(inv, 'erreur', info['label'], msg)
                 except Exception:
                     pass
+        try:  # liens évidents entre catégories (email -> domaine, url -> hôte)
+            extra = enrich.derive(allf, target)
+            if extra:
+                app.ui(self._rows, 'Liens dérivés', extra)
+                app.db.add_findings(inv, root_kind, target, extra)
+                added += len(extra)
+        except Exception:
+            pass
         app.ui(self._done, added)
 
     def _set_status(self, text):

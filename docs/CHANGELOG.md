@@ -2,6 +2,11 @@
 
 ## Non publié
 
+### Phase 13 : enrichissement avancé
+- Email : DNS du domaine (MX, SPF, DMARC) et détection de domaine jetable. Pseudo : profil GitHub public. Téléphone : format E.164 et pays, hors ligne. IP : DNS inverse et ASN. Domaine : technologies web.
+- Nouveaux types de cible `username` et `phone` ; liens dérivés (email -> domaine, url -> hôte) ajoutés au graphe.
+- Tests dans `test_enrich.py` (faux accès réseau).
+
 ### Phase 12 : gestionnaire de plugins
 - Plugins décrits par un fichier JSON (`plugins/`), validés, approuvés par l'utilisateur (empreinte sha256) avant toute exécution.
 - Page Outils : source, dernière exécution, vérification des dépendances, installation et mise à jour confirmées, activation / désactivation, catalogue, ajout d'un plugin.
