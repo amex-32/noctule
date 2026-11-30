@@ -2,6 +2,14 @@
 
 ## Non publié
 
+## v3.0.0 (2026-12-01)
+
+### Dépôt GitHub
+- Licence MIT (`LICENSE`).
+- `SECURITY.md` (signalement privé des failles), `CONTRIBUTING.md`, modèles d'issue (bug, idée) et de pull request.
+- Dependabot (pip, GitHub Actions).
+- README : GIF de démo, badges licence, version, systèmes, données locales.
+
 ### IA locale et ergonomie
 - README : encadré « Tout est local » (aucun compte, aucun accès, données sur l'ordinateur).
 - « Dossier de l'IA locale » : tout dans un seul dossier (modèles dans `models`, Ollama dans `Ollama`) ; nouveau réglage `[ai] home`.
