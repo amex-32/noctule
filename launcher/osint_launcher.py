@@ -25,8 +25,10 @@ import name_search as ns  # noqa: E402
 import plugins  # noqa: E402
 import report_runner as rr  # noqa: E402
 import security  # noqa: E402
+import settings  # noqa: E402
 import store  # noqa: E402
 import theme  # noqa: E402
+import dashboard  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
@@ -613,7 +615,7 @@ PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'I
 
 
 class App(tk.Tk):
-    def __init__(self):
+    def __init__(self, onboarding=False):
         super().__init__()
         self.title('Sonar')
         self.iconphoto(True, tk.PhotoImage(file=os.path.join(HERE, 'icon.png')))
@@ -649,7 +651,10 @@ class App(tk.Tk):
         body = ttk.Frame(self)
         body.pack(side='left', fill='both', expand=True)
         self.active_var = tk.StringVar()
-        ttk.Label(body, textvariable=self.active_var, style='Muted.TLabel').pack(anchor='e', padx=14, pady=(6, 0))
+        top = ttk.Frame(body)
+        top.pack(fill='x', padx=14, pady=(6, 0))
+        ttk.Button(top, text='Notifications', command=self.show_notifications).pack(side='right')
+        ttk.Label(top, textvariable=self.active_var, style='Muted.TLabel').pack(side='right', padx=10)
         self.content = ttk.Frame(body)
         self.content.pack(fill='both', expand=True)
         search = ttk.Frame(self.content)
@@ -733,8 +738,12 @@ class App(tk.Tk):
         self.cat_list.selection_set(0)
         self.refresh_tools()
         self.set_active(None)
+        self.notes = collections.deque(maxlen=50)  # historique des notifications
+        self.banner, self._banner_id = None, None
         self.show('dashboard')
         self.after(100, self.poll)
+        if onboarding and not settings.get('ui', 'onboarded'):
+            self.after(400, self.show_guide)
 
     # --- navigation et services communs aux pages (voir docs/ui-contract.md)
     def show(self, name):
@@ -752,6 +761,42 @@ class App(tk.Tk):
             btn.configure(style='SideOn.TButton' if n == name else 'Side.TButton')
         if hasattr(page, 'refresh'):
             page.refresh()
+
+    def notify(self, text, level='info'):
+        """Bandeau non bloquant en bas de la fenêtre (6 s) ; level : info, ok, error. Garde les 50 dernières."""
+        text = dashboard.clean(text)  # peut contenir une sortie d'outil : une ligne, sans bidi, bornée
+        self.notes.append((time.strftime('%H:%M:%S'), level, text))
+        if self.banner is None:
+            self.banner = tk.Label(self, anchor='w', padx=14, pady=6, font=self.fonts['base'])
+        color = {'ok': theme.C['accent2'], 'error': theme.C['danger']}.get(level, theme.C['field'])
+        self.banner.configure(text=text, bg=color, fg='#ffffff' if level != 'info' else theme.C['fg'])
+        self.banner.place(relx=0, rely=1, relwidth=1, anchor='sw')
+        self.banner.lift()
+        if self._banner_id:
+            self.after_cancel(self._banner_id)
+        self._banner_id = self.after(6000, self.banner.place_forget)
+
+    def show_notifications(self):
+        top = tk.Toplevel(self)
+        top.title('Notifications')
+        top.geometry('560x320')
+        top.transient(self)
+        frame, box = theme.scrolled(top, tk.Listbox)
+        frame.pack(fill='both', expand=True, padx=10, pady=10)
+        for ts, level, text in reversed(self.notes):
+            box.insert('end', f'{ts}  [{level}]  {text}')
+        if not self.notes:
+            box.insert('end', 'Aucune notification.')
+        return top
+
+    def show_guide(self):
+        """Guide de démarrage ; la fermeture le marque comme vu."""
+        def seen():
+            try:
+                settings.put('ui', 'onboarded', '1')
+            except (OSError, ValueError):
+                log.exception('Guide : réglage non enregistré')
+        return dashboard.guide(self, seen)
 
     def search_category(self, cat):
         self.cat_list.selection_clear(0, 'end')
@@ -897,6 +942,8 @@ class App(tk.Tk):
             except Exception:
                 log.exception('Plugins : état non enregistré')
             self.db_safe('event', inv_id, 'fin', name, f'Code {rc}, {len(links)} lien(s)')
+            self.ui(self.notify, f'{name} terminé' if rc == 0 else f'{name} a échoué (code {rc}), voir Outils',
+                    'ok' if rc == 0 else 'error')
             self.db_safe('add_results', inv_id, name, links)
             if path:
                 self.db_safe('add_report', inv_id, name, path)
@@ -963,6 +1010,7 @@ class App(tk.Tk):
                         open_path(path)
                     else:
                         self.status.set('Erreur : ' + value)
+                        self.notify('Erreur : ' + value[:120], 'error')
                         messagebox.showerror('Erreur', value)
         except queue.Empty:
             pass
@@ -1010,4 +1058,4 @@ class App(tk.Tk):
 
 
 if __name__ == '__main__':
-    App().mainloop()
+    App(onboarding=True).mainloop()

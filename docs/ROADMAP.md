@@ -53,9 +53,23 @@ Statuts : fait (testé), en cours, à faire.
 | 13 | Enrichissement avancé | fait |
 | 14 | Graphe avancé | fait |
 | 15 | Rapports professionnels | fait |
-| 16 | Tableau de bord et ergonomie | à faire |
+| 16 | Tableau de bord et ergonomie | fait |
 | 17 | Tests multi-systèmes et distribution | à faire |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 16 : tableau de bord et ergonomie
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Fonctions pures : `dashboard_stats` (compteurs, outils disponibles / en échec via `last_error`, résultats par jour sur 14 jours, outils les plus utilisés), `histogram` (jours vides à 0), `ai_status` (aucun / local / externe + modèle, sans clé ni adresse) ; `Store.results_by_day`, `Store.tool_usage` | `dashboard.py`, `store.py` | `test_dashboard.py` | fait |
+| Page Tableau de bord : cartes, histogramme Canvas aux couleurs du thème, dernières investigations (double-clic), dernières opérations, bloc Assistant IA (modèle local actif détecté dans un fil, localhost, délai court), bloc Outils en échec (clic -> Outils) | `pages.py` | `test_dashboard.py`, `smoke_app.py` | fait |
+| `app.notify(texte, niveau)` : bandeau non bloquant (6 s), historique des 50 dernières (bouton « Notifications ») ; branché sur fin d'outil, rapport généré, enrichissement ; `getattr` côté pages (faux app) | `osint_launcher.py`, `pages.py`, `intel.py` | `test_dashboard.py` | fait |
+| Guide de démarrage en 3 étapes (Suivant / Passer), affiché au 1er lancement (`[ui] onboarded` absent, seulement via `App(onboarding=True)` donc jamais dans les tests), ré-ouvrable depuis le tableau de bord | `dashboard.py`, `osint_launcher.py` | `test_dashboard.py` | fait |
+| Paramètres en deux niveaux : « Essentiel » (assistant IA : fournisseur, modèle) et « Avancé » replié (tous les autres champs, secrets toujours masqués) | `pages.py` | `test_dashboard.py` | fait |
+
+Limites : pas de helper central d'erreurs dans le code actuel, donc aucune refonte des messages ; pas de réglage « dossier des rapports » (il n'existe pas dans `settings.FIELDS`) ; la détection d'Ollama utilise `local_ai.version()` (délai 3 s) à chaque affichage du tableau de bord ; bandeau de notification d'un seul message à la fois.
+
+Revue de sécurité : 1 correction (texte des notifications et des erreurs d'outils nettoyé : caractères de contrôle et bidi retirés, une ligne, 200 caractères max). Vérification visuelle du tableau de bord, des paramètres et du guide faite le 30/11/2026 sous Windows. Limites : non testé sous Linux ni macOS ; le smoke test utilise la vraie base `Data/`.
 
 ### Phase 15 : rapports professionnels
 
