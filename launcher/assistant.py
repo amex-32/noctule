@@ -14,6 +14,7 @@ PROVIDERS = {
 }
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 120
+LOCAL_TIMEOUT = 600  # Ollama : chargement du modèle + réponse entière (stream désactivé), lent sans GPU
 
 SYSTEM_PROMPT = (
     "Tu es un assistant d'analyse OSINT pour une enquête autorisée. "
@@ -127,12 +128,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # une redirection ferait fuiter la clé API vers un autre hôte
 
 
-def _real_post(url, headers, body):
+def _real_post(url, headers, body, timeout=TIMEOUT):
     req = urllib.request.Request(url, data=body, headers=headers, method='POST')
     handlers = [_NoRedirect]
     if (urlparse(url).hostname or '').lower() in ('localhost', '127.0.0.1', '::1'):
         handlers.append(urllib.request.ProxyHandler({}))  # données d'enquête locales : jamais via un proxy
-    with urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT) as r:
+    with urllib.request.build_opener(*handlers).open(req, timeout=timeout) as r:
         return r.read()
 
 
@@ -181,7 +182,8 @@ def ask(cfg, question, data=None, post=None, history=None):
             headers['Authorization'] = 'Bearer ' + key
         body = {'model': model, 'messages': [{'role': 'system', 'content': SYSTEM_PROMPT}] + hist + [now]}
     try:
-        raw = (post or _real_post)(url, headers, json.dumps(body).encode('utf-8'))
+        wait = LOCAL_TIMEOUT if name == 'local' else TIMEOUT
+        raw = (post or (lambda u, h, b: _real_post(u, h, b, wait)))(url, headers, json.dumps(body).encode('utf-8'))
     except urllib.error.HTTPError as e:
         if name == 'local' and e.code == 404:  # Ollama : modèle absent du dossier qu'il lit
             raise AssistantError(tr("Modèle « {model} » absent d'Ollama. Téléchargez-le dans la page IA locale, ou vérifiez le dossier des modèles (OLLAMA_MODELS) puis redémarrez Ollama.", model=model)) from None
@@ -191,7 +193,8 @@ def ask(cfg, question, data=None, post=None, history=None):
         hint = tr(' Ollama est-il lancé ?') if name == 'local' else ''
         raise AssistantError(tr('Service injoignable : {host}.{hint}', host=host, hint=hint).replace('..', '.')) from None
     except (TimeoutError, OSError):
-        raise AssistantError(tr("Délai dépassé ou service injoignable.")) from None
+        hint = tr(' Le modèle local a mis plus de {m} min : essayez un modèle plus léger (page IA locale).', m=LOCAL_TIMEOUT // 60) if name == 'local' else ''
+        raise AssistantError(tr("Délai dépassé ou service injoignable.") + hint) from None
     try:
         j = json.loads(raw.decode('utf-8'))
         if name == 'anthropic':
