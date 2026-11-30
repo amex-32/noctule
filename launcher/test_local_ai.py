@@ -238,6 +238,19 @@ with tempfile.TemporaryDirectory() as d:
     for rel, data in F.items():
         assert open(os.path.join(dst, rel), 'rb').read() == data
     assert not la.model_files(src) and la.migration_source(dst, [src]) is None
+    # réglage « Model location » de l'application Ollama, lu sans écrire
+    import sqlite3
+    db = os.path.join(d, 'db.sqlite')
+    con = sqlite3.connect(db)
+    con.execute('create table settings (id integer, models text)')
+    con.execute("insert into settings values (1, ?)", (r'D:\x\models',))
+    con.commit()
+    con.close()
+    assert la.app_models_dir(db) == r'D:\x\models'
+    assert la.app_models_dir(os.path.join(d, 'absent.sqlite')) == ''
+    open(os.path.join(d, 'bad.sqlite'), 'w').write('pas une base')
+    assert la.app_models_dir(os.path.join(d, 'bad.sqlite')) == ''
+    assert la.same_dir('C:/a/b', 'c:/A/b/') if la.WIN else la.same_dir('/a/b', '/a/b/')
     # Ollama récent : manifests-v2 et metadata suivent les modèles
     v2 = {os.path.join('manifests-v2', 'r', 'x', 'latest'): b'{}', os.path.join('metadata', 'x'): b'm',
           os.path.join('blobs', 'sha256-c'): b'c' * 10}
