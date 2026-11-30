@@ -2,6 +2,7 @@
 Texte absent : i18n.tr() garde le français (jamais d'erreur)."""
 
 EN = {
+    "Modèle « {model} » absent d'Ollama. Téléchargez-le dans la page IA locale, ou vérifiez le dossier des modèles (OLLAMA_MODELS) puis redémarrez Ollama.": "Model “{model}” is not in Ollama. Download it from the Local AI page, or check the models folder (OLLAMA_MODELS) and restart Ollama.",
     'Externe ({provider}) : {model}. Chaque envoi est confirmé avant.': 'External ({provider}): {model}. Each send is confirmed first.',
     '1. Créer une investigation': '1. Create an investigation',
     "Une investigation regroupe tout ce que vous trouvez sur une cible (email, pseudo, domaine...). Ouvrez « Investigations », puis « Nouvelle » : donnez un nom et la cible. N'enquêtez que sur ce que la loi et votre cadre vous permettent.": 'An investigation gathers everything you find about a target (email, username, domain...). Open "Investigations", then "New": give it a name and the target. Only investigate what the law and your authorization allow.',

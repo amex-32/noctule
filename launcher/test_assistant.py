@@ -87,6 +87,8 @@ m = err(cfg, http(500, json.dumps({'error': {'message': 'boom sk-SECRET'}}).enco
 assert '500' in m and 'boom' in m and 'sk-SECRET' not in m
 assert 'injoignable' in err(cfg, urllib.error.URLError('x')) and 'api.anthropic.com' in err(cfg, urllib.error.URLError('x'))
 assert 'Ollama' in err({'provider': 'local'}, urllib.error.URLError('x'))
+m = err({'provider': 'local', 'model': 'qwen3:8b'}, http(404, b'{"error":"model not found"}'))
+assert 'qwen3:8b' in m and 'OLLAMA_MODELS' in m
 assert 'sk-SECRET' not in err(cfg, urllib.error.URLError('sk-SECRET'))
 
 # clé manquante / désactivé
