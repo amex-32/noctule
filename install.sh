@@ -20,7 +20,7 @@ h8mail|khast3x/h8mail|pip holehe|megadose/holehe|pip toutatis|megadose/toutatis|
 instagrapi|subzeroid/instagrapi|pip maigret|soxoj/maigret|pip socid-extractor|soxoj/socid-extractor|pip
 sherlock|sherlock-project/sherlock|pip robofinder|Spix0r/robofinder|pip stem|torproject/stem|pip
 torrequest|erdiaker/torrequest|pip twint|twintproject/twint|pip user-scanner|kaifcodec/user-scanner|pip
-yesitsme|0x0be/yesitsme|pipfreenmap|nmap/nmap|none Consensus|OSINT-Experts-Society/Consensus-OSINT|zip
+yesitsme|0x0be/yesitsme|pipfree nmap|nmap/nmap|none Consensus|OSINT-Experts-Society/Consensus-OSINT|zip
 phoneinfoga|sundowndev/phoneinfoga|bin xurlfind3r|hueristiq/xurlfind3r|bin
 DarkWeb/OnionSearch|megadose/OnionSearch|pip DarkWeb/darkdump|josh0xA/darkdump|pip
 DarkWeb/TorCrawl|MikeMeliz/TorCrawl.py|pip DarkWeb/TorBot|DedSecInside/TorBot|pip
