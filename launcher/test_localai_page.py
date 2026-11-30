@@ -1,0 +1,81 @@
+"""Test de la page IA locale : faux app, aucun réseau, aucun écrit dans config.ini."""
+import logging
+import queue
+import time
+import tkinter as tk
+import tkinter.font as tkfont
+from tkinter import ttk
+
+import hardware
+import local_ai
+import localai_page as lp
+import model_catalog as mc
+import theme
+
+root = tk.Tk()
+root.withdraw()
+
+
+class FakeApp:
+    log = logging.getLogger('test')
+    L = None
+
+    def __init__(self):
+        self.fonts = {k: tkfont.Font(root=root, size=10) for k in ('base', 'title', 'h2', 'mono', 'big')}
+
+    q = queue.Queue()
+
+    def ui(self, f, *a):  # comme l'app : le fil Tk exécute, les threads déposent
+        self.q.put((f, a))
+
+    def pump(self):
+        while not self.q.empty():
+            f, a = self.q.get()
+            f(*a)
+
+    def show(self, name):
+        pass
+
+
+app = FakeApp()
+root.fonts = app.fonts
+theme.apply(root)
+
+INFO = {'os': 'Windows', 'arch': 'AMD64', 'cpu': 'Test CPU', 'cores': 8, 'ram_total': 32 * 1024 ** 3,
+        'ram_free': 16 * 1024 ** 3, 'gpus': [{'name': 'GPU test', 'vram': None, 'kind': 'other'}],
+        'disk_free': 500 * 1024 ** 3}
+hardware.detect = lambda *a, **k: INFO
+local_ai.version = lambda *a, **k: '0.0-test'
+local_ai.find_binary = lambda: 'C:/ollama/ollama.exe'
+local_ai.installed = lambda *a, **k: [
+    {'name': 'qwen3:8b', 'size': 5 * 1024 ** 3, 'modified': '', 'details': {}},
+    {'name': 'monmodele:1b', 'size': 1024 ** 3, 'modified': '', 'details': {}}]
+local_ai.running = lambda *a, **k: [{'name': 'qwen3:8b', 'size': 1, 'size_vram': 0, 'expires': ''}]
+
+page = lp.LocalAIPage(root, app)
+page.pack()
+page.refresh()
+end = time.time() + 10
+while time.time() < end and not (page.hw_info and page.state['ver']):
+    app.pump()
+    root.update()
+    time.sleep(0.02)
+app.pump()
+root.update()
+assert page.hw_info and page.state['ver'] == '0.0-test'
+items = set(page.tree.get_children('g:LITE') + page.tree.get_children('g:STANDARD') + page.tree.get_children('g:ADVANCED'))
+assert items == {m['tag'] for m in mc.CATALOG}, items
+assert page.tree.get_children('g:imp') == ('monmodele:1b',)
+assert page.tree.set('qwen3:8b', 'state') == 'Chargé en mémoire'
+assert 'Installé' == page.tree.set('monmodele:1b', 'state')
+assert str(page.install_btn['state']) == 'disabled'  # déjà installé : pas de réinstallation
+assert str(page.start_btn['state']) == 'disabled'  # service déjà démarré
+page.tree.selection_set('llama3.2:3b')
+root.update()
+assert str(page.btn['pull']['state']) == 'normal' and str(page.btn['del']['state']) == 'disabled'
+import re
+assert all(re.fullmatch(lp.KEEP_ALIVE, v) for v in ('0', '5m', '30s', '1h'))
+assert not any(re.fullmatch(lp.KEEP_ALIVE, v) for v in ('30', '-1', '5m;x', '5 m'))  # sans unité : refusé par Ollama
+page.destroy()
+root.destroy()
+print('test_localai_page OK')

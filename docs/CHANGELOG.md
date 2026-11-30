@@ -1,0 +1,18 @@
+# Journal des versions
+
+## Non publié
+
+### Phase 10 : IA locale
+- Page « IA locale » : matériel détecté, modèle conseillé, état d'Ollama, installation guidée, catalogue LITE / STANDARD / ADVANCED, téléchargement avec progression, annulation et reprise, suppression, test, activation, libération de la mémoire.
+- Premier choix dans « Assistant IA » : IA locale, IA externe ou sans IA.
+- Fournisseur local sur l'API native d'Ollama ; modèle par défaut `qwen3:8b` ; nouveau réglage `[ai] keep_alive` et mode économie.
+- Nouveaux modules : `local_ai.py`, `hardware.py`, `model_catalog.py`, `localai_page.py` ; tests `test_local_ai.py`, `test_localai_page.py`.
+- Documentation : `docs/installation/local-ai.md`.
+
+## v2 (phases 3 à 9)
+- Interface sombre avec menu latéral, investigations, graphe d'entités, enrichissement passif, gestionnaire d'outils, rapports PDF / HTML / JSON / CSV, assistant IA optionnel, tests sans réseau.
+- Revue de sécurité : injection CSV, masquage des secrets dans les exports, redirections refusées pour l'assistant, https obligatoire pour un service externe.
+
+## v1 (phases 1 et 2)
+- Sécurisation du lanceur (arrêt des sous-processus, délai maximal, chemins de rapports, masquage des secrets, journal).
+- Base SQLite des investigations.

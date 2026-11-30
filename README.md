@@ -19,15 +19,16 @@ Interface Tkinter pour Windows, Linux et macOS : on choisit un outil OSINT, on s
 - « Arrêter » coupe l'outil et tous ses sous-processus. Un outil bloqué est arrêté après 30 minutes.
 - Journal de l'application : `Data/logs/sonar.log`.
 
-- Interface sombre avec menu latéral : Tableau de bord, Investigations, Graphe d'entités, Recherche (le lanceur d'outils), accès direct Email / Téléphone / Domaine / IP / Dark web, Enrichissement, Outils, Rapports, Assistant IA, Paramètres.
+- Interface sombre avec menu latéral : Tableau de bord, Investigations, Graphe d'entités, Recherche (le lanceur d'outils), accès direct Email / Téléphone / Domaine / IP / Dark web, Enrichissement, Outils, Rapports, IA locale, Assistant IA, Paramètres.
 - Investigations : liste et recherche, fiche (notes, cadre, chronologie filtrable, résultats, rapports), archivage, suppression confirmée, export / import JSON, comparaison de deux investigations.
 - Graphe d'entités : faits vérifiés (vert), correspondances possibles (orange) et hypothèses (violet) toujours distingués ; déplacement, zoom, filtres, ajout manuel d'entités et de relations, import des profils trouvés par les outils.
 - Enrichissement passif, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), OpenStreetMap Nominatim. Les résultats alimentent le graphe.
 - Gestionnaire d'outils : état (installé, absent, système), version (dernier commit), installation des dépendances.
 - Rapports d'investigation PDF, HTML, JSON ou CSV : résumé, cadre, méthodologie, chronologie, résultats par catégorie, entités par niveau de confiance, sources, notes, limites. Secrets masqués.
+- IA locale (Ollama) : page « IA locale » avec détection du matériel, modèle conseillé, installation guidée d'Ollama, catalogue de modèles, téléchargement avec progression et annulation, test et libération de la mémoire. Voir [docs/installation/local-ai.md](docs/installation/local-ai.md).
 - Assistant IA optionnel (désactivé par défaut) : API Anthropic, API compatible OpenAI, ou modèle local (Ollama). Tout envoi vers un service externe est montré et confirmé avant ; les secrets sont masqués ; les réponses séparent faits, correspondances possibles et hypothèses.
 
-Audit et feuille de route : [docs/ROADMAP.md](docs/ROADMAP.md).
+Audit et feuille de route : [docs/ROADMAP.md](docs/ROADMAP.md). Changements : [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Paramètres et clés API
 
@@ -41,7 +42,8 @@ api_key = ...
 [ai]
 provider = local          ; anthropic, openai, local, ou vide (désactivé)
 model =                   ; vide = modèle par défaut
-endpoint =                ; vide = adresse par défaut (local : http://localhost:11434/v1)
+endpoint =                ; vide = adresse par défaut (local : http://localhost:11434)
+keep_alive = 5m           ; local : durée en mémoire après une réponse (0 = mode économie)
 api_key =
 ```
 
@@ -177,9 +179,11 @@ python test_enrich.py
 python test_exports.py
 python test_assistant.py
 python test_graph.py
+python test_local_ai.py
+python test_localai_page.py
 ```
 
-Aucun test n'utilise le réseau ni le vrai `config.ini`.
+Aucun test n'utilise le réseau externe ni le vrai `config.ini` (l'IA locale est testée avec un faux serveur Ollama sur 127.0.0.1).
 
 ## Avertissement légal
 
