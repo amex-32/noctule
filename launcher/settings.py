@@ -19,6 +19,7 @@ FIELDS = [
     ('ai', 'keep_alive', 'IA locale : garder le modèle en mémoire (ex. 5m ; 0 = libérer aussitôt)', False),
     ('ai', 'models_dir', "IA locale : dossier des modèles (vide = défaut d'Ollama)", False),
     ('ai', 'api_key', 'Assistant : clé API', True),
+    ('foca', 'path', 'FOCA : chemin de FOCA.exe (vide = Tools/FOCA)', False),
     ('plugins', 'catalog_url', 'Plugins : adresse du catalogue (https, vide = catalogue local)', False),
 ]
 
