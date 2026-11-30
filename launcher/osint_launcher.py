@@ -572,11 +572,12 @@ NAV = [('dashboard', 'Tableau de bord'), ('investigations', 'Investigations'), (
        ('search', 'Recherche'), (None, 'Renseignement'), ('cat:Email', 'Email'), ('cat:Téléphone', 'Téléphone'),
        ('cat:Domaine / Web', 'Domaine / Web'), ('cat:Réseau', 'IP / Réseau'), ('cat:Dark web', 'Dark web'),
        (None, 'Analyse'), ('enrich', 'Enrichissement'), ('tools', 'Outils'), ('reports', 'Rapports'),
-       ('assistant', 'Assistant IA'), ('settings', 'Paramètres')]
+       ('localai', 'IA locale'), ('assistant', 'Assistant IA'), ('settings', 'Paramètres')]
 # page -> (module, classe), créées au premier affichage
 PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'InvestigationsPage'),
          'reports': ('pages', 'ReportsPage'), 'settings': ('pages', 'SettingsPage'), 'graph': ('graph', 'GraphPage'),
-         'enrich': ('intel', 'EnrichPage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage')}
+         'enrich': ('intel', 'EnrichPage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage'),
+         'localai': ('localai_page', 'LocalAIPage')}
 
 
 class App(tk.Tk):

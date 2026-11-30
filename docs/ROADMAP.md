@@ -41,6 +41,44 @@ Problèmes trouvés :
 - Phase 8 : assistant IA (`assistant.py`), désactivé par défaut, Anthropic / compatible OpenAI / local ; contexte montré et confirmé avant tout envoi externe ; secrets masqués.
 - Phase 9 : tests (`test_*.py`, sans réseau) et documentation.
 
+## Feuille de route v3 (phases 10 à 18)
+
+Statuts : fait (testé), en cours, à faire.
+
+| Phase | Contenu | Statut |
+|---|---|---|
+| 10 | IA locale (Ollama) : détection, installation guidée, catalogue, téléchargement, ressources | fait |
+| 11 | Intelligence augmentée : analyse d'investigation, corrélations, analyse par lots, suggestions validées, chat avec sources | à faire |
+| 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | à faire |
+| 13 | Enrichissement avancé | à faire |
+| 14 | Graphe avancé | à faire |
+| 15 | Rapports professionnels | à faire |
+| 16 | Tableau de bord et ergonomie | à faire |
+| 17 | Tests multi-systèmes et distribution | à faire |
+| 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 10 : IA locale
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Fournisseur local sur l'API native d'Ollama (`/api/chat`, `keep_alive`), anciennes adresses `/v1` acceptées | `assistant.py` | `test_assistant.py` | fait |
+| État du service : binaire, version, modèles installés et chargés | `local_ai.py` | `test_local_ai.py` (faux serveur) | fait |
+| Téléchargement de modèle : progression par couche, vitesse, annulation, reprise par Ollama ; suppression ; libération mémoire ; test | `local_ai.py` | `test_local_ai.py` | fait |
+| Installation guidée sans terminal (Windows : installateur officiel, signature Authenticode vérifiée ; macOS : app officielle, signature Apple vérifiée ; Linux : script officiel ouvert dans un terminal, sudo demandé) ; jamais si Ollama est déjà installé | `local_ai.py` | URL et signature testées ; installation réelle non testée | fait (partiel) |
+| Matériel : RAM totale et libre, CPU, GPU et VRAM, disque ; recommandation prudente | `hardware.py` | `test_local_ai.py` | fait |
+| Catalogue LITE / STANDARD / ADVANCED (tailles et licences relevées sur ollama.com le 30/11/2026) | `model_catalog.py` | `test_local_ai.py` | fait |
+| Page « IA locale » et premier choix (IA locale, externe, sans IA) | `localai_page.py`, `intel.py` | `test_localai_page.py`, test de fumée | fait |
+| Ressources : aucun modèle chargé au démarrage, `keep_alive` réglable, mode économie (`keep_alive = 0`), une opération longue à la fois | `settings.py`, page | tests | fait |
+
+Problèmes et limites de la phase 10 :
+- Ollama n'est pas installé sur le PC de test : tout est testé avec un faux serveur Ollama ; l'installation réelle et un vrai téléchargement restent à vérifier.
+- Installation macOS (zip officiel, `ditto`, `codesign`, `spctl`) écrite mais non testée.
+- Linux : le script officiel demande les droits administrateur ; Sonar ne fait que l'ouvrir dans un terminal après confirmation.
+- Recommandation de modèle : estimation (taille du fichier + marge), pas une mesure. Un modèle « ADVANCED » n'est conseillé que s'il tient en mémoire GPU.
+- Revue de sécurité (5 problèmes corrigés et testés) : trafic local qui pouvait passer par un proxy système, redirections de l'installateur vérifiées à chaque saut, signataire Authenticode exigé exactement « Ollama Inc. », fichiers temporaires nettoyés, durée `keep_alive` validée.
+- Nom exact du signataire Windows et Team ID macOS non confirmés sur un vrai installateur : en cas d'écart, l'installation est refusée (sens sûr) ; installer alors depuis https://ollama.com/download.
+- Licences de `qwen3:4b` et `qwen3:14b` non vérifiées tag par tag (Apache 2.0 vérifiée pour `qwen3:8b`) ; conditions des licences Llama et Gemma à lire sur leur page.
+
 ## Limites connues
 
 - Tests automatiques sur Windows seulement pour cette version ; l'interface v2 reste à vérifier sur macOS et Linux.

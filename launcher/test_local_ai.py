@@ -1,0 +1,186 @@
+"""Tests du moteur local, du matériel et du catalogue. Faux serveur Ollama local : aucun réseau externe."""
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import hardware as hw
+import local_ai as la
+import model_catalog as mc
+
+CALLS = []
+
+
+class Fake(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, obj, code=200):
+        b = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header('content-type', 'application/json')
+        self.send_header('content-length', str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def _body(self):
+        n = int(self.headers.get('content-length') or 0)
+        return json.loads(self.rfile.read(n) or b'{}')
+
+    def do_GET(self):
+        if self.path == '/api/version':
+            self._send({'version': '0.9.0'})
+        elif self.path == '/api/tags':
+            self._send({'models': [{'name': 'qwen3:8b', 'size': 5_200_000_000, 'modified_at': 't', 'details': {}}]})
+        elif self.path == '/api/ps':
+            self._send({'models': [{'name': 'qwen3:8b', 'size': 6, 'size_vram': 0, 'expires_at': 'e'}]})
+
+    def do_DELETE(self):
+        b = self._body()
+        CALLS.append(('delete', b))
+        self._send({} if b.get('model') == 'qwen3:8b' else {'error': 'model not found'}, 200 if b.get('model') == 'qwen3:8b' else 404)
+
+    def do_POST(self):
+        b = self._body()
+        CALLS.append((self.path, b))
+        if self.path == '/api/generate':
+            self._send({'response': ' OK ', 'done': True})
+        elif self.path == '/api/chat':
+            self._send({'message': {'role': 'assistant', 'content': 'R'}})
+        elif self.path == '/api/pull':
+            self.send_response(200)
+            self.send_header('content-type', 'application/x-ndjson')
+            self.end_headers()
+            lines = [{'status': 'pulling manifest'}]
+            for c in (0, 50, 100):
+                lines.append({'status': 'pulling a', 'digest': 'a', 'total': 100, 'completed': c})
+            lines.append({'status': 'pulling b', 'digest': 'b', 'total': 20, 'completed': 20})
+            if b['model'] == 'bad':
+                lines.append({'error': 'pull model manifest: file does not exist'})
+            elif b['model'] != 'cut':
+                lines += [{'status': 'verifying sha256 digest'}, {'status': 'success'}]
+            try:
+                for l in lines:
+                    self.wfile.write(json.dumps(l).encode() + b'\n')
+                    self.wfile.flush()
+            except ConnectionError:
+                pass  # client qui annule
+
+
+srv = ThreadingHTTPServer(('127.0.0.1', 0), Fake)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+B = f'http://127.0.0.1:{srv.server_port}'
+
+# adresse du service
+assert la.base_url('') == la.DEFAULT_BASE
+assert la.base_url('http://localhost:11434/v1/') == 'http://localhost:11434'
+for bad in ('https://api.example.com', 'http://10.0.0.2:11434'):
+    try:
+        la.base_url(bad)
+        raise AssertionError('hôte distant accepté')
+    except la.OllamaError:
+        pass
+
+# état
+assert la.version(B) == '0.9.0'
+assert la.version('http://127.0.0.1:1') is None
+assert la.installed(B)[0]['name'] == 'qwen3:8b'
+assert la.running(B)[0]['name'] == 'qwen3:8b'
+
+# téléchargement : progression agrégée par couche
+seen = []
+assert la.pull(B, 'qwen3:8b', seen.append)
+assert seen[-1]['status'] == 'success' and seen[-1]['completed'] == 120 and seen[-1]['total'] == 120
+assert any(p['completed'] == 50 and p['total'] == 100 for p in seen)
+for model, word in (('bad', 'does not exist'), ('cut', 'reprendra')):
+    try:
+        la.pull(B, model)
+        raise AssertionError
+    except la.OllamaError as e:
+        assert word in str(e), e
+ev = threading.Event()
+ev.set()
+try:
+    la.pull(B, 'qwen3:8b', cancel=ev)
+    raise AssertionError
+except la.Cancelled:
+    pass
+
+# supprimer, libérer, tester
+la.delete(B, 'qwen3:8b')
+try:
+    la.delete(B, 'absent')
+    raise AssertionError
+except la.OllamaError as e:
+    assert '404' in str(e) and 'not found' in str(e)
+la.unload(B, 'qwen3:8b')
+assert ('/api/generate', {'model': 'qwen3:8b', 'keep_alive': 0}) in CALLS
+txt, sec = la.test(B, 'qwen3:8b', keep_alive='0')
+assert txt == 'OK' and sec >= 0 and CALLS[-1][1]['keep_alive'] == '0' and CALLS[-1][1]['stream'] is False
+
+# un proxy configuré ne doit jamais recevoir le trafic local (moteur et assistant)
+import os
+import assistant
+os.environ['http_proxy'] = os.environ['HTTP_PROXY'] = 'http://127.0.0.1:1'
+try:
+    assert la.version(B) == '0.9.0'
+    assert assistant.ask({'provider': 'local', 'endpoint': B, 'model': 'qwen3:8b'}, 'q') == 'R'
+finally:
+    os.environ.pop('http_proxy', None)
+    os.environ.pop('HTTP_PROXY', None)
+srv.shutdown()
+
+# téléchargement d'installateur : seulement https et hôtes officiels
+assert la._trusted('https://ollama.com/download/OllamaSetup.exe')
+for u in ('http://ollama.com/x', 'https://ollama.com.evil.io/x', 'https://evil.io/ollama.com', 'file:///c:/x'):
+    assert not la._trusted(u), u
+    try:
+        la.download(u, 'x')
+        raise AssertionError
+    except la.OllamaError:
+        pass
+assert la.parse_authenticode('Valid|CN=Ollama Inc., O=Ollama Inc.')
+assert la.parse_authenticode('Valid|CN="Ollama, Inc.", O="Ollama, Inc.", L=Palo Alto, C=US')
+assert not la.parse_authenticode('Valid|CN=Evil, O=Inc.')
+assert not la.parse_authenticode('NotSigned|')
+assert not la.parse_authenticode('Valid|CN=Evil Corp')
+assert not la.parse_authenticode('HashMismatch|CN=Ollama Inc.')
+assert not la.parse_authenticode('Valid|CN=Evil, O=ollama-mirror')  # « ollama » dans le nom ne suffit pas
+assert not la.parse_authenticode('Valid|CN=Not Ollama Inc.')
+# chaque redirection est vérifiée (pas seulement l'adresse finale)
+try:
+    la._SafeRedirect().redirect_request(None, None, 302, 'Found', {}, 'http://evil.io/OllamaSetup.exe')
+    raise AssertionError
+except la.OllamaError:
+    pass
+assert la.install_plan()['url'].startswith('https://ollama.com/')
+assert la.human(5_200_000_000) == '4.8 Go' and la.human(512) == '512 o'
+
+# matériel
+assert hw.parse_meminfo('MemTotal:       16384000 kB\nMemAvailable:    8192000 kB\n') == \
+    {'MemTotal': 16384000 * 1024, 'MemAvailable': 8192000 * 1024}
+assert hw.parse_nvidia('NVIDIA GeForce RTX 4070, 12282\n') == [('NVIDIA GeForce RTX 4070', 12282 * 1024 * 1024)]
+assert hw.parse_nvidia('') == []
+info = hw.detect()
+assert info['cores'] >= 1 and info['arch'] and isinstance(info['gpus'], list)
+assert info['ram_total'] is None or info['ram_total'] > 0
+
+G = hw.GB
+def rec(ram, vram=None, disk=500, kind='nvidia'):
+    gp = [{'name': 'g', 'vram': vram * G, 'kind': kind}] if vram else []
+    return hw.recommend({'ram_total': ram * G, 'gpus': gp, 'disk_free': disk * G}, mc.CATALOG)[0]
+
+assert rec(4) is None                                 # 4 Go de RAM : rien de sûr
+assert rec(8)['tier'] == 'LITE'                       # 8 Go -> ~4 Go utilisables
+assert rec(16)['tag'] == 'qwen3:8b'                   # 16 Go -> modèle standard conseillé
+assert rec(16, vram=24)['tier'] == 'ADVANCED'         # gros GPU
+assert rec(32, vram=8)['tier'] == 'STANDARD'          # 32 Go + petit GPU : pas de gros modèle lent
+assert rec(64)['tier'] == 'STANDARD'                  # sans GPU : avancé jamais conseillé
+assert rec(32, disk=3)['download_gb'] * 1.2 <= 3      # disque presque plein : petit modèle
+assert rec(16, disk=1) is None
+
+# catalogue
+assert {m['tier'] for m in mc.CATALOG} == set(mc.TIERS)
+for m in mc.CATALOG:
+    assert m['tag'] and m['license'] and m['license_url'].startswith('https://') and m['download_gb'] > 0
+assert mc.by_tag(mc.DEFAULT_TAG)['tier'] == 'STANDARD'
+print('test_local_ai OK')
