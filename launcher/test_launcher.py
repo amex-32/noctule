@@ -189,6 +189,10 @@ cfg_tmp = os.path.join(tempfile.mkdtemp(), 'config.ini')
 with open(cfg_tmp, 'w', encoding='utf-8') as f:
     f.write('[instagram]\nsessionid = "SECRETCOOKIE42"\n[api]\nshort = ab\n')
 assert security.config_secrets(cfg_tmp) == ['SECRETCOOKIE42']
+cfg_ai = os.path.join(tempfile.mkdtemp(), 'config.ini')
+with open(cfg_ai, 'w', encoding='utf-8') as f:
+    f.write('[ai]\nprovider = openai\nmodel = gpt-4.1-mini\nendpoint = https://api.openai.com/v1\napi_key = sk-SECRET1\n')
+assert security.config_secrets(cfg_ai) == ['sk-SECRET1']
 
 # l'outil réaffiche le cookie : masqué à l'écran et dans le rapport ; un petit-enfant est arrêté au délai
 orig_cfg, ol.CONFIG_FILE = ol.CONFIG_FILE, cfg_tmp
@@ -270,8 +274,24 @@ try:
     raise AssertionError('champ interdit accepté')
 except ValueError:
     pass
+# une entité revue avec une autre source garde sa confiance (seul update_entity la change)
+e1 = db.add_entity(a, 'pseudo', 'jdupont92', 'hypothèse', 'saisie')
+assert db.add_entity(a, 'pseudo', 'jdupont92', 'vérifié', 'Sherlock') == e1
+ent = db.entities(a)[0]
+assert ent['confidence'] == 'hypothèse' and ent['source'] == 'saisie, Sherlock', ent
+db.add_findings(a, 'domaine', 'exemple.fr', [{'kind': 'ip', 'value': '1.2.3.4', 'relation': 'résout vers',
+                                               'confidence': 'vérifié', 'source': 'DNS'}])
+assert len(db.entities(a)) == 3 and db.links(a)[0]['relation'] == 'résout vers'
+try:
+    db.add_entity(a, 'pseudo', 'x', 'certain')
+    raise AssertionError('confiance inconnue acceptée')
+except ValueError:
+    pass
 b = db.import_(db.export(a))  # même id existant : nouvel id
 assert b != a and len(db.results(b)) == 2 and len(db.reports(b)) == 1
+assert len(db.entities(b)) == 3 and len(db.links(b)) == 1
+lk = db.links(b)[0]
+assert {lk['src'], lk['dst']} <= {e['id'] for e in db.entities(b)}  # liens remappés vers les nouvelles entités
 db.add_results(b, 'Holehe', ['https://z.com'])
 cmp = db.compare(a, b)
 assert cmp['communs'] == ['https://x.com/j', 'https://y.com/j'] and cmp['seulement_b'] == ['https://z.com']
@@ -283,3 +303,31 @@ con = store.connect(db.path)
 assert con.execute('PRAGMA user_version').fetchone()[0] == len(store.MIGRATIONS)
 con.close()
 print('OK - sécurité et investigations')
+
+# --- config.ini : écriture sans perdre commentaires ni autres valeurs
+import settings
+cfg = os.path.join(tempfile.mkdtemp(), 'config.ini')
+with open(cfg, 'w', encoding='utf-8') as f:
+    f.write('; commentaire\n[instagram]\nsessionid = abc%3Adef\n\n[ai]\n')
+settings.put('hibp', 'api_key', 'K1', cfg)
+settings.put('ai', 'provider', 'local', cfg)
+settings.put('instagram', 'sessionid', 'neuf%3A1', cfg)
+text = open(cfg, encoding='utf-8').read()
+assert text.startswith('; commentaire') and text.count('[ai]') == 1 and text.count('sessionid') == 1, text
+assert settings.get('hibp', 'api_key', cfg) == 'K1' and settings.get('instagram', 'sessionid', cfg) == 'neuf%3A1'
+assert settings.ai_config(cfg)['provider'] == 'local'
+try:
+    settings.put('ai', 'model', 'x\n[evil]', cfg)
+    raise AssertionError('retour à la ligne accepté')
+except ValueError:
+    pass
+for bad in ('x\u2028[evil]', 'x\x00y', 'x\ty'):
+    try:
+        settings.put('ai', 'model', bad, cfg)
+        raise AssertionError('valeur de contrôle acceptée')
+    except ValueError:
+        pass
+settings.put('ai', 'MODEL', 'm2', cfg)
+settings.put('ai', 'Model', 'm3', cfg)
+assert settings.get('ai', 'model', cfg) == 'm3' and open(cfg, encoding='utf-8').read().lower().count('model') == 1
+print('OK - paramètres')

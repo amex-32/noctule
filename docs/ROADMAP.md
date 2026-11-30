@@ -33,12 +33,18 @@ Problèmes trouvés :
   résultats dédupliqués avec leurs outils sources, rapports générés. Recherche, comparaison, export / import JSON.
   Chaque lancement est enregistré automatiquement dans l'investigation de la cible.
 
-## Phases suivantes
+- Phase 3 : interface sombre Tkinter/ttk (`theme.py`), menu latéral, pages chargées à la demande (`docs/ui-contract.md`).
+- Phase 4 : écran Investigations (liste, recherche, fiche, chronologie filtrable, archivage, suppression confirmée, export / import, comparaison) et Tableau de bord (`pages.py`).
+- Phase 5 : graphe d'entités (`graph.py`) : entités et relations en base (migration v2), trois niveaux de confiance distincts, déplacement, zoom, filtres, ajout manuel, import des profils trouvés.
+- Phase 6 : enrichissement passif (`enrich.py` : DNS, RDAP, crt.sh, Wayback, HIBP, Shodan, Nominatim), lancé après confirmation ; gestionnaire d'outils (état, version, dépendances) (`intel.py`).
+- Phase 7 : rapports d'investigation PDF / HTML / JSON / CSV (`exports.py`), secrets masqués.
+- Phase 8 : assistant IA (`assistant.py`), désactivé par défaut, Anthropic / compatible OpenAI / local ; contexte montré et confirmé avant tout envoi externe ; secrets masqués.
+- Phase 9 : tests (`test_*.py`, sans réseau) et documentation.
 
-3. Interface : thème sombre, navigation latérale. Choix retenu : rester sur Tkinter/ttk (aucune dépendance lourde, même code sur les 3 systèmes). Migration PySide6 seulement si le graphe l'exige.
-4. Écrans Investigations : liste, recherche, fiche (notes, chronologie filtrable, résultats, rapports), archivage, suppression confirmée, export / import, comparaison. Le stockage est prêt.
-5. Entity Graph : entités typées (pseudo, email, profil, domaine, IP...), relations avec niveau de confiance (vérifié / possible / hypothèse), canevas avec déplacement, zoom, filtres.
-6. Gestionnaire d'outils : déclaration des outils hors du code (adaptateurs : commande, cibles, délai, formats de sortie JSON / CSV / TXT), vérification d'installation et de version, enrichissement (DNS/MX, RDAP, crt.sh, Wayback) sans scan intrusif automatique.
-7. Rapports : couverture, résumé, méthodologie, chronologie, résultats par catégorie, sources, confiance, limites ; export PDF / HTML / JSON / CSV.
-8. Assistant IA : désactivé par défaut, fournisseur configurable ou modèle local, confirmation avant tout envoi externe, hypothèses jamais présentées comme des faits.
-9. Tests multi-systèmes et documentation.
+## Limites connues
+
+- Tests automatiques sur Windows seulement pour cette version ; l'interface v2 reste à vérifier sur macOS et Linux.
+- Modules d'enrichissement testés avec des réponses simulées ; seul le DNS a été vérifié en réel (crt.sh renvoyait une erreur 502 lors du test).
+- Rendu visuel des rapports PDF / HTML non vérifié à l'œil ; leur contenu est testé.
+- Le gestionnaire d'outils lit encore la liste des outils dans le code (pas de fichier d'adaptateurs externe).
+- Assistant IA : appels testés avec un faux client ; aucun appel réel à un fournisseur.
