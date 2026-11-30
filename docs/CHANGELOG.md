@@ -2,6 +2,12 @@
 
 ## Non publié
 
+### Phase 15 : rapports professionnels
+- Rapports PDF / HTML en sections numérotées : couverture, informations, résumé exécutif (sans IA), méthodologie, chronologie, résultats, entités, relations (origine, source, date, confiance, justification), sources, niveaux de confiance, hypothèses, doublons, historique des modifications, limites, conclusion.
+- Trois modèles (complet, synthèse, technique) ; synthèse IA facultative, étiquetée « hypothèse, à vérifier », masquée des secrets, confirmée avant tout envoi externe ; le rapport est généré même si l'IA échoue.
+- Captures .png / .jpg incluses en miniature ; CSV : colonnes origine et justification ; export JSON des relations avec leur historique.
+- Tests dans `test_exports.py` (ordre des sections, hypothèses, doublons, échappement, liens `javascript:`, PDF, image).
+
 ### Phase 14 : graphe avancé
 - Chaque relation conserve origine (manuel, module, corrélation, IA, import), source, date, confiance et justification ; historique des modifications (migration v3 rétrocompatible, anciens exports importables).
 - Page Graphe : filtres type / confiance / texte, clusters, panneau d'un lien (modification de la confiance et de la justification), relation manuelle avec justification, hypothèses en pointillés avec la mention « (hypothèse) », export JSON / GraphML / DOT, comparaison avec une autre investigation.
