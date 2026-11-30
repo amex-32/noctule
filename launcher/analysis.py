@@ -261,7 +261,8 @@ def apply(store, inv_id, suggestions):
             src = s.get('source') or ''
             a = store.add_entity(inv_id, s['src_kind'], s['src_value'], conf(s), src, s.get('reason', ''))
             b = store.add_entity(inv_id, s['dst_kind'], s['dst_value'], conf(s), src, s.get('reason', ''))
-            store.link(inv_id, a, b, s['relation'], conf(s), src)
+            store.link(inv_id, a, b, s['relation'], conf(s), src, s.get('reason', ''),
+                       'IA' if src == 'assistant IA' else 'corrélation')
     return count() - before
 
 

@@ -1,16 +1,115 @@
 """Page « Graphe d'entités » : entités et liens d'une investigation sur un Canvas Tk."""
+import json
 import math
+import os
 import random
+import re
 import tkinter as tk
 import webbrowser
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
+from xml.sax.saxutils import escape
 
+import security
 import store
 import theme
 
 KINDS = ('pseudo', 'email', 'téléphone', 'nom', 'profil', 'domaine', 'ip', 'organisation', 'adresse', 'autre')
 DASH = {'vérifié': (), 'possible': (6, 4), 'hypothèse': (2, 4)}
 MARGIN = 40
+CLUSTER_COLORS = ('#4f8cff', '#e06c75', '#56b6c2', '#d19a66', '#98c379', '#c678dd', '#e5c07b', '#7f8c8d')
+EXPORT_FORMATS = (('JSON', '.json'), ('GraphML', '.graphml'), ('DOT (Graphviz)', '.dot'))
+_XML_BAD = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]')  # interdits en XML 1.0
+
+
+def filter_graph(entities, links, kinds=None, confidences=None, sources=None, text=''):
+    """Sous-graphe filtré : (entités, liens). None = pas de filtre ; un lien exige ses deux extrémités gardées."""
+    text = (text or '').strip().lower()
+    ents = []
+    for e in entities:
+        if kinds is not None and e['kind'] not in kinds:
+            continue
+        if confidences is not None and e['confidence'] not in confidences:
+            continue
+        if sources is not None and not set((e.get('source') or '').split(', ')) & set(sources):
+            continue
+        if text and not any(text in str(e.get(k) or '').lower() for k in ('value', 'kind', 'note')):
+            continue
+        ents.append(e)
+    keep = {e['id'] for e in ents}
+    lks = [ln for ln in links if ln['src'] in keep and ln['dst'] in keep
+           and (confidences is None or ln['confidence'] in confidences)
+           and (sources is None or ln.get('source') in sources)]
+    return ents, lks
+
+
+def clusters(entity_ids, links):
+    """Composantes connexes (listes d'ids triées), de la plus grande à la plus petite."""
+    parent = {i: i for i in entity_ids}
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for ln in links:
+        if ln['src'] in parent and ln['dst'] in parent:
+            parent[find(ln['src'])] = find(ln['dst'])
+    groups = {}
+    for i in parent:
+        groups.setdefault(find(i), []).append(i)
+    return sorted((sorted(g) for g in groups.values()), key=lambda g: (-len(g), g[0]))
+
+
+def _xml(v):
+    return escape(_XML_BAD.sub('', str(v if v is not None else '')))
+
+
+def _dot(v):
+    v = str(v if v is not None else '').replace('\\', '\\\\').replace('"', '\\"')
+    return v.replace('\r', '').replace('\n', '\\n')
+
+
+def export_graph(entities, links, fmt):
+    """Texte du graphe en 'json', 'graphml' ou 'dot' ; la confiance de chaque nœud et lien est toujours écrite."""
+    ids = {e['id'] for e in entities}
+    links = [ln for ln in links if ln['src'] in ids and ln['dst'] in ids]
+    if fmt == 'json':
+        return json.dumps({'entities': entities, 'links': links}, ensure_ascii=False, indent=2, default=str)
+    if fmt == 'graphml':
+        nkeys = ('kind', 'value', 'confidence', 'source', 'note')
+        ekeys = ('relation', 'confidence', 'source', 'origin', 'reason', 'created')
+        out = ['<?xml version="1.0" encoding="UTF-8"?>',
+               '<graphml xmlns="http://graphml.graphdrawing.org/xmlns">']
+        out += [f'  <key id="{k}" for="node" attr.name="{k}" attr.type="string"/>' for k in nkeys]
+        out += [f'  <key id="e_{k}" for="edge" attr.name="{k}" attr.type="string"/>' for k in ekeys]
+        out.append('  <graph id="G" edgedefault="directed">')
+        for e in entities:
+            out.append(f'    <node id="n{int(e["id"])}">' + ''.join(
+                f'<data key="{k}">{_xml(e.get(k))}</data>' for k in nkeys) + '</node>')
+        for ln in links:
+            out.append(f'    <edge id="e{int(ln["id"])}" source="n{int(ln["src"])}" target="n{int(ln["dst"])}">'
+                       + ''.join(f'<data key="e_{k}">{_xml(ln.get(k))}</data>' for k in ekeys) + '</edge>')
+        return '\n'.join(out + ['  </graph>', '</graphml>', ''])
+    if fmt == 'dot':
+        out = ['digraph sonar {']
+        for e in entities:
+            out.append(f'  n{int(e["id"])} [label="{_dot(e["kind"])}: {_dot(e["value"])}\\n({_dot(e["confidence"])})"];')
+        for ln in links:
+            hyp = ' (hypothèse)' if ln['confidence'] == 'hypothèse' else ''
+            style = {'hypothèse': 'dotted', 'possible': 'dashed'}.get(ln['confidence'], 'solid')
+            out.append(f'  n{int(ln["src"])} -> n{int(ln["dst"])} [label="{_dot(ln["relation"] + hyp)}", '
+                       f'style={style}];')
+        return '\n'.join(out + ['}', ''])
+    raise ValueError(f'Format inconnu : {fmt}')
+
+
+def compare_graphs(ents_a, ents_b):
+    """Entités communes (même type et même valeur, casse et espaces ignorés) et propres à chaque graphe."""
+    key = lambda e: (e['kind'], e['value'].strip().lower())  # noqa: E731
+    a, b = {key(e): e for e in ents_a}, {key(e): e for e in ents_b}
+    pick = lambda ks, src: sorted((src[k]['kind'], src[k]['value']) for k in ks)  # noqa: E731
+    return {'communs': pick(a.keys() & b.keys(), a), 'seulement_a': pick(a.keys() - b.keys(), a),
+            'seulement_b': pick(b.keys() - a.keys(), b)}
 
 
 def layout(node_ids, edges, width, height, iterations=120, seed=1):
@@ -78,6 +177,9 @@ class GraphPage(ttk.Frame):
         self.rel_text = []
         self.zoom = 1.0
         self.sel = None
+        self.sel_link = None                # id du lien affiché dans l'onglet « Lien »
+        self.clustered = False
+        self.cl_color = {}                  # id entité -> couleur de sa composante
         self.drag = None
         self.last = (0, 0)
         self.moved = False
@@ -105,10 +207,16 @@ class GraphPage(ttk.Frame):
         ttk.Button(bar2, text='Réorganiser', command=self.relayout).pack(side='left', padx=(0, 4))
         ttk.Button(bar2, text='Ajuster', command=self.fit).pack(side='left', padx=4)
         ttk.Button(bar2, text='Ajouter les profils trouvés', command=self.add_profiles).pack(side='left', padx=4)
+        self.btn_cl = ttk.Button(bar2, text='Clusters', command=self.toggle_clusters)
+        self.btn_cl.pack(side='left', padx=4)
+        ttk.Button(bar2, text='Exporter', command=self.export).pack(side='left', padx=4)
+        ttk.Button(bar2, text='Comparer', command=self.compare).pack(side='left', padx=4)
+        self.cl_info = tk.StringVar()
+        ttk.Label(bar2, textvariable=self.cl_info, style='Muted.TLabel').pack(side='left', padx=8)
 
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True, padx=12)
-        self.side = ttk.Frame(body, width=260)
+        self.side = ttk.Frame(body, width=300)
         self.side.pack(side='right', fill='y', padx=(8, 0))
         self.side.pack_propagate(False)
         self.canvas = tk.Canvas(body, bg=theme.C['bg'], highlightthickness=0, confine=False)
@@ -127,8 +235,13 @@ class GraphPage(ttk.Frame):
 
     # --- panneau latéral
     def _build_side(self):
-        d = ttk.LabelFrame(self.side, text='Entité sélectionnée')
-        d.pack(fill='x')
+        self.nb = ttk.Notebook(self.side)
+        self.nb.pack(fill='both', expand=True)
+        d, a, lk = ttk.Frame(self.nb), ttk.Frame(self.nb), ttk.Frame(self.nb)
+        self.nb.add(d, text='Entité')
+        self.nb.add(lk, text='Lien')
+        self.nb.add(a, text='Ajouter')
+        self._build_link_tab(lk)
         self.v_kind, self.v_value, self.v_conf, self.v_src = (tk.StringVar() for _ in range(4))
         ttk.Label(d, textvariable=self.v_kind, style='H2.TLabel').pack(anchor='w', padx=6, pady=(4, 0))
         ttk.Entry(d, textvariable=self.v_value, state='readonly').pack(fill='x', padx=6, pady=2)
@@ -141,13 +254,12 @@ class GraphPage(ttk.Frame):
         ttk.Button(d, text='Enregistrer la note', command=self._save_note).pack(fill='x', padx=6, pady=2)
         self.lb = tk.Listbox(d, height=4, font=self.small, exportselection=False)
         self.lb.pack(fill='x', padx=6, pady=2)
+        self.lb.bind('<<ListboxSelect>>', self._pick_link)
         ttk.Button(d, text='Supprimer le lien', command=self._del_link).pack(fill='x', padx=6)
         self.btn_open = ttk.Button(d, text='Ouvrir', command=self._open)
         self.btn_open.pack(fill='x', padx=6, pady=2)
         ttk.Button(d, text="Supprimer l'entité", style='Danger.TButton', command=self._del_ent).pack(
             fill='x', padx=6, pady=(2, 6))
-        a = ttk.LabelFrame(self.side, text='Ajouter une entité')
-        a.pack(fill='x', pady=(8, 0))
         self.a_kind, self.a_value, self.a_conf = tk.StringVar(value='pseudo'), tk.StringVar(), \
             tk.StringVar(value='hypothèse')
         ttk.Combobox(a, textvariable=self.a_kind, values=KINDS).pack(fill='x', padx=6, pady=(4, 2))
@@ -169,6 +281,7 @@ class GraphPage(ttk.Frame):
             for v in (self.v_kind, self.v_value, self.v_conf, self.v_src):
                 v.set('')
             self.v_kind.set('Aucune sélection')
+            self._fill_link()
             return
         self.v_kind.set(e['kind'])
         self.v_value.set(e['value'])
@@ -183,6 +296,75 @@ class GraphPage(ttk.Frame):
                     self.lb.insert('end', f"{ln['relation']} → {other['value'][:24]} [{ln['confidence']}]")
         ok = e['value'].startswith(('http://', 'https://'))
         self.btn_open.state(['!disabled'] if ok else ['disabled'])
+        self._fill_link()
+
+    # --- onglet « Lien » : origine, source, date, confiance, justification, historique
+    def _build_link_tab(self, f):
+        self.l_rel, self.l_meta, self.l_conf = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        ttk.Label(f, textvariable=self.l_rel, style='H2.TLabel', wraplength=270).pack(anchor='w', padx=6, pady=(6, 0))
+        ttk.Label(f, textvariable=self.l_meta, style='Muted.TLabel', wraplength=270, justify='left').pack(
+            anchor='w', padx=6)
+        self.l_cb = ttk.Combobox(f, textvariable=self.l_conf, values=store.CONFIDENCE, state='readonly')
+        self.l_cb.pack(fill='x', padx=6, pady=2)
+        ttk.Label(f, text='Justification').pack(anchor='w', padx=6)
+        self.l_reason = tk.Text(f, height=4, width=28, wrap='word', font=self.small)
+        self.l_reason.pack(fill='x', padx=6, pady=2)
+        self.btn_lsave = ttk.Button(f, text='Enregistrer le lien', command=self._save_link)
+        self.btn_lsave.pack(fill='x', padx=6, pady=2)
+        self.btn_valid = ttk.Button(f, text='Valider (hypothèse IA → possible)', command=self._validate_link)
+        self.btn_valid.pack(fill='x', padx=6, pady=2)
+        ttk.Label(f, text='Historique').pack(anchor='w', padx=6)
+        self.l_hist = tk.Text(f, height=6, width=28, wrap='word', font=self.small, state='disabled')
+        self.l_hist.pack(fill='both', expand=True, padx=6, pady=(2, 6))
+
+    def _fill_link(self):
+        ln = self.lnks.get(self.sel_link)
+        self.l_reason.delete('1.0', 'end')
+        self.l_hist.configure(state='normal')
+        self.l_hist.delete('1.0', 'end')
+        for w in (self.btn_lsave, self.btn_valid, self.l_cb):
+            w.state(['disabled'] if ln is None else ['!disabled'])
+        if ln is None:
+            self.l_rel.set('Aucun lien sélectionné')
+            self.l_meta.set('')
+            self.l_conf.set('')
+        else:
+            hyp = ' (hypothèse)' if ln['confidence'] == 'hypothèse' else ''
+            self.l_rel.set(ln['relation'] + hyp)
+            self.l_meta.set(f"Origine : {ln.get('origin') or 'inconnue'}\nSource : {ln['source'] or '—'}\n"
+                            f"Date : {ln['created']}")
+            self.l_conf.set(ln['confidence'])
+            self.l_reason.insert('1.0', ln.get('reason') or '')
+            self.l_hist.insert('1.0', '\n'.join(f"{h['ts']}  {h['action']} : {h['detail']}"
+                                                for h in self.app.db.link_history(ln['id'])))
+            if not self._is_ai_hypothesis(ln):
+                self.btn_valid.state(['disabled'])
+        self.l_hist.configure(state='disabled')
+
+    @staticmethod
+    def _is_ai_hypothesis(ln):
+        return ln['confidence'] == 'hypothèse' and (ln.get('origin') == 'IA' or ln['source'] == 'assistant IA')
+
+    def _pick_link(self, _=None):
+        cur = self.lb.curselection()
+        if cur:
+            self.sel_link = self.link_rows[cur[0]]['id']
+            self._fill_link()
+            self.nb.select(1)
+
+    def _save_link(self):
+        if self.sel_link in self.lnks:
+            self.app.db.update_link(self.sel_link, confidence=self.l_conf.get(),
+                                    reason=self.l_reason.get('1.0', 'end').strip())
+            self.refresh()
+
+    def _validate_link(self):
+        ln = self.lnks.get(self.sel_link)
+        if ln and self._is_ai_hypothesis(ln) and messagebox.askyesno(
+                'Valider', f"Confirmer la relation « {ln['relation']} » proposée par l'IA comme correspondance "
+                           "possible ? Elle ne devient pas un fait vérifié."):
+            self.app.db.update_link(self.sel_link, confidence='possible')
+            self.refresh()
 
     def _set_conf(self, _=None):
         if self.sel in self.ents:
@@ -237,27 +419,124 @@ class GraphPage(ttk.Frame):
         db.event(inv_id, 'graphe', '', f'{len(urls)} profil(s) ajouté(s)')
         self.refresh()
 
+    def _create_link(self, a, b, relation, confidence, reason=''):
+        self.app.db.link(self.app.active, a, b, relation, confidence, 'manuel', reason, 'manuel')
+        self.refresh()
+
     def _link_dialog(self, a, b):
         top = tk.Toplevel(self)
         top.title('Nouveau lien')
         top.transient(self.winfo_toplevel())
-        rel, conf = tk.StringVar(), tk.StringVar(value='hypothèse')
+        rel, conf, why = tk.StringVar(), tk.StringVar(value='hypothèse'), tk.StringVar()
         ttk.Label(top, text='Relation').pack(anchor='w', padx=12, pady=(12, 2))
         ent = ttk.Entry(top, textvariable=rel, width=30)
         ent.pack(padx=12)
         ttk.Label(top, text='Confiance').pack(anchor='w', padx=12, pady=(8, 2))
         ttk.Combobox(top, textvariable=conf, values=store.CONFIDENCE, state='readonly').pack(fill='x', padx=12)
+        ttk.Label(top, text='Justification').pack(anchor='w', padx=12, pady=(8, 2))
+        ttk.Entry(top, textvariable=why, width=30).pack(padx=12)
 
         def ok():
             if rel.get().strip():
-                self.app.db.link(self.app.active, a, b, rel.get().strip(), conf.get(), 'manuel')
+                self._create_link(a, b, rel.get().strip(), conf.get(), why.get().strip())
                 top.destroy()
-                self.refresh()
         ttk.Button(top, text='Créer', style='Accent.TButton', command=ok).pack(pady=12)
         top.bind('<Return>', lambda e: ok())
         top.bind('<Escape>', lambda e: top.destroy())
         ent.focus_set()
+        try:
+            top.grab_set()
+        except tk.TclError:  # fenêtre pas encore visible
+            pass
+
+    # --- clusters, export, comparaison
+    def toggle_clusters(self):
+        self.clustered = not self.clustered
+        if self.clustered:
+            self._cluster_layout()
+        else:
+            self.relayout()
+        self.redraw()
+
+    def _cluster_layout(self):
+        """Une cellule de grille par composante connexe, chacune disposée par `layout`."""
+        ents, lks = self._filtered()
+        groups = clusters([e['id'] for e in ents], lks)
+        w, h = self._view()
+        cols = math.ceil(math.sqrt(len(groups))) or 1
+        rows = math.ceil(len(groups) / cols) or 1
+        cw, ch = w / cols, h / rows
+        edges = [(ln['src'], ln['dst']) for ln in lks]
+        for n, g in enumerate(groups):
+            ox, oy = (n % cols) * cw, (n // cols) * ch
+            for i, (x, y) in layout(g, edges, cw, ch).items():
+                self.pos[i] = (self.canvas.canvasx(0) + ox + x, self.canvas.canvasy(0) + oy + y)
+
+    def export(self):
+        if not self.app.active:
+            return
+        path = filedialog.asksaveasfilename(parent=self, defaultextension='.json', filetypes=[
+            (n, '*' + ext) for n, ext in EXPORT_FORMATS], title='Exporter le graphe affiché')
+        if not path:
+            return
+        fmt = {ext: ext[1:] for _, ext in EXPORT_FORMATS}.get(os.path.splitext(path)[1].lower(), 'json')
+        ents, lks = self._filtered()
+        data = security.redact_all({'e': ents, 'l': lks}, [s for s in self.app.secrets() if s])
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(export_graph(data['e'], data['l'], fmt))
+        except OSError as exc:  # disque plein, droits, fichier verrouillé : message, pas de trace Tk
+            messagebox.showerror('Exporter', f"Écriture impossible : {exc.strerror or exc}")
+            return
+        security.private(path)
+
+    def _pick_investigation(self):
+        """Id d'une autre investigation choisie par l'utilisateur, ou None."""
+        others = [i for i in self.app.db.search('') if i['id'] != self.app.active]
+        if not others:
+            messagebox.showinfo('Comparer', "Aucune autre investigation à comparer.")
+            return None
+        top = tk.Toplevel(self)
+        top.title('Comparer avec…')
+        top.transient(self.winfo_toplevel())
+        lb = tk.Listbox(top, width=50, height=min(len(others), 12), exportselection=False)
+        lb.pack(padx=12, pady=12)
+        for i in others:
+            lb.insert('end', f"{i['name']} — {i['target']}")
+        out = {}
+
+        def ok():
+            if lb.curselection():
+                out['id'] = others[lb.curselection()[0]]['id']
+                top.destroy()
+        ttk.Button(top, text='Comparer', style='Accent.TButton', command=ok).pack(pady=(0, 12))
+        top.bind('<Escape>', lambda e: top.destroy())
         top.grab_set()
+        self.wait_window(top)
+        return out.get('id')
+
+    def compare(self):
+        other = self.app.active and self._pick_investigation()
+        if other:
+            self._compare_with(other)
+
+    def _compare_with(self, other):
+        db = self.app.db
+        res = compare_graphs(db.entities(self.app.active), db.entities(other))
+        fmt = lambda rows: '\n'.join(f'  [{k}] {v}' for k, v in rows) or '  (aucune)'  # noqa: E731
+        text = (f"Entités communes ({len(res['communs'])})\n{fmt(res['communs'])}\n\n"
+                f"Seulement dans l'investigation active ({len(res['seulement_a'])})\n{fmt(res['seulement_a'])}\n\n"
+                f"Seulement dans l'autre ({len(res['seulement_b'])})\n{fmt(res['seulement_b'])}")
+        theme.text_dialog(self.winfo_toplevel(), 'Comparaison de graphes',
+                          "Comparaison par type et valeur ; la confiance de chaque entité n'est pas comparée.",
+                          text, ok=None, cancel='Fermer')
+
+    def _filtered(self):
+        """(entités, liens) visibles selon les filtres de la barre."""
+        kind = self.type_var.get()
+        return filter_graph(list(self.ents.values()), list(self.lnks.values()),
+                            kinds=None if kind == 'Tous' else [kind],
+                            confidences=[c for c in store.CONFIDENCE if self.fc[c].get()], text=self.q.get())
 
     # --- données
     def refresh(self):
@@ -270,6 +549,8 @@ class GraphPage(ttk.Frame):
             del self.pos[gone]
         if self.sel not in self.ents:
             self.sel = None
+        if self.sel_link not in self.lnks:
+            self.sel_link = None
         kinds = sorted({e['kind'] for e in ents})
         self.type_cb.configure(values=['Tous'] + kinds)
         if self.type_var.get() not in ['Tous'] + kinds:
@@ -325,9 +606,7 @@ class GraphPage(ttk.Frame):
 
     # --- dessin
     def _visible(self):
-        kind = self.type_var.get()
-        return [i for i, e in self.ents.items()
-                if self.fc[e['confidence']].get() and kind in ('Tous', e['kind'])]
+        return [e['id'] for e in self._filtered()[0]]
 
     def redraw(self):
         cv = self.canvas
@@ -344,17 +623,26 @@ class GraphPage(ttk.Frame):
             cv.create_text(cx, cy, text='Aucune entité : lance un enrichissement ou ajoute les profils trouvés',
                            fill=theme.C['muted'], font=self.fonts['base'])
             return
-        vis = set(self._visible())
-        for lid, ln in self.lnks.items():
-            if ln['src'] in vis and ln['dst'] in vis and self.fc[ln['confidence']].get():
-                (x1, y1), (x2, y2) = self.pos[ln['src']], self.pos[ln['dst']]
-                col = theme.CONF[ln['confidence']]
-                line = cv.create_line(x1, y1, x2, y2, fill=col, width=2 if ln['confidence'] == 'vérifié' else 1,
-                                      dash=DASH[ln['confidence']])
-                txt = cv.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=ln['relation'], fill=theme.C['muted'],
-                                     font=self.small, state='hidden' if self.zoom < 0.7 else 'normal')
-                self.rel_text.append(txt)
-                self.edge_items[lid] = (line, txt, ln['src'], ln['dst'])
+        ents, lks = self._filtered()
+        vis = {e['id'] for e in ents}
+        self.cl_color = {}
+        if self.clustered:
+            groups = clusters(vis, lks)
+            for n, g in enumerate(groups):
+                self.cl_color.update({i: CLUSTER_COLORS[n % len(CLUSTER_COLORS)] for i in g})
+            self.cl_info.set(f'{len(groups)} cluster(s)')
+        else:
+            self.cl_info.set('')
+        for ln in lks:
+            lid, conf = ln['id'], ln['confidence']
+            (x1, y1), (x2, y2) = self.pos[ln['src']], self.pos[ln['dst']]
+            width = 3 if lid == self.sel_link else 2 if conf == 'vérifié' else 1
+            line = cv.create_line(x1, y1, x2, y2, fill=theme.CONF[conf], width=width, dash=DASH[conf])
+            label = ln['relation'] + (' (hypothèse)' if conf == 'hypothèse' else '')
+            txt = cv.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=label, fill=theme.C['muted'],
+                                 font=self.small, state='hidden' if self.zoom < 0.7 else 'normal')
+            self.rel_text.append(txt)
+            self.edge_items[lid] = (line, txt, ln['src'], ln['dst'])
         q = self.q.get().strip().lower()
         for i in vis:
             e, (x, y) = self.ents[i], self.pos[i]
@@ -364,7 +652,7 @@ class GraphPage(ttk.Frame):
             if i == self.sel or (q and q in e['value'].lower()):
                 cv.create_oval(x - r - 6, y - r - 6, x + r + 6, y + r + 6, outline=theme.C['accent'] if i != self.sel
                                else theme.C['fg'], width=2, tags=(tag,))
-            cv.create_oval(x - r, y - r, x + r, y + r, fill=theme.C['panel'], outline=theme.CONF[e['confidence']],
+            cv.create_oval(x - r, y - r, x + r, y + r, fill=self.cl_color.get(i, theme.C['panel']), outline=theme.CONF[e['confidence']],
                            width=3, tags=(tag, 'node'))
             val = e['value'] if len(e['value']) <= 32 else e['value'][:31] + '…'
             cv.create_text(x, y + r + 9, text=val, fill=theme.C['fg'], font=self.small, tags=(tag,))
