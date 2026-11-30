@@ -94,14 +94,14 @@ if (-not (Get-Command nmap -ErrorAction SilentlyContinue) -and -not $Only) {
 }
 if (-not $Only -and (Read-Host 'Créer un raccourci sur le Bureau ? (O/n)') -notmatch '^[nN]') {
     $launcher = Join-Path $PSScriptRoot 'launcher'
-    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Lancer OSINT.lnk'))
+    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Sonar.lnk'))
     $pyw = (Get-Command pythonw -ErrorAction SilentlyContinue).Source
     if ($pyw) { $lnk.TargetPath = $pyw; $lnk.Arguments = '"' + (Join-Path $launcher 'osint_launcher.py') + '"' }
-    else { $lnk.TargetPath = Join-Path $launcher 'Lancer OSINT.bat' }
+    else { $lnk.TargetPath = Join-Path $launcher 'Sonar.bat' }
     $lnk.WorkingDirectory = $launcher
     $lnk.IconLocation = Join-Path $launcher 'icon.ico'
     $lnk.Save()
-    Write-Host 'Raccourci « Lancer OSINT » créé sur le Bureau.' -ForegroundColor Green
+    Write-Host 'Raccourci « Sonar » créé sur le Bureau.' -ForegroundColor Green
 }
 if ($failed) { Write-Warning ("Échecs : " + ($failed -join ', ')); exit 1 }
 Write-Host "Installation terminée." -ForegroundColor Green

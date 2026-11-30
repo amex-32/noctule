@@ -1,4 +1,4 @@
-# Lanceur OSINT
+# Sonar
 
 Interface Tkinter pour Windows, Linux et macOS : on choisit un outil OSINT, on saisit uniquement la cible (email, pseudo, numéro, domaine...), la commande est construite, exécutée, et le rapport PDF est rangé par cible.
 
@@ -62,14 +62,14 @@ Chaque système a sa branche, sans les fichiers des autres (générées automati
 
 | Système | Clone |
 |---|---|
-| Windows | `git clone -b windows https://github.com/amex-32/osint-launcher App` |
-| macOS | `git clone -b mac https://github.com/amex-32/osint-launcher App` |
-| Linux | `git clone -b linux https://github.com/amex-32/osint-launcher App` |
+| Windows | `git clone -b windows https://github.com/amex-32/sonar App` |
+| macOS | `git clone -b mac https://github.com/amex-32/sonar App` |
+| Linux | `git clone -b linux https://github.com/amex-32/sonar App` |
 
 ### Windows
 
 ```bat
-git clone -b windows https://github.com/amex-32/osint-launcher App
+git clone -b windows https://github.com/amex-32/sonar App
 cd App
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
@@ -81,7 +81,7 @@ copy launcher\config.example.ini launcher\config.ini
 - télécharge les exécutables Windows de PhoneInfoga et xurlfind3r dans `bin/` ;
 - télécharge le paquet de la dernière release de [Consensus](https://github.com/OSINT-Experts-Society/Consensus-OSINT) dans `Tools/Consensus/` (son installation se lance ensuite avec le bouton Consensus du lanceur) ;
 - saute les outils déjà présents : on peut le relancer sans risque ;
-- propose à la fin un raccourci « Lancer OSINT » sur le Bureau, avec le logo de l'app (aussi sur macOS et Linux).
+- propose à la fin un raccourci « Sonar » sur le Bureau, avec le logo de l'app (aussi sur macOS et Linux).
 
 Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (supprimer d'abord son dossier pour un nouveau clone).
 
@@ -89,23 +89,23 @@ Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.p
 
 ```sh
 brew install git python python-tk nmap tor
-git clone -b mac https://github.com/amex-32/osint-launcher App
+git clone -b mac https://github.com/amex-32/sonar App
 cp App/launcher/config.example.ini App/launcher/config.ini
 ```
 
-Puis double-clic sur `Installer.command` (installe les outils), et ensuite sur `launcher/Lancer OSINT.command` pour lancer l'app. Si macOS bloque le fichier : clic droit → Ouvrir.
+Puis double-clic sur `Installer.command` (installe les outils), et ensuite sur `launcher/Sonar.command` pour lancer l'app. Si macOS bloque le fichier : clic droit → Ouvrir.
 
 ### Linux
 
 ```sh
 sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
-git clone -b linux https://github.com/amex-32/osint-launcher App
+git clone -b linux https://github.com/amex-32/sonar App
 cd App
 ./install.sh            # ou : ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
 ```
 
-`install.sh` ajoute « Lancer OSINT » au menu des applications : on lance l'app depuis le menu, comme une app normale. Sinon : `./launcher/lancer-osint.sh`.
+`install.sh` ajoute « Sonar » au menu des applications : on lance l'app depuis le menu, comme une app normale. Sinon : `./launcher/sonar.sh`.
 
 `install.sh` fait la même chose que `install.ps1` (binaires PhoneInfoga et xurlfind3r de la release Linux/macOS, `python3 -m pip`).
 
@@ -131,9 +131,9 @@ Le bouton « Installer les dépendances » du lanceur fait le `pip install` de l
 
 ## Utilisation
 
-Double-cliquer sur `launcher\Lancer OSINT.bat` (lance `osint_launcher.py` via `pythonw`), choisir un usage et un outil, saisir la cible, cliquer sur « Lancer ».
+Double-cliquer sur `launcher\Sonar.bat` (lance `osint_launcher.py` via `pythonw`), choisir un usage et un outil, saisir la cible, cliquer sur « Lancer ».
 
-macOS : double-clic sur `launcher/Lancer OSINT.command`. Linux : « Lancer OSINT » dans le menu des applications (ou `./launcher/lancer-osint.sh`). Les consoles (outils interactifs, installation de dépendances, Consensus) s'ouvrent dans Terminal (macOS) ou x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
+macOS : double-clic sur `launcher/Sonar.command`. Linux : « Sonar » dans le menu des applications (ou `./launcher/sonar.sh`). Les consoles (outils interactifs, installation de dépendances, Consensus) s'ouvrent dans Terminal (macOS) ou x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
 
 ## Rapports
 

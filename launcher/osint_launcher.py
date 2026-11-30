@@ -1,4 +1,4 @@
-"""Lanceur OSINT : choisir un outil, entrer uniquement la cible (pseudo, email, numéro, IP...),
+"""Sonar : choisir un outil, entrer uniquement la cible (pseudo, email, numéro, IP...),
 la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans App\\Reports\\<cible>.
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
@@ -519,7 +519,7 @@ def open_console(args, cwd):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('Lanceur OSINT')
+        self.title('Sonar')
         self.iconphoto(True, tk.PhotoImage(file=os.path.join(HERE, 'icon.png')))
         self.geometry('1080x720')
         self.minsize(900, 600)

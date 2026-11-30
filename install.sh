@@ -103,19 +103,19 @@ done
 if [ -z "$ONLY" ] && ! command -v nmap >/dev/null 2>&1; then
     echo "Nmap : brew install nmap tor (macOS)  ou  apt install nmap tor python3-tk (Debian/Ubuntu)"
 fi
-# Linux : entrée « Lancer OSINT » dans le menu des applications (les gestionnaires de fichiers n'exécutent plus les .sh au double-clic)
+# Linux : entrée « Sonar » dans le menu des applications (les gestionnaires de fichiers n'exécutent plus les .sh au double-clic)
 if [ "$OS" = linux ] && [ -z "$ONLY" ]; then
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-    mkdir -p "$apps" && cat > "$apps/osint-launcher.desktop" <<EOF
+    mkdir -p "$apps" && cat > "$apps/sonar.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Lancer OSINT
-Exec="$ROOT/launcher/lancer-osint.sh"
+Name=Sonar
+Exec="$ROOT/launcher/sonar.sh"
 Icon=$ROOT/launcher/icon.png
 Terminal=false
 Categories=Utility;
 EOF
-    echo "Menu des applications : « Lancer OSINT » ajouté."
+    echo "Menu des applications : « Sonar » ajouté."
 fi
 
 # raccourci sur le Bureau, avec le logo (question posée seulement dans un terminal)
@@ -125,7 +125,7 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
         desk="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
         if [ "$(uname -s)" = Darwin ]; then
             # petite app macOS : double-clic sans fenêtre Terminal, avec l'icône
-            app="$desk/Lancer OSINT.app"
+            app="$desk/Sonar.app"
             mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
             cp "$ROOT/launcher/icon.icns" "$app/Contents/Resources/icon.icns"
             # chemin complet de python3 : lancée depuis le Finder, l'app n'a pas le PATH du terminal
@@ -135,20 +135,20 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Lancer OSINT</string>
+<key>CFBundleName</key><string>Sonar</string>
 <key>CFBundleExecutable</key><string>lancer</string>
 <key>CFBundleIconFile</key><string>icon</string>
-<key>CFBundleIdentifier</key><string>io.github.amex-32.osint-launcher</string>
+<key>CFBundleIdentifier</key><string>io.github.amex-32.sonar</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>
 EOF
             touch "$app"
         else
-            mkdir -p "$desk" && cp "$apps/osint-launcher.desktop" "$desk/" && chmod +x "$desk/osint-launcher.desktop"
+            mkdir -p "$desk" && cp "$apps/sonar.desktop" "$desk/" && chmod +x "$desk/sonar.desktop"
             # GNOME : autorise le lancement sans passer par « Autoriser le lancement »
-            command -v gio >/dev/null 2>&1 && gio set "$desk/osint-launcher.desktop" metadata::trusted true 2>/dev/null
+            command -v gio >/dev/null 2>&1 && gio set "$desk/sonar.desktop" metadata::trusted true 2>/dev/null
         fi
-        echo "Raccourci « Lancer OSINT » créé sur le Bureau." ;;
+        echo "Raccourci « Sonar » créé sur le Bureau." ;;
     esac
 fi
 if [ -n "$FAILED" ]; then echo "Échecs :$FAILED" >&2; exit 1; fi
