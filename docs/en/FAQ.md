@@ -137,7 +137,7 @@ No automatic mechanism.
 
 ## Other questions
 
-**Is Sonar free? What license?** The repository does not contain a license file yet, so no license is granted for now. See the [README](README.md#license).
+**Is Sonar free? What license?** Yes. Sonar is free and released under the MIT license ([LICENSE](../../LICENSE)). Third-party tools keep their own license. See the [README](README.md#license).
 
 **Does Sonar send data outside?** It has no server and no telemetry. OSINT tools obviously query the sites they target; enrichment asks for confirmation; external AI, off by default, shows and asks you to confirm every send.
 

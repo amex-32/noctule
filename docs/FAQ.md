@@ -137,7 +137,7 @@ Aucun mécanisme automatique.
 
 ## Autres questions
 
-**Sonar est-il gratuit ? Quelle licence ?** Le dépôt ne contient pas encore de fichier de licence : aucune licence n'est donc accordée pour le moment. Voir le [README](../README.md#licence).
+**Sonar est-il gratuit ? Quelle licence ?** Oui. Sonar est gratuit et sous licence MIT ([LICENSE](../LICENSE)). Les outils tiers gardent leur propre licence. Voir le [README](../README.md#licence).
 
 **Sonar envoie-t-il des données à l'extérieur ?** Il n'a ni serveur ni télémétrie. Les outils OSINT interrogent évidemment les sites qu'ils visent ; l'enrichissement demande confirmation ; l'IA externe, désactivée par défaut, montre et fait confirmer chaque envoi.
 
