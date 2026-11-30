@@ -11,13 +11,17 @@
 <p align="center">
   <a href="https://github.com/amex-32/sonar/actions/workflows/tests.yml"><img src="https://github.com/amex-32/sonar/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/amex-32/sonar" alt="License"></a>
+  <a href="https://github.com/amex-32/sonar/releases/latest"><img src="https://img.shields.io/github/v/release/amex-32/sonar" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Systems">
+  <img src="https://img.shields.io/badge/data-100%25%20local-brightgreen" alt="100% local data">
 </p>
 
 Français : [README.md](../../README.md)
 
 > The English documentation covers the README, quick start, FAQ, installation guides and plugins. `ROADMAP.md`, `CHANGELOG.md`, `architecture.md` and `ui-contract.md` are internal and stay in French only. The user interface language is chosen in **Settings**.
 
-![Sonar dashboard (sample data)](../images/dashboard.png)
+![Sonar demo: dashboard, investigations, graph, reports, local AI (sample data)](../images/demo.gif)
 
 *Real screenshots with sample data (`example.com`, `example.org`, `203.0.113.x`, `demo_user`). They may show the French interface.*
 
@@ -332,11 +336,11 @@ No unit test uses the external network or the real `config.ini` (local AI is tes
 
 ## License
 
-The repository does not contain a license file yet: **no license is granted yet**. Without a license, all rights are reserved to the author by default; contact the author before any reuse. The third-party tools listed above each have their own license, available in their repository.
+Sonar is released under the **MIT** license: see [LICENSE](../../LICENSE). You may use, modify and redistribute it, keeping the copyright notice. The third-party tools listed above each have their own license, available in their repository.
 
 ## Contributing
 
-There is no contribution guide yet. To report a problem, use the "Issues" page of the repository <https://github.com/amex-32/sonar> if it is enabled, with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/sonar.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
+Guide: [CONTRIBUTING.md](../../CONTRIBUTING.md). Security vulnerability: private report, see [SECURITY.md](../../SECURITY.md). Questions: [Discussions](https://github.com/amex-32/sonar/discussions). To report a bug, use the [Issues](https://github.com/amex-32/sonar/issues/new/choose) with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/sonar.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
 
 ## Legal notice
 
