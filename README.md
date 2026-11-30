@@ -13,6 +13,8 @@
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
 </p>
 
+English: [docs/en/README.md](docs/en/README.md)
+
 ![Tableau de bord de Sonar (données fictives)](docs/images/dashboard.png)
 
 *Captures d'écran réelles avec des données fictives (`example.com`, `example.org`, `203.0.113.x`, `demo_user`).*
@@ -60,7 +62,7 @@ Démarrage en quelques minutes : [guide de démarrage rapide](docs/QUICKSTART.md
 | Assistant IA, IA locale (Ollama), API externe (Anthropic, compatible OpenAI) | **Facultatif**, désactivé par défaut. Appels aux fournisseurs externes testés avec un faux client, jamais avec un vrai |
 | Installation d'Ollama par Sonar sous macOS et Linux | **Non vérifié** |
 | Outils dark web « configuration manuelle » | **Expérimental** : clonés, non lancés automatiquement |
-| Traduction anglaise | **En développement** ([préparation](docs/en/README.md)) |
+| Traduction anglaise | **Disponible** : interface (Réglages → langue) et [documentation](docs/en/README.md) |
 | Publication d'une version (release) | **En développement** : aucune version publiée ; `VERSION` vaut `3.0.0-dev` |
 
 Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux et macOS sont couverts par l'intégration continue (premier passage en cours de confirmation, voir le badge « Tests » ci-dessus) ; l'auteur a utilisé Sonar sur un Mac pour les phases 1 à 9.
@@ -343,5 +345,5 @@ Cet outil est destiné à un usage éthique et légal uniquement : sur soi-même
 | Contrat des pages | [docs/ui-contract.md](docs/ui-contract.md) |
 | Feuille de route | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Journal des versions | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
-| Documentation anglaise (préparation) | [docs/en/README.md](docs/en/README.md) |
+| Documentation anglaise | [docs/en/README.md](docs/en/README.md) |
 | Ollama | <https://ollama.com> |

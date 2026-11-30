@@ -5,10 +5,12 @@ import os
 import re
 
 import security
+from i18n import tr
 
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.ini')
 # (section, clé, libellé, secret)
 FIELDS = [
+    ('ui', 'lang', "Langue de l'interface : fr ou en (redémarrage nécessaire)", False),
     ('hibp', 'api_key', 'Have I Been Pwned : clé API', True),
     ('shodan', 'api_key', 'Shodan : clé API', True),
     ('ai', 'provider', 'Assistant : fournisseur (anthropic, openai, local ou vide)', False),
@@ -38,7 +40,7 @@ def put(section_name, key, value, path=None):
     path = path or CONFIG_FILE
     if not re.fullmatch(r'[A-Za-z0-9_]+', section_name + key) or len(value.splitlines()) > 1 \
             or re.search(r'[\x00-\x1f\x7f]', value):
-        raise ValueError('Valeur invalide (retour à la ligne ou caractère de contrôle interdit).')
+        raise ValueError(tr('Valeur invalide (retour à la ligne ou caractère de contrôle interdit).'))
     lines = open(path, encoding='utf-8').read().split('\n') if os.path.isfile(path) else []
     cur, sec_end, done = None, None, False
     for i, line in enumerate(lines):
