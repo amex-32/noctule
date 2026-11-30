@@ -1,0 +1,24 @@
+{
+  "catalog": 1,
+  "plugins": [
+    {
+      "example": true,
+      "manifest": {
+        "id": "socialscan",
+        "name": "Socialscan (exemple)",
+        "description": "Exemple de catalogue : vérifie si un email est déjà utilisé sur des services en ligne. Installé par pip ; à vérifier avant usage.",
+        "category": "Email",
+        "version": "2.0.1",
+        "input": "email",
+        "cmd": ["python", "-m", "socialscan", "{target}"],
+        "timeout": 300,
+        "outputs": ["text"],
+        "dependencies": {"python": ["socialscan"]},
+        "install": {"pip": "socialscan==2.0.1"},
+        "terms": "Interroge des sites tiers au nom de la cible. N'utilise cet outil que dans un cadre légal et pour des adresses que tu as le droit de vérifier.",
+        "source": "https://github.com/iojw/socialscan",
+        "license": "MPL-2.0"
+      }
+    }
+  ]
+}

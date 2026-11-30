@@ -2,6 +2,11 @@
 
 ## Non publié
 
+### Phase 12 : gestionnaire de plugins
+- Plugins décrits par un fichier JSON (`plugins/`), validés, approuvés par l'utilisateur (empreinte sha256) avant toute exécution.
+- Page Outils : source, dernière exécution, vérification des dépendances, installation et mise à jour confirmées, activation / désactivation, catalogue, ajout d'un plugin.
+- Nouveau module `plugins.py` ; tests `test_plugins.py`, `test_tools_page.py` ; documentation `docs/plugins.md`.
+
 ### Phase 11 : intelligence augmentée
 - Assistant en trois onglets : Discussion (historique, sources citées), Suggestions, Analyse par lots.
 - Corrélations automatiques sans IA ; suggestions de l'IA toujours en « hypothèse » et ajoutées au graphe seulement après validation.
