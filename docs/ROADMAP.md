@@ -54,8 +54,21 @@ Statuts : fait (testé), en cours, à faire.
 | 14 | Graphe avancé | fait |
 | 15 | Rapports professionnels | fait |
 | 16 | Tableau de bord et ergonomie | fait |
-| 17 | Tests multi-systèmes et distribution | fait (Windows vérifié ; Linux et macOS via CI, à confirmer) |
+| 17 | Tests multi-systèmes et distribution | fait (CI verte sous Windows, Linux et macOS) |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | fait (liens et commandes vérifiés ; Linux et macOS non vérifiés à la main) |
+
+### Traduction anglaise
+
+| Sous-étape | Fichiers | Tests | Statut |
+|---|---|---|---|
+| `tr()` : texte source français, table anglaise, repli sur le français | `launcher/i18n.py`, `launcher/lang_en.py` | `launcher/test_i18n.py` | fait |
+| Réglage `[ui] lang` (fr / en) dans les Réglages, appliqué au redémarrage | `launcher/settings.py`, `launcher/config.example.ini` | `test_i18n.py`, smoke en anglais | fait |
+| Interface traduite (pages, menus, dialogues, notifications, messages d'erreur IA) | `launcher/*.py` | analyse `ast` : chaque `tr()` a sa traduction | fait |
+| Documentation anglaise miroir | `docs/en/` | liens relus | fait |
+
+Limites : restent en français les contenus de rapport et d'export, les journaux, les sorties d'outils, les erreurs de manifeste de plugin et des valeurs internes affichées comme données (niveaux de confiance, types d'entité, modèle « Synthèse »). Les tests tournent en français (`SONAR_LANG=fr`). Captures d'écran en français. Ancres des liens de `docs/en/` non vérifiées une à une.
+
+Revue de sécurité : 0 correction. `format()` n'est appliqué qu'aux textes source constants, jamais à une donnée collectée ; la langue est lue via `settings.get` sans afficher `config.ini`.
 
 ### Phase 18 : documentation et README
 
@@ -96,7 +109,7 @@ Mesures (Windows, Python 3.12, base de 300 entités et 299 relations ; aucun cod
 | Disposition du graphe, 300 nœuds | 582 ms ; 0,1 Mo | déjà bornée (moins d'itérations au-delà de 150 nœuds) ; 1 000 nœuds : 1,9 s |
 | Rapport HTML / PDF (300 entités, 299 relations) | 7 ms / 669 ms ; 5,5 Mo en pic (PDF) | rien à corriger |
 
-Limites : tests exécutés en local sous Windows seulement ; Linux et macOS sont couverts par `tests.yml`, à confirmer au premier passage de la CI. `install.ps1` n'est qu'analysé (jamais exécuté), les installateurs ne sont pas lancés en test, et un `bash -n` ou une analyse PowerShell impossibles sont affichés « SKIP ». Les archives reprennent l'arbre de travail des fichiers suivis par git (un nouveau fichier, dont `VERSION`, doit être ajouté à git pour y figurer). Mise à jour et désinstallation : procédure documentée, aucun mécanisme automatique. Téléchargement, interruption et reprise d'un modèle testés avec un faux serveur Ollama (`test_local_ai.py`), jamais avec un vrai ; appels aux fournisseurs d'IA simulés. Mesures faites une seule fois sur un seul PC.
+Limites : tests exécutés en local sous Windows seulement ; Linux et macOS passent la CI (`tests.yml`, 2026-11-30), sans test manuel de l'interface. `install.ps1` n'est qu'analysé (jamais exécuté), les installateurs ne sont pas lancés en test, et un `bash -n` ou une analyse PowerShell impossibles sont affichés « SKIP ». Les archives reprennent l'arbre de travail des fichiers suivis par git (un nouveau fichier, dont `VERSION`, doit être ajouté à git pour y figurer). Mise à jour et désinstallation : procédure documentée, aucun mécanisme automatique. Téléchargement, interruption et reprise d'un modèle testés avec un faux serveur Ollama (`test_local_ai.py`), jamais avec un vrai ; appels aux fournisseurs d'IA simulés. Mesures faites une seule fois sur un seul PC.
 
 Revue de sécurité : 0 correction. Archives construites uniquement depuis `git ls-files` avec refus explicite de config.ini, Data/, Reports/, Tools/, tor-data et .env ; workflows en lecture seule (`contents: read`), sans secret, release.yml sur tag seulement et sans publication automatique.
 

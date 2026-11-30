@@ -13,9 +13,10 @@ import local_ai
 import model_catalog
 import settings
 import theme
+from i18n import tr
 
-STEPS = ('Matériel analysé', 'Ollama installé', 'Service démarré', 'Modèle choisi', 'Téléchargé', 'Testé', 'Activé')
-IMPORTED = 'Importés depuis Ollama'
+STEPS = (tr('Matériel analysé'), tr('Ollama installé'), tr('Service démarré'), tr('Modèle choisi'), tr('Téléchargé'), tr('Testé'), tr('Activé'))
+IMPORTED = tr('Importés depuis Ollama')
 GB = 1024 ** 3
 KEEP_ALIVE = r'0|\d{1,4}[smh]'  # Ollama refuse une durée sans unité (sauf 0)
 
@@ -32,9 +33,9 @@ def _has(names, tag):
 
 
 class LocalAIPage(ttk.Frame):
-    COLS = (('model', 'Modèle', 170), ('pub', 'Éditeur', 110), ('params', 'Params', 60), ('dl', 'Téléch. (Go)', 80),
-            ('ram', 'RAM est.', 70), ('ctx', 'Contexte', 65), ('lic', 'Licence', 150), ('use', 'Usage', 230),
-            ('state', 'État', 150))
+    COLS = (('model', tr('Modèle'), 170), ('pub', tr('Éditeur'), 110), ('params', tr('Params'), 60), ('dl', tr('Téléch. (Go)'), 80),
+            ('ram', tr('RAM est.'), 70), ('ctx', tr('Contexte'), 65), ('lic', tr('Licence'), 150), ('use', tr('Usage'), 230),
+            ('state', tr('État'), 150))
 
     def __init__(self, master, app):
         super().__init__(master)
@@ -48,32 +49,32 @@ class LocalAIPage(ttk.Frame):
         self.base = local_ai.DEFAULT_BASE
         self.tested = False
         self._last_ui = 0.0
-        ttk.Label(self, text='IA locale', style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr('IA locale'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
         self.steps = ttk.Frame(self)
         self.steps.pack(fill='x', padx=16)
         self.step_lbl = []
         for i, s in enumerate(STEPS):
-            lb = tk.Label(self.steps, text=f'{i + 1} {s}', bg=theme.C['panel'], fg=theme.C['muted'], padx=6, pady=3,
+            lb = tk.Label(self.steps, text=tr('{v} {s}', v=i + 1, s=s), bg=theme.C['panel'], fg=theme.C['muted'], padx=6, pady=3,
                           font=app.fonts['base'])
             lb.pack(side='left', padx=(0, 3))
             self.step_lbl.append(lb)
-        hw = ttk.LabelFrame(self, text='Matériel (estimation)')
+        hw = ttk.LabelFrame(self, text=tr('Matériel (estimation)'))
         hw.pack(fill='x', padx=16, pady=(8, 0))
-        self.hw_txt = ttk.Label(hw, text='Analyse au premier affichage…', justify='left', wraplength=980)
+        self.hw_txt = ttk.Label(hw, text=tr('Analyse au premier affichage…'), justify='left', wraplength=980)
         self.hw_txt.pack(anchor='w', padx=8, pady=4)
-        ol = ttk.LabelFrame(self, text='Ollama')
+        ol = ttk.LabelFrame(self, text=tr('Ollama'))
         ol.pack(fill='x', padx=16, pady=(8, 0))
         self.ol_txt = ttk.Label(ol, text='', style='Muted.TLabel')
         self.ol_txt.pack(anchor='w', padx=8, pady=(4, 0))
         ob = ttk.Frame(ol)
         ob.pack(fill='x', padx=8, pady=4)
-        self.install_btn = ttk.Button(ob, text='Installer Ollama', command=self.install)
+        self.install_btn = ttk.Button(ob, text=tr('Installer Ollama'), command=self.install)
         self.install_btn.pack(side='left')
-        self.start_btn = ttk.Button(ob, text='Démarrer le service', command=self.start_service)
+        self.start_btn = ttk.Button(ob, text=tr('Démarrer le service'), command=self.start_service)
         self.start_btn.pack(side='left', padx=6)
-        self.refresh_btn = ttk.Button(ob, text='Actualiser', command=self.refresh)
+        self.refresh_btn = ttk.Button(ob, text=tr('Actualiser'), command=self.refresh)
         self.refresh_btn.pack(side='left')
-        lk = ttk.Label(ob, text='Page officielle', style='Link.TLabel', cursor='hand2')
+        lk = ttk.Label(ob, text=tr('Page officielle'), style='Link.TLabel', cursor='hand2')
         lk.pack(side='left', padx=10)
         lk.bind('<Button-1>', lambda e: webbrowser.open(local_ai.DOWNLOAD_PAGE))
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
@@ -89,10 +90,10 @@ class LocalAIPage(ttk.Frame):
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=16)
         self.btn = {}
-        for key, text, cmd in (('pull', 'Télécharger', self.pull), ('cancel', 'Annuler', self.cancel_op),
-                               ('del', 'Supprimer', self.remove), ('use', 'Utiliser', self.use),
-                               ('test', 'Tester', self.test), ('unload', 'Libérer la mémoire', self.unload),
-                               ('lic', 'Licence', self.open_license)):
+        for key, text, cmd in (('pull', tr('Télécharger'), self.pull), ('cancel', tr('Annuler'), self.cancel_op),
+                               ('del', tr('Supprimer'), self.remove), ('use', tr('Utiliser'), self.use),
+                               ('test', tr('Tester'), self.test), ('unload', tr('Libérer la mémoire'), self.unload),
+                               ('lic', tr('Licence'), self.open_license)):
             self.btn[key] = ttk.Button(bar, text=text, command=cmd,
                                        style='Accent.TButton' if key == 'pull' else 'TButton')
             self.btn[key].pack(side='left', padx=(0, 6))
@@ -102,21 +103,21 @@ class LocalAIPage(ttk.Frame):
         self.status.pack(anchor='w', padx=16, pady=(2, 4))
         ka = ttk.Frame(self)
         ka.pack(fill='x', padx=16, pady=(0, 14))
-        ttk.Label(ka, text='Garder le modèle en mémoire :').pack(side='left')
+        ttk.Label(ka, text=tr('Garder le modèle en mémoire :')).pack(side='left')
         self.ka = tk.StringVar(value=settings.get('ai', 'keep_alive') or '5m')
         ttk.Entry(ka, textvariable=self.ka, width=6).pack(side='left', padx=6)
-        ttk.Button(ka, text='Enregistrer', command=self.save_keep).pack(side='left')
+        ttk.Button(ka, text=tr('Enregistrer'), command=self.save_keep).pack(side='left')
         self.eco = tk.BooleanVar(value=self.ka.get() == '0')
-        ttk.Checkbutton(ka, text='Mode économie (libère la mémoire tout de suite)', variable=self.eco,
+        ttk.Checkbutton(ka, text=tr('Mode économie (libère la mémoire tout de suite)'), variable=self.eco,
                         command=self.toggle_eco).pack(side='left', padx=12)
         md = ttk.Frame(self)
         md.pack(fill='x', padx=16, pady=(0, 14))
         self.mdir = settings.get('ai', 'models_dir')
         self.restart_needed = False  # dossier changé alors qu'Ollama tournait déjà
-        ttk.Label(md, text='Dossier des modèles :').pack(side='left')
+        ttk.Label(md, text=tr('Dossier des modèles :')).pack(side='left')
         self.mdir_txt = ttk.Label(md, text=self._models(), style='Muted.TLabel')
         self.mdir_txt.pack(side='left', padx=6)
-        ttk.Button(md, text='Choisir…', command=self.choose_models).pack(side='left')
+        ttk.Button(md, text=tr('Choisir…'), command=self.choose_models).pack(side='left')
         self._buttons()
 
     def _models(self):
@@ -142,18 +143,16 @@ class LocalAIPage(ttk.Frame):
             return
         self.hw_info = info
         if not info:
-            self.hw_txt.configure(text='Matériel non détecté : choisissez un modèle léger.')
+            self.hw_txt.configure(text=tr('Matériel non détecté : choisissez un modèle léger.'))
         else:
             self.rec, why = hardware.recommend(info, model_catalog.CATALOG)
             gpus = ', '.join(f"{x['name']} ({local_ai.human(x['vram'])} VRAM)" if x['vram']
-                             else f"{x['name']} (VRAM inconnue)" for x in info['gpus']) or 'aucun détecté (VRAM inconnue)'
+                             else tr('{v} (VRAM inconnue)', v=x['name']) for x in info['gpus']) or tr('aucun détecté (VRAM inconnue)')
 
             def h(v):
                 return local_ai.human(v) if v else 'inconnue'
             self.hw_txt.configure(text=(
-                f"{info['os']} {info['arch']} · CPU : {info['cpu']} ({info['cores']} cœurs)\n"
-                f"RAM : {h(info['ram_total'])} au total, {h(info['ram_free'])} libre · GPU : {gpus}\n"
-                f"Disque libre ({self._models()}) :{h(info['disk_free'])}\n{why}"))
+                tr('{v} {v2} · CPU : {v3} ({v4} cœurs)\nRAM : {v5} au total, {v6} libre · GPU : {gpus}\nDisque libre ({v7}) :{v8}\n{why}', v=info['os'], v2=info['arch'], v3=info['cpu'], v4=info['cores'], v5=h(info['ram_total']), v6=h(info['ram_free']), gpus=gpus, v7=self._models(), v8=h(info['disk_free']), why=why)))
         self._fill()
         self._steps()
 
@@ -174,7 +173,7 @@ class LocalAIPage(ttk.Frame):
             st['err'] = str(e)
         except Exception:
             self.app.log.exception('état Ollama')
-            st['err'] = "Impossible de lire l'état d'Ollama."
+            st['err'] = tr("Impossible de lire l'état d'Ollama.")
         self.app.ui(self._state_done, base, st)
 
     def _state_done(self, base, st):
@@ -184,9 +183,8 @@ class LocalAIPage(ttk.Frame):
         b, v = st['bin'], st['ver']
         if not v:
             self.restart_needed = False  # service arrêté : le prochain démarrage prendra le bon dossier
-        self.ol_txt.configure(text=f"Programme : {b or 'non trouvé'} · Service : "
-                                   f"{('version ' + v) if v else 'arrêté'} · {base}"
-                                   + (f"\n{st['err']}" if st['err'] else ''))
+        self.ol_txt.configure(text=tr('Programme : {v} · Service : {v2} · {base}', v=b or 'non trouvé', v2=('version ' + v) if v else 'arrêté', base=base)
+                                   + (tr('\n{v}', v=st['err']) if st['err'] else ''))
         self._fill()
         self._steps()
         self._buttons()
@@ -201,20 +199,20 @@ class LocalAIPage(ttk.Frame):
         budget = hardware.budget_gb(self.hw_info) if self.hw_info else None
         for tier in model_catalog.TIERS:
             g = t.insert('', 'end', iid='g:' + tier, open=True,
-                         values=(f'{tier.title()} — {model_catalog.TIER_TEXT[tier]}',) + ('',) * 8)
+                         values=(f'{tier.title()} — {tr(model_catalog.TIER_TEXT[tier])}',) + ('',) * 8)
             for m in (x for x in model_catalog.CATALOG if x['tier'] == tier):
                 if _has(run, m['tag']):
-                    s = 'Chargé en mémoire'
+                    s = tr('Chargé en mémoire')
                 elif _has(names, m['tag']):
-                    s = 'Installé'
+                    s = tr('Installé')
                 elif budget is not None and m['ram_gb'] > budget:
-                    s = 'Trop lourd pour ce PC'
+                    s = tr('Trop lourd pour ce PC')
                 else:
-                    s = 'Non installé'
+                    s = tr('Non installé')
                 star = self.rec and self.rec['tag'] == m['tag']
                 t.insert(g, 'end', iid=m['tag'], values=(
-                    ('★ ' if star else '') + m['tag'] + (' conseillé' if star else ''), m['publisher'], m['params'],
-                    f"{m['download_gb']:.1f}", f"{m['ram_gb']} Go", m['ctx'], m['license'], m['use'], s))
+                    ('★ ' if star else '') + m['tag'] + (tr(' conseillé') if star else ''), m['publisher'], m['params'],
+                    f"{m['download_gb']:.1f}", tr('{v} Go', v=m['ram_gb']), m['ctx'], m['license'], tr(m['use']), s))
         extra = [m for m in self.state['installed']
                  if not any(_has({m['name']}, c['tag']) for c in model_catalog.CATALOG)]
         if extra:
@@ -222,7 +220,7 @@ class LocalAIPage(ttk.Frame):
             for m in extra:
                 t.insert(g, 'end', iid=m['name'], values=(
                     m['name'], '', '', f"{m['size'] / GB:.1f}", '', '', '', '',
-                    'Chargé en mémoire' if m['name'] in run else 'Installé'))
+                    tr('Chargé en mémoire') if m['name'] in run else tr('Installé')))
         for k in keep:
             if t.exists(k):
                 t.selection_set(k)
@@ -277,12 +275,12 @@ class LocalAIPage(ttk.Frame):
             try:
                 res, err = work(), None
             except local_ai.Cancelled:
-                res, err = None, "Opération annulée. Relancer le téléchargement le reprendra là où il s'est arrêté."
+                res, err = None, tr("Opération annulée. Relancer le téléchargement le reprendra là où il s'est arrêté.")
             except local_ai.OllamaError as e:
                 res, err = None, str(e)
             except Exception:
                 self.app.log.exception('IA locale')
-                res, err = None, 'Erreur inattendue (détails dans le journal).'
+                res, err = None, tr('Erreur inattendue (détails dans le journal).')
             self.app.ui(self._finish, done, res, err)
         threading.Thread(target=go, daemon=True).start()
 
@@ -310,7 +308,7 @@ class LocalAIPage(ttk.Frame):
         done, total, sp = p.get('completed') or 0, p.get('total') or 0, p.get('speed') or 0
         if total:
             self.bar.configure(value=100 * done / total)
-            eta = f" — reste ~{max(1, round((total - done) / sp / 60))} min" if sp > 0 else ''
+            eta = tr(' — reste ~{v} min', v=max(1, round((total - done) / sp / 60))) if sp > 0 else ''
             self._say(f"{local_ai.human(done)} / {local_ai.human(total)} — {local_ai.human(sp)}/s{eta}")
         else:
             self._say(p.get('status') or '…')
@@ -318,25 +316,25 @@ class LocalAIPage(ttk.Frame):
     def cancel_op(self):
         if self.cancel:
             self.cancel.set()
-            self._say('Annulation en cours…')
+            self._say(tr('Annulation en cours…'))
 
     # --- Ollama
     def install(self):
         if local_ai.find_binary():
             return self.refresh()  # jamais d'installation par-dessus l'existant
         plan = local_ai.install_plan()
-        extra = f"\n\nCommande : {plan['command']}" if plan.get('command') else ''
-        if not messagebox.askyesno('Installer Ollama', f"{plan['text']}\n\nSource : {plan['url']}{extra}\n\nContinuer ?"):
+        extra = tr('\n\nCommande : {v}', v=plan['command']) if plan.get('command') else ''
+        if not messagebox.askyesno(tr('Installer Ollama'), tr('{v}\n\nSource : {v2}{extra}\n\nContinuer ?', v=plan['text'], v2=plan['url'], extra=extra)):
             return
         if plan['kind'] == 'script':
             try:
                 self.app.L.open_console(['sh', '-c', plan['command']], os.path.expanduser('~'))
-                self._say("Terminal ouvert. Quand c'est fini, cliquez sur « Actualiser ».")
+                self._say(tr("Terminal ouvert. Quand c'est fini, cliquez sur « Actualiser »."))
             except Exception as e:
                 self.app.log.error('terminal : %s', e)
-                messagebox.showerror('IA locale', f"Impossible d'ouvrir un terminal. Lancez à la main : {plan['command']}")
+                messagebox.showerror(tr('IA locale'), tr("Impossible d'ouvrir un terminal. Lancez à la main : {v}", v=plan['command']))
             return
-        self._say("Téléchargement de l'installateur officiel…")
+        self._say(tr("Téléchargement de l'installateur officiel…"))
         ev = threading.Event()
         self._run(lambda: local_ai.install(self._progress, ev), lambda r, e: self._say(e or r), ev)
 
@@ -344,15 +342,15 @@ class LocalAIPage(ttk.Frame):
         b = self.state['bin']
         if not b:
             return
-        self._say('Démarrage du service…')
+        self._say(tr('Démarrage du service…'))
 
         def work():
             local_ai.start(b, self.mdir)
             for _ in range(20):  # attend jusqu'à ~10 s
                 if local_ai.version(self.base):
-                    return 'Service démarré.'
+                    return tr('Service démarré.')
                 time.sleep(0.5)
-            raise local_ai.OllamaError("Le service ne répond pas encore : cliquez sur « Actualiser » dans un instant.")
+            raise local_ai.OllamaError(tr("Le service ne répond pas encore : cliquez sur « Actualiser » dans un instant."))
         self._run(work, lambda r, e: self._say(e or r))
 
     # --- modèles
@@ -367,30 +365,27 @@ class LocalAIPage(ttk.Frame):
         if not m or not self.state['ver'] or self.busy:
             return
         if self.restart_needed:
-            messagebox.showwarning('Dossier des modèles', (
-                "Ollama tourne encore avec l'ancien dossier. Quittez Ollama (icône près de l'horloge), "
-                "puis cliquez sur « Démarrer le service » avant de télécharger."))
+            messagebox.showwarning(tr('Dossier des modèles'), (
+                tr("Ollama tourne encore avec l'ancien dossier. Quittez Ollama (icône près de l'horloge), "
+                "puis cliquez sur « Démarrer le service » avant de télécharger.")))
             return
         free = local_ai.free_disk(self._models())
         need = m['download_gb'] * GB
         if free is not None and free < need * 1.2:
-            messagebox.showwarning('Espace disque', f"Espace insuffisant : {local_ai.human(free)} libres, "
-                                   f"{local_ai.human(need * 1.2)} nécessaires (marge comprise).")
+            messagebox.showwarning(tr('Espace disque'), tr('Espace insuffisant : {v} libres, {v2} nécessaires (marge comprise).', v=local_ai.human(free), v2=local_ai.human(need * 1.2)))
             return
-        if not messagebox.askyesno('Télécharger un modèle', (
-                f"Modèle : {tag}\nTaille : environ {m['download_gb']:.1f} Go\nLicence : {m['license']}\n"
-                f"Lien : {m['license_url']}\nDossier : {self._models()}\nEspace libre :{local_ai.human(free) if free is not None else 'inconnu'}\n\n"
-                "Le téléchargement peut être long ; s'il est interrompu, le relancer le reprend. Continuer ?")):
+        if not messagebox.askyesno(tr('Télécharger un modèle'), (
+                tr("Modèle : {tag}\nTaille : environ {v:.1f} Go\nLicence : {v2}\nLien : {v3}\nDossier : {v4}\nEspace libre :{v5}\n\nLe téléchargement peut être long ; s'il est interrompu, le relancer le reprend. Continuer ?", tag=tag, v=m['download_gb'], v2=m['license'], v3=m['license_url'], v4=self._models(), v5=local_ai.human(free) if free is not None else 'inconnu'))):
             return
-        self._say('Téléchargement démarré…')
+        self._say(tr('Téléchargement démarré…'))
         ev = threading.Event()
         self._run(lambda: local_ai.pull(self.base, tag, self._progress, ev),
-                  lambda r, e: self._say(e or f'{tag} téléchargé. Vous pouvez le tester.'), ev)
+                  lambda r, e: self._say(e or tr('{tag} téléchargé. Vous pouvez le tester.', tag=tag)), ev)
 
     def remove(self):
         tag = self._sel()
-        if tag and messagebox.askyesno('Supprimer', f'Supprimer {tag} de cet ordinateur ? Il faudra le retélécharger.'):
-            self._run(lambda: local_ai.delete(self.base, tag), lambda r, e: self._say(e or f'{tag} supprimé.'))
+        if tag and messagebox.askyesno(tr('Supprimer'), tr('Supprimer {tag} de cet ordinateur ? Il faudra le retélécharger.', tag=tag)):
+            self._run(lambda: local_ai.delete(self.base, tag), lambda r, e: self._say(e or tr('{tag} supprimé.', tag=tag)))
 
     def use(self):
         tag = self._sel()
@@ -401,8 +396,8 @@ class LocalAIPage(ttk.Frame):
             settings.put('ai', 'model', tag)
         except (ValueError, OSError) as e:
             self.app.log.error('réglages : %s', e)
-            return messagebox.showerror('IA locale', "Impossible d'enregistrer le réglage.")
-        self._say(f'Assistant IA activé avec {tag} (local, rien ne quitte ce PC).')
+            return messagebox.showerror(tr('IA locale'), tr("Impossible d'enregistrer le réglage."))
+        self._say(tr('Assistant IA activé avec {tag} (local, rien ne quitte ce PC).', tag=tag))
         self._steps()
 
     def test(self):
@@ -410,25 +405,25 @@ class LocalAIPage(ttk.Frame):
         if not tag:
             return
         ka = settings.ai_config()['keep_alive'] or '5m'
-        self._say(f'Test de {tag}… (le premier chargement peut prendre du temps)')
+        self._say(tr('Test de {tag}… (le premier chargement peut prendre du temps)', tag=tag))
 
         def done(r, e):
             if e:
                 return self._say(e)
             self.tested = True
-            self._say(f"Réponse : « {r[0][:120] or '(vide)'} » en {r[1]} s. Le modèle fonctionne.")
+            self._say(tr('Réponse : « {v} » en {v2} s. Le modèle fonctionne.', v=r[0][:120] or '(vide)', v2=r[1]))
         self._run(lambda: local_ai.test(self.base, tag, ka), done)
 
     def unload(self):
         tag = self._sel()
         if tag:
-            self._run(lambda: local_ai.unload(self.base, tag), lambda r, e: self._say(e or 'Mémoire libérée.'))
+            self._run(lambda: local_ai.unload(self.base, tag), lambda r, e: self._say(e or tr('Mémoire libérée.')))
 
     # --- dossier des modèles
     def choose_models(self):
         if self.busy:
             return
-        path = filedialog.askdirectory(parent=self, title='Dossier des modèles', initialdir=self._models(),
+        path = filedialog.askdirectory(parent=self, title=tr('Dossier des modèles'), initialdir=self._models(),
                                        mustexist=False)
         if path:
             self.set_models(path)
@@ -438,25 +433,25 @@ class LocalAIPage(ttk.Frame):
             path = local_ai.check_models_dir(path)
             settings.put('ai', 'models_dir', path)
         except local_ai.OllamaError as e:
-            return messagebox.showerror('Dossier des modèles', str(e))
+            return messagebox.showerror(tr('Dossier des modèles'), str(e))
         except (ValueError, OSError) as e:
             self.app.log.error('models_dir : %s', e)
-            return messagebox.showerror('Dossier des modèles', "Impossible d'enregistrer le réglage.")
+            return messagebox.showerror(tr('Dossier des modèles'), tr("Impossible d'enregistrer le réglage."))
         self.mdir = path
         self.mdir_txt.configure(text=path)
-        msg = f'Dossier des modèles : {path}. Les modèles déjà téléchargés restent dans l’ancien dossier.'
-        if local_ai.WIN and messagebox.askyesno('Dossier des modèles', (
-                "Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\n"
+        msg = tr('Dossier des modèles : {path}. Les modèles déjà téléchargés restent dans l’ancien dossier.', path=path)
+        if local_ai.WIN and messagebox.askyesno(tr('Dossier des modèles'), (
+                tr("Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\n"
                 "Ollama l'utilisera même lancé hors de Sonar (au démarrage de Windows). Pas besoin des droits "
-                "administrateur.")):
+                "administrateur."))):
             try:
                 local_ai.remember_models_dir(path)
-                msg += ' Variable OLLAMA_MODELS enregistrée.'
+                msg += tr(' Variable OLLAMA_MODELS enregistrée.')
             except (local_ai.OllamaError, OSError, subprocess.SubprocessError) as e:
                 msg += f' {e}'
         if self.state['ver']:
             self.restart_needed = True
-            msg += ' Ollama tourne déjà : quittez-le puis cliquez sur « Démarrer le service ».'
+            msg += tr(' Ollama tourne déjà : quittez-le puis cliquez sur « Démarrer le service ».')
         self._say(msg)
         self.hw_started = False  # espace disque du nouveau dossier
         self.refresh()
@@ -465,14 +460,14 @@ class LocalAIPage(ttk.Frame):
     def save_keep(self):
         v = self.ka.get().strip() or '5m'
         if not re.fullmatch(KEEP_ALIVE, v):
-            return messagebox.showwarning('Durée', 'Durée invalide : exemples 5m, 30s, 1h, ou 0.')
+            return messagebox.showwarning(tr('Durée'), tr('Durée invalide : exemples 5m, 30s, 1h, ou 0.'))
         try:
             settings.put('ai', 'keep_alive', v)
         except (ValueError, OSError) as e:
             self.app.log.error('keep_alive : %s', e)
-            return messagebox.showerror('IA locale', "Impossible d'enregistrer le réglage.")
+            return messagebox.showerror(tr('IA locale'), tr("Impossible d'enregistrer le réglage."))
         self.eco.set(v == '0')
-        self._say(f'Durée en mémoire enregistrée : {v}.')
+        self._say(tr('Durée en mémoire enregistrée : {v}.', v=v))
 
     def toggle_eco(self):
         self.ka.set('0' if self.eco.get() else '5m')

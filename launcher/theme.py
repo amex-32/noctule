@@ -2,6 +2,8 @@
 import tkinter as tk
 from tkinter import ttk, font
 
+from i18n import tr
+
 C = {'bg': '#16181d', 'panel': '#1e2128', 'field': '#262a33', 'border': '#333845', 'fg': '#e4e6eb',
      'muted': '#8b93a3', 'accent': '#4c8dff', 'accent2': '#2f6fe0', 'link': '#6ea8ff', 'danger': '#e5534b',
      'side': '#111318', 'select': '#2d3d5c'}
@@ -105,9 +107,9 @@ def text_dialog(root, title, intro, text, ok='Envoyer', cancel='Annuler'):
     def done(v):
         answer['v'] = v
         top.destroy()
-    ttk.Button(btns, text=cancel, command=lambda: done(False)).pack(side='right', padx=4)
+    ttk.Button(btns, text=tr(cancel), command=lambda: done(False)).pack(side='right', padx=4)
     if ok:
-        ttk.Button(btns, text=ok, style='Accent.TButton', command=lambda: done(True)).pack(side='right', padx=4)
+        ttk.Button(btns, text=tr(ok), style='Accent.TButton', command=lambda: done(True)).pack(side='right', padx=4)
     top.bind('<Escape>', lambda e: done(False))
     top.grab_set()
     root.wait_window(top)
