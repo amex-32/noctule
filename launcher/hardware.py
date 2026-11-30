@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 
+from i18n import tr
+
 WIN, MAC = sys.platform == 'win32', sys.platform == 'darwin'
 NO_WINDOW = 0x08000000 if WIN else 0
 GB = 1024 ** 3
@@ -114,8 +116,7 @@ def recommend(info, catalog):
     fits = [m for m in catalog if m['ram_gb'] <= budget and (not disk or m['download_gb'] * 1.2 <= disk)
             and (m['tier'] != 'ADVANCED' or m['ram_gb'] <= fast)]
     if not fits:
-        return None, f"Mémoire estimée disponible pour l'IA : {budget:.0f} Go. Aucun modèle conseillé ne tient ; " \
-                     "préférez l'IA externe ou « Sans IA »."
+        return None, tr("Mémoire estimée disponible pour l'IA : {budget:.0f} Go. Aucun modèle conseillé ne tient ; préférez l'IA externe ou « Sans IA ».", budget=budget)
     pref = {'LITE': 0, 'STANDARD': 1, 'ADVANCED': 2}
     best = max(fits, key=lambda m: (pref[m['tier']], m['tag'] == 'qwen3:8b', -m['ram_gb']))
-    return best, f"Estimation : environ {budget:.0f} Go utilisables pour l'IA, {best['tag']} demande ~{best['ram_gb']} Go."
+    return best, tr("Estimation : environ {budget:.0f} Go utilisables pour l'IA, {v} demande ~{v2} Go.", budget=budget, v=best['tag'], v2=best['ram_gb'])

@@ -28,6 +28,7 @@ import security  # noqa: E402
 import settings  # noqa: E402
 import store  # noqa: E402
 import theme  # noqa: E402
+from i18n import tr  # noqa: E402
 import dashboard  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,36 +53,36 @@ DEFAULT_TIMEOUT = 30 * 60  # secondes ; un outil bloqué est arrêté (clé 'tim
 LOG_FILE = os.path.join(store.DATA_DIR, 'logs', 'sonar.log')
 log = logging.getLogger('sonar')
 log.addHandler(logging.NullHandler())  # tests : pas de trace sur la console
-CONSENT = ("Nouvelle investigation sur « {} ».\n\n"
+CONSENT = (tr("Nouvelle investigation sur « {} ».\n\n"
            "Confirmes-tu agir dans un cadre légal : sur toi-même, avec l'autorisation explicite de la personne "
            "ou du propriétaire de la cible, ou dans le cadre d'une mission autorisée ?\n\n"
-           "Ta réponse est enregistrée dans la chronologie de l'investigation.")
+           "Ta réponse est enregistrée dans la chronologie de l'investigation."))
 CONSENSUS_DIR = os.path.join(TOOLS_DIR, 'Consensus')  # paquet d'installation ; l'appli s'installe dans le profil
 CONSENSUS_CMD = os.path.join(os.path.expanduser('~'), '.local', 'share', 'consensus-app', 'bin',
                              'consensus.cmd' if WIN else 'consensus')
 
 # type de saisie -> (libellé, exemple, regex, aide)
 INPUTS = {
-    'email': ('Email', 'jean.dupont@gmail.com',
-              r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', "Un email complet."),
-    'pseudo': ('Pseudo', 'jdupont92', r'[A-Za-z0-9._\-]{1,60}', "Le pseudo seul, sans @ ni espace."),
-    'phone': ('Numéro', '+33612345678', r'\+[0-9]{6,15}',
-              "Format international (+33...). Un 06/07 français est converti automatiquement."),
-    'host': ('IP ou domaine', 'scanme.nmap.org', r'[A-Za-z0-9.\-:/]{1,100}',
-             "Une IP, une plage (192.168.1.0/24) ou un domaine. Ne scanne que ce que tu as le droit de scanner."),
-    'port': ('Port local', '8080', r'[0-9]{1,5}', "Le numéro du port local à exposer."),
-    'domain': ('Domaine', 'example.com', r'[A-Za-z0-9.\-]{1,100}\.[A-Za-z]{2,}',
-               "Le domaine seul, sans http:// ni chemin."),
-    'name': ('Nom complet', 'Jean Dupont', r"[^\W\d_][^\W\d_ .'\-]*(?:[ .'\-][^\W\d_]+)*",
-             "Prénom et nom, comme affichés sur le profil."),
-    'email_hint': ('Email masqué', 'j*****t@gmail.com', r'[A-Za-z0-9*._%+\-]+@[A-Za-z0-9*.\-]+',
-                   "L'email tel qu'Instagram l'affiche à la récupération de compte (avec les *)."),
-    'phone_hint': ('Tél. masqué', '+33 * ** ** ** 78', r'\+?[0-9* ]{4,25}',
-                   "Le numéro tel qu'Instagram l'affiche (avec les *)."),
-    'query': ('Mot-clé', 'leak database', r"[^\x00-\x1f\"<>|&;`$]{2,100}",
-              "Un ou plusieurs mots à chercher sur le dark web."),
-    'url': ('URL', 'http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion', r"https?://[A-Za-z0-9.\-]+(?::\d+)?(?:/[\w./\-?=&%~+]*)?",
-            "Adresse complète avec http:// (.onion ou site classique)."),
+    'email': (tr('Email'), 'jean.dupont@gmail.com',
+              r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', tr("Un email complet.")),
+    'pseudo': (tr('Pseudo'), 'jdupont92', r'[A-Za-z0-9._\-]{1,60}', tr("Le pseudo seul, sans @ ni espace.")),
+    'phone': (tr('Numéro'), '+33612345678', r'\+[0-9]{6,15}',
+              tr("Format international (+33...). Un 06/07 français est converti automatiquement.")),
+    'host': (tr('IP ou domaine'), 'scanme.nmap.org', r'[A-Za-z0-9.\-:/]{1,100}',
+             tr("Une IP, une plage (192.168.1.0/24) ou un domaine. Ne scanne que ce que tu as le droit de scanner.")),
+    'port': (tr('Port local'), '8080', r'[0-9]{1,5}', tr("Le numéro du port local à exposer.")),
+    'domain': (tr('Domaine'), 'example.com', r'[A-Za-z0-9.\-]{1,100}\.[A-Za-z]{2,}',
+               tr("Le domaine seul, sans http:// ni chemin.")),
+    'name': (tr('Nom complet'), 'Jean Dupont', r"[^\W\d_][^\W\d_ .'\-]*(?:[ .'\-][^\W\d_]+)*",
+             tr("Prénom et nom, comme affichés sur le profil.")),
+    'email_hint': (tr('Email masqué'), 'j*****t@gmail.com', r'[A-Za-z0-9*._%+\-]+@[A-Za-z0-9*.\-]+',
+                   tr("L'email tel qu'Instagram l'affiche à la récupération de compte (avec les *).")),
+    'phone_hint': (tr('Tél. masqué'), '+33 * ** ** ** 78', r'\+?[0-9* ]{4,25}',
+                   tr("Le numéro tel qu'Instagram l'affiche (avec les *).")),
+    'query': (tr('Mot-clé'), 'leak database', r"[^\x00-\x1f\"<>|&;`$]{2,100}",
+              tr("Un ou plusieurs mots à chercher sur le dark web.")),
+    'url': (tr('URL'), 'http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion', r"https?://[A-Za-z0-9.\-]+(?::\d+)?(?:/[\w./\-?=&%~+]*)?",
+            tr("Adresse complète avec http:// (.onion ou site classique).")),
 }
 
 CATEGORIES = ['Email', 'Pseudo', 'Nom / Prénom','Réseaux sociaux', 'Téléphone', 'Domaine / Web', 'Réseau',
@@ -272,6 +273,13 @@ def state_key(name):
 load_plugin_tools()
 
 
+def tool_label(tool):
+    """Nom affiché d'un outil (les entrées « Tous les outils » sont traduites ; les noms d'outils restent tels quels)."""
+    if tool.get('all'):
+        return tr('★ Tous les outils ({kind})', kind=INPUTS[tool['input']][0].lower())
+    return tool['name']
+
+
 def tool_folder(tool):
     return os.path.join(TOOLS_DIR, *tool['folder'].split('/')) if tool.get('folder') else None
 
@@ -289,7 +297,7 @@ def normalize_target(kind, raw):
         if re.fullmatch(r'0[1-9][0-9]{8}', value):  # numéro français 0X XX XX XX XX
             value = '+33' + value[1:]
     if not value or value.startswith('-') or not re.fullmatch(pattern, value):
-        raise ValueError(f"{label} invalide. Exemple : {example}")
+        raise ValueError(tr('{label} invalide. Exemple : {example}', label=label, example=example))
     return value
 
 
@@ -328,13 +336,13 @@ def build_command(tool, raws, need_secrets=True):
     """Retourne (args, cwd, cible, args affichables sans secret). Lève ValueError si impossible."""
     kinds = tool_inputs(tool)
     if not kinds:
-        raise ValueError(f"{tool['name']} n'a pas de commande automatique.")
+        raise ValueError(tr("{v} n'a pas de commande automatique.", v=tool['name']))
     raws = [raws] if isinstance(raws, str) else list(raws)
     raws += [''] * (len(kinds) - len(raws))
     values = [normalize_target(k, r) for k, r in zip(kinds, raws)]
     target = values[0]
     if tool.get('all'):
-        return [], TOOLS_DIR, target, ['Lance à la suite : ' + ', '.join(tool['all'])]
+        return [], TOOLS_DIR, target, [tr('Lance à la suite : ') + ', '.join(tool['all'])]
     cwd = tool_folder(tool) or (TOOLS_DIR if os.path.isdir(TOOLS_DIR) else HERE)  # Tools/ absent : installation neuve
     subs = {'{outdir}': rr.target_dir(target)}  # un dossier par cible dans Reports
     for i, v in enumerate(values):
@@ -343,8 +351,8 @@ def build_command(tool, raws, need_secrets=True):
     if any('{ig_session}' in p for p in tool['cmd']):
         session = read_secret('instagram', 'sessionid')
         if need_secrets and not session:
-            raise ValueError("Ajoute ton cookie sessionid Instagram dans launcher\\config.ini "
-                             "(compte secondaire conseillé), puis relance.")
+            raise ValueError(tr("Ajoute ton cookie sessionid Instagram dans launcher\\config.ini "
+                             "(compte secondaire conseillé), puis relance."))
         secrets['{ig_session}'] = session
 
     def fill(part, hide):
@@ -352,7 +360,7 @@ def build_command(tool, raws, need_secrets=True):
             part = part.replace(k, v)
         for k, v in secrets.items():
             # le secret n'est jamais affiché ni écrit dans le rapport, seulement son état
-            part = part.replace(k, ('<sessionid configuré>' if v else '<sessionid manquant>') if hide else v)
+            part = part.replace(k, (tr('<sessionid configuré>') if v else tr('<sessionid manquant>')) if hide else v)
         return part
 
     cmd = []
@@ -362,7 +370,7 @@ def build_command(tool, raws, need_secrets=True):
     shown = [fill(p, True) for p in cmd]
     args[0] = shown[0] = resolve_exe(args[0], cwd)
     if tool.get('plugin') and args[0].lower().endswith(plugins.SCRIPT_EXT):  # ex. nom simple résolu en .cmd par PATHEXT
-        raise ValueError(f"{tool['name']} : {os.path.basename(args[0])} refusé (script lancé via cmd.exe).")
+        raise ValueError(tr('{v} : {v2} refusé (script lancé via cmd.exe).', v=tool['name'], v2=os.path.basename(args[0])))
     return args, cwd, target, shown
 
 
@@ -372,7 +380,7 @@ def preview(tool, raws):
     if not kinds:
         return ''
     if tool.get('all'):
-        return 'Lance à la suite : ' + ', '.join(tool['all'])
+        return tr('Lance à la suite : ') + ', '.join(tool['all'])
     try:
         shown = build_command(tool, raws, need_secrets=False)[3]
     except ValueError:
@@ -380,7 +388,7 @@ def preview(tool, raws):
         for i, k in enumerate(kinds):
             ph = '{target}' if i == 0 else f'{{target{i + 1}}}'
             shown = [p.replace(ph, f'<{INPUTS[k][0].lower()}>') for p in shown]
-        shown = [p.replace('{outdir}', '<dossier de la cible>').replace('{variants}', '<pseudos tirés du nom>').replace('{ig_session}', '<sessionid>')
+        shown = [p.replace('{outdir}', tr('<dossier de la cible>')).replace('{variants}', tr('<pseudos tirés du nom>')).replace('{ig_session}', '<sessionid>')
                  for p in shown]
     shown = [os.path.basename(shown[0])] + shown[1:]
     if shown[0].lower().startswith('python') and len(shown) > 2 and shown[1] == '-c':
@@ -598,15 +606,15 @@ def open_console(args, cwd):
         if shutil.which(term):
             subprocess.Popen([term, '--' if term == 'gnome-terminal' else '-e', 'sh', '-c', script])
             return
-    raise OSError('Aucun terminal trouvé (x-terminal-emulator, gnome-terminal, konsole, xterm).')
+    raise OSError(tr('Aucun terminal trouvé (x-terminal-emulator, gnome-terminal, konsole, xterm).'))
 
 
 # menu latéral : (page, libellé) ; 'cat:X' ouvre la Recherche sur la catégorie X ; None = séparateur
-NAV = [('dashboard', 'Tableau de bord'), ('investigations', 'Investigations'), ('graph', "Graphe d'entités"),
-       ('search', 'Recherche'), (None, 'Renseignement'), ('cat:Email', 'Email'), ('cat:Téléphone', 'Téléphone'),
-       ('cat:Domaine / Web', 'Domaine / Web'), ('cat:Réseau', 'IP / Réseau'), ('cat:Dark web', 'Dark web'),
-       (None, 'Analyse'), ('enrich', 'Enrichissement'), ('tools', 'Outils'), ('reports', 'Rapports'),
-       ('localai', 'IA locale'), ('assistant', 'Assistant IA'), ('settings', 'Paramètres')]
+NAV = [('dashboard', tr('Tableau de bord')), ('investigations', tr('Investigations')), ('graph', tr("Graphe d'entités")),
+       ('search', tr('Recherche')), (None, tr('Renseignement')), ('cat:Email', tr('Email')), ('cat:Téléphone', tr('Téléphone')),
+       ('cat:Domaine / Web', tr('Domaine / Web')), ('cat:Réseau', tr('IP / Réseau')), ('cat:Dark web', tr('Dark web')),
+       (None, tr('Analyse')), ('enrich', tr('Enrichissement')), ('tools', tr('Outils')), ('reports', tr('Rapports')),
+       ('localai', tr('IA locale')), ('assistant', tr('Assistant IA')), ('settings', tr('Paramètres'))]
 # page -> (module, classe), créées au premier affichage
 PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'InvestigationsPage'),
          'reports': ('pages', 'ReportsPage'), 'settings': ('pages', 'SettingsPage'), 'graph': ('graph', 'GraphPage'),
@@ -617,7 +625,7 @@ PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'I
 class App(tk.Tk):
     def __init__(self, onboarding=False):
         super().__init__()
-        self.title('Sonar')
+        self.title(tr('Sonar'))
         self.iconphoto(True, tk.PhotoImage(file=os.path.join(HERE, 'icon.png')))
         self.geometry('1080x720')
         self.minsize(900, 600)
@@ -638,7 +646,7 @@ class App(tk.Tk):
         side = ttk.Frame(self, style='Side.TFrame', width=200)
         side.pack(side='left', fill='y')
         side.pack_propagate(False)
-        tk.Label(side, text='SONAR', bg=theme.C['side'], fg=theme.C['accent'],
+        tk.Label(side, text=tr('SONAR'), bg=theme.C['side'], fg=theme.C['accent'],
                  font=self.fonts['title']).pack(anchor='w', padx=16, pady=(16, 12))
         for name, label in NAV:
             if name is None:
@@ -653,7 +661,7 @@ class App(tk.Tk):
         self.active_var = tk.StringVar()
         top = ttk.Frame(body)
         top.pack(fill='x', padx=14, pady=(6, 0))
-        ttk.Button(top, text='Notifications', command=self.show_notifications).pack(side='right')
+        ttk.Button(top, text=tr('Notifications'), command=self.show_notifications).pack(side='right')
         ttk.Label(top, textvariable=self.active_var, style='Muted.TLabel').pack(side='right', padx=10)
         self.content = ttk.Frame(body)
         self.content.pack(fill='both', expand=True)
@@ -662,23 +670,23 @@ class App(tk.Tk):
 
         left = ttk.Frame(search, padding=8)
         left.pack(side='left', fill='y')
-        ttk.Label(left, text='Usage').pack(anchor='w')
+        ttk.Label(left, text=tr('Usage')).pack(anchor='w')
         self.cat_list = tk.Listbox(left, exportselection=False, width=16)
         for c in CATEGORIES:
-            self.cat_list.insert('end', c)
+            self.cat_list.insert('end', tr(c))
         self.cat_list.pack(fill='y', expand=True)
         self.cat_list.bind('<<ListboxSelect>>', lambda e: self.refresh_tools())
 
         mid = ttk.Frame(search, padding=8)
         mid.pack(side='left', fill='y')
-        ttk.Label(mid, text='Outil').pack(anchor='w')
+        ttk.Label(mid, text=tr('Outil')).pack(anchor='w')
         self.tool_list = tk.Listbox(mid, exportselection=False, width=22)
         self.tool_list.pack(fill='y', expand=True)
         self.tool_list.bind('<<ListboxSelect>>', lambda e: self.show_tool())
 
         right = ttk.Frame(search, padding=12)
         right.pack(side='left', fill='both', expand=True)
-        self.title_var = tk.StringVar(value='Choisis un usage puis un outil')
+        self.title_var = tk.StringVar(value=tr('Choisis un usage puis un outil'))
         ttk.Label(right, textvariable=self.title_var, style='Title.TLabel').pack(anchor='w')
         self.desc_var = tk.StringVar()
         ttk.Label(right, textvariable=self.desc_var, wraplength=640, justify='left').pack(anchor='w', pady=(2, 8))
@@ -708,13 +716,13 @@ class App(tk.Tk):
 
         btns = ttk.Frame(right)
         btns.pack(anchor='w', pady=8)
-        self.run_btn = ttk.Button(btns, text='Lancer', command=self.run, style='Accent.TButton')
+        self.run_btn = ttk.Button(btns, text=tr('Lancer'), command=self.run, style='Accent.TButton')
         self.run_btn.pack(side='left', padx=(0, 6))
-        self.stop_btn = ttk.Button(btns, text='Arrêter', command=self.stop, state='disabled')
+        self.stop_btn = ttk.Button(btns, text=tr('Arrêter'), command=self.stop, state='disabled')
         self.stop_btn.pack(side='left', padx=6)
-        ttk.Button(btns, text='Dossier Reports', command=self.open_reports).pack(side='left', padx=6)
-        ttk.Button(btns, text='Consensus', command=self.open_consensus).pack(side='left', padx=6)
-        self.install_btn = ttk.Button(btns, text='Installer les dépendances', command=self.install)
+        ttk.Button(btns, text=tr('Dossier Reports'), command=self.open_reports).pack(side='left', padx=6)
+        ttk.Button(btns, text=tr('Consensus'), command=self.open_consensus).pack(side='left', padx=6)
+        self.install_btn = ttk.Button(btns, text=tr('Installer les dépendances'), command=self.install)
         self.install_btn.pack(side='left', padx=6)
 
         out = ttk.Frame(right)
@@ -725,7 +733,7 @@ class App(tk.Tk):
         scroll.pack(side='right', fill='y')
         self.output.pack(side='left', fill='both', expand=True)
 
-        self.links_var = tk.StringVar(value='Comptes / profils trouvés')
+        self.links_var = tk.StringVar(value=tr('Comptes / profils trouvés'))
         ttk.Label(right, textvariable=self.links_var).pack(anchor='w', pady=(6, 0))
         self.links = tk.Listbox(right, height=6, fg=theme.C['link'])
         self.links.pack(fill='x')
@@ -778,7 +786,7 @@ class App(tk.Tk):
 
     def show_notifications(self):
         top = tk.Toplevel(self)
-        top.title('Notifications')
+        top.title(tr('Notifications'))
         top.geometry('560x320')
         top.transient(self)
         frame, box = theme.scrolled(top, tk.Listbox)
@@ -786,7 +794,7 @@ class App(tk.Tk):
         for ts, level, text in reversed(self.notes):
             box.insert('end', f'{ts}  [{level}]  {text}')
         if not self.notes:
-            box.insert('end', 'Aucune notification.')
+            box.insert('end', tr('Aucune notification.'))
         return top
 
     def show_guide(self):
@@ -808,8 +816,8 @@ class App(tk.Tk):
     def set_active(self, inv_id):
         inv = self.db.get(inv_id) if inv_id else None
         self.active = inv['id'] if inv else None
-        self.active_var.set(f"Investigation active : {inv['name']} ({inv['target']})" if inv
-                            else 'Aucune investigation active')
+        self.active_var.set(tr('Investigation active : {v} ({v2})', v=inv['name'], v2=inv['target']) if inv
+                            else tr('Aucune investigation active'))
         page = self.pages.get(self.page_name)
         if page is not None and hasattr(page, 'refresh'):
             page.refresh()
@@ -824,7 +832,7 @@ class App(tk.Tk):
         """Investigation active sur la cible ; créée après confirmation du cadre légal. None si refus."""
         inv = self.db.by_target(target)
         if inv is None:
-            if not messagebox.askyesno('Cadre légal', CONSENT.format(target)):
+            if not messagebox.askyesno(tr('Cadre légal'), CONSENT.format(target)):
                 return None
             inv = self.db.get(self.db.create(
                 name=target, target=target, categories=categories,
@@ -841,7 +849,7 @@ class App(tk.Tk):
         if not self._tools_view:
             self.current = None
         for t in self._tools_view:
-            self.tool_list.insert('end', t['name'])
+            self.tool_list.insert('end', tool_label(t))
         self.tool_list.selection_set(0)
         self.show_tool()
 
@@ -854,8 +862,8 @@ class App(tk.Tk):
             return
         tool = self._tools_view[sel[0]]
         self.current = tool
-        self.title_var.set(tool['name'])
-        self.desc_var.set(tool['desc'])
+        self.title_var.set(tool_label(tool))
+        self.desc_var.set(tr(tool['desc']))
         kinds = tool_inputs(tool)
         for i, (row, label, value, entry) in enumerate(self.fields):
             row.pack_forget()
@@ -863,25 +871,25 @@ class App(tk.Tk):
                 label.set(INPUTS[kinds[i]][0] + ' :')
                 row.pack(anchor='w', pady=1)
         if kinds:
-            self.example_var.set('\n'.join(f'Exemple {INPUTS[k][0].lower()} : {INPUTS[k][1]}  -  {INPUTS[k][3]}'
+            self.example_var.set('\n'.join(tr('Exemple {v} : {v2}  -  {v3}', v=INPUTS[k][0].lower(), v2=INPUTS[k][1], v3=INPUTS[k][3])
                                            for k in kinds))
-            self.run_btn.configure(text='Lancer')
+            self.run_btn.configure(text=tr('Lancer'))
             self.run_btn.state(['!disabled'] if not self.proc else ['disabled'])
             self.fields[0][3].focus_set()
         elif tool.get('console'):
-            self.example_var.set("Outil interactif : « Ouvrir » le lance dans une console, réponds à ses questions.")
-            self.run_btn.configure(text='Ouvrir')
+            self.example_var.set(tr("Outil interactif : « Ouvrir » le lance dans une console, réponds à ses questions."))
+            self.run_btn.configure(text=tr('Ouvrir'))
             self.run_btn.state(['!disabled'])
         else:
-            self.example_var.set("Pas de lancement automatique : « Installer » puis voir le README dans le dossier.")
-            self.run_btn.configure(text='Ouvrir le dossier')
+            self.example_var.set(tr("Pas de lancement automatique : « Installer » puis voir le README dans le dossier."))
+            self.run_btn.configure(text=tr('Ouvrir le dossier'))
             self.run_btn.state(['!disabled'] if tool_folder(tool) else ['disabled'])
         self.install_btn.state(['!disabled'] if install_command(tool) else ['disabled'])
         self.update_preview()
 
     def update_preview(self):
         if self.current and tool_inputs(self.current):
-            self.cmd_var.set('Commande : ' + preview(self.current, self.raw_values()))
+            self.cmd_var.set(tr('Commande : ') + preview(self.current, self.raw_values()))
         else:
             self.cmd_var.set('')
 
@@ -889,7 +897,7 @@ class App(tk.Tk):
         self.screen_lines += 1
         if self.screen_lines > MAX_SCREEN_LINES:
             if self.screen_lines == MAX_SCREEN_LINES + 1:
-                text = f'... affichage limité à {MAX_SCREEN_LINES} lignes, tout est dans le rapport.'
+                text = tr('... affichage limité à {MAX_SCREEN_LINES} lignes, tout est dans le rapport.', MAX_SCREEN_LINES=MAX_SCREEN_LINES)
             else:
                 return
         self.output.configure(state='normal')
@@ -912,7 +920,7 @@ class App(tk.Tk):
         try:
             target = build_command(tool, raws)[2]
         except ValueError as exc:
-            messagebox.showwarning('Saisie', str(exc))
+            messagebox.showwarning(tr('Saisie'), str(exc))
             return
         inv_id = self.ensure_investigation(target, tool['cat'])  # cadre légal confirmé à la 1re recherche
         if inv_id is None:
@@ -925,11 +933,11 @@ class App(tk.Tk):
         self.output.configure(state='disabled')
         self.screen_lines = 0
         self.links.delete(0, 'end')
-        self.links_var.set('Comptes / profils trouvés')
+        self.links_var.set(tr('Comptes / profils trouvés'))
         self.proc = 'starting'
         self.run_btn.state(['disabled'])
         self.stop_btn.state(['!disabled'])
-        self.status.set(f"{tool['name']} en cours...")
+        self.status.set(tr('{v} en cours...', v=tool['name']))
 
         self.cancel = cancel = threading.Event()
 
@@ -942,7 +950,7 @@ class App(tk.Tk):
             except Exception:
                 log.exception('Plugins : état non enregistré')
             self.db_safe('event', inv_id, 'fin', name, f'Code {rc}, {len(links)} lien(s)')
-            self.ui(self.notify, f'{name} terminé' if rc == 0 else f'{name} a échoué (code {rc}), voir Outils',
+            self.ui(self.notify, tr('{name} terminé', name=name) if rc == 0 else tr('{name} a échoué (code {rc}), voir Outils', name=name, rc=rc),
                     'ok' if rc == 0 else 'error')
             self.db_safe('add_results', inv_id, name, links)
             if path:
@@ -970,7 +978,7 @@ class App(tk.Tk):
         self.cancel.set()  # le fil de l'outil l'arrête avec ses enfants ; pas d'outil suivant
         if self.inv_id:
             self.db_safe('event', self.inv_id, 'arrêt', self.running_name, 'Arrêt manuel')
-        self.status.set('Arrêt demandé, écriture du rapport...')
+        self.status.set(tr('Arrêt demandé, écriture du rapport...'))
 
     def db_safe(self, method, *args):
         """Écriture en base sans bloquer l'interface si la base est indisponible (verrou, disque plein)."""
@@ -981,7 +989,7 @@ class App(tk.Tk):
 
     def report_callback_exception(self, *exc_info):
         log.error('Erreur interface', exc_info=exc_info)  # trace masquée dans le journal
-        messagebox.showerror('Erreur', security.redact(str(exc_info[1]), security.config_secrets(CONFIG_FILE)))
+        messagebox.showerror(tr('Erreur'), security.redact(str(exc_info[1]), security.config_secrets(CONFIG_FILE)))
 
     def poll(self):
         try:
@@ -1004,14 +1012,14 @@ class App(tk.Tk):
                         rc, path, links = value
                         for url in links:
                             self.links.insert('end', url)
-                        self.links_var.set(f'Comptes / profils trouvés ({len(links)}) - double-clic pour ouvrir')
-                        self.status.set(f'Terminé (code {rc}). Rapport : {path}')
-                        self.write_output(f'\n=== Rapport : {path}')
+                        self.links_var.set(tr('Comptes / profils trouvés ({v}) - double-clic pour ouvrir', v=len(links)))
+                        self.status.set(tr('Terminé (code {rc}). Rapport : {path}', rc=rc, path=path))
+                        self.write_output(tr('\n=== Rapport : {path}', path=path))
                         open_path(path)
                     else:
-                        self.status.set('Erreur : ' + value)
-                        self.notify('Erreur : ' + value[:120], 'error')
-                        messagebox.showerror('Erreur', value)
+                        self.status.set(tr('Erreur : ') + value)
+                        self.notify(tr('Erreur : ') + value[:120], 'error')
+                        messagebox.showerror(tr('Erreur'), value)
         except queue.Empty:
             pass
         self.after(100, self.poll)
@@ -1039,14 +1047,14 @@ class App(tk.Tk):
         else:
             open_console([os.path.join(CONSENSUS_DIR, 'Install.cmd')] if WIN
                          else ['sh', os.path.join(CONSENSUS_DIR, 'install.sh')], CONSENSUS_DIR)
-            self.status.set('Installation de Consensus lancée dans une console.')
+            self.status.set(tr('Installation de Consensus lancée dans une console.'))
 
     def install(self):
         cmd = install_command(self.current) if self.current else None
         if cmd:
             args, cwd = cmd
             open_console(args, cwd)
-            self.status.set('Installation lancée dans une fenêtre console.')
+            self.status.set(tr('Installation lancée dans une fenêtre console.'))
 
     def on_close(self):
         if self.proc is not None:

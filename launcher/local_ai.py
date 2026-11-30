@@ -17,6 +17,8 @@ import urllib.request
 import zipfile
 from urllib.parse import urlparse
 
+from i18n import tr
+
 DEFAULT_BASE = 'http://127.0.0.1:11434'
 WIN, MAC = sys.platform == 'win32', sys.platform == 'darwin'
 NO_WINDOW = 0x08000000 if WIN else 0
@@ -48,7 +50,7 @@ def base_url(endpoint=''):
         return DEFAULT_BASE
     host = (urlparse(ep).hostname or '').lower()
     if host not in ('localhost', '127.0.0.1', '::1'):
-        raise OllamaError("Le moteur local doit tourner sur cet ordinateur (localhost).")
+        raise OllamaError(tr("Le moteur local doit tourner sur cet ordinateur (localhost)."))
     return ep
 
 
@@ -62,11 +64,11 @@ def _call(base, method, path, body=None, timeout=10):
     except urllib.error.HTTPError as e:
         raise OllamaError(_http_error(e)) from None
     except (urllib.error.URLError, OSError):
-        raise OllamaError("Ollama ne répond pas : le service est-il démarré ?") from None
+        raise OllamaError(tr("Ollama ne répond pas : le service est-il démarré ?")) from None
     try:
         return json.loads(raw.decode('utf-8')) if raw.strip() else {}
     except ValueError:
-        raise OllamaError("Réponse d'Ollama illisible.") from None
+        raise OllamaError(tr("Réponse d'Ollama illisible.")) from None
 
 
 def _http_error(e):
@@ -74,7 +76,7 @@ def _http_error(e):
         msg = json.loads(e.read().decode('utf-8', 'replace')).get('error', '')
     except Exception:
         msg = ''
-    return f"Ollama : erreur {e.code}" + (f" ({str(msg)[:200]})" if msg else '')
+    return tr('Ollama : erreur {code}', code=e.code) + (f" ({str(msg)[:200]})" if msg else '')
 
 
 # --- état du service
@@ -130,7 +132,7 @@ def pull(base, model, progress=None, cancel=None, timeout=60):
         with _open_local(req, timeout=timeout) as r:
             for line in r:
                 if cancel is not None and cancel.is_set():
-                    raise Cancelled('Téléchargement annulé.')
+                    raise Cancelled(tr('Téléchargement annulé.'))
                 line = line.strip()
                 if not line:
                     continue
@@ -139,7 +141,7 @@ def pull(base, model, progress=None, cancel=None, timeout=60):
                 except ValueError:
                     continue
                 if j.get('error'):
-                    raise OllamaError('Ollama : ' + str(j['error'])[:200])
+                    raise OllamaError(tr('Ollama : ') + str(j['error'])[:200])
                 if j.get('digest') and j.get('total'):
                     layers[j['digest']] = (j.get('completed') or 0, j['total'])
                 done = sum(c for c, _ in layers.values())
@@ -155,8 +157,8 @@ def pull(base, model, progress=None, cancel=None, timeout=60):
     except urllib.error.HTTPError as e:
         raise OllamaError(_http_error(e)) from None
     except (urllib.error.URLError, ConnectionError, TimeoutError):
-        raise OllamaError("Connexion à Ollama perdue. Relancer le téléchargement le reprendra.") from None
-    raise OllamaError("Téléchargement interrompu avant la fin. Relancer le téléchargement le reprendra.")
+        raise OllamaError(tr("Connexion à Ollama perdue. Relancer le téléchargement le reprendra.")) from None
+    raise OllamaError(tr("Téléchargement interrompu avant la fin. Relancer le téléchargement le reprendra."))
 
 
 # --- installation et démarrage
@@ -194,16 +196,16 @@ def install_plan():
     """Méthode d'installation officielle pour ce système."""
     if WIN:
         return {'kind': 'installer', 'url': WIN_INSTALLER,
-                'text': "Sonar télécharge l'installateur officiel d'Ollama (ollama.com), vérifie sa signature "
-                        "numérique, puis le lance. L'installation se fait dans votre dossier utilisateur."}
+                'text': tr("Sonar télécharge l'installateur officiel d'Ollama (ollama.com), vérifie sa signature "
+                        "numérique, puis le lance. L'installation se fait dans votre dossier utilisateur.")}
     if MAC:
         return {'kind': 'app', 'url': MAC_ZIP,
-                'text': "Sonar télécharge l'application officielle Ollama (ollama.com), vérifie sa signature "
-                        "Apple, l'installe dans votre dossier Applications personnel puis l'ouvre."}
+                'text': tr("Sonar télécharge l'application officielle Ollama (ollama.com), vérifie sa signature "
+                        "Apple, l'installe dans votre dossier Applications personnel puis l'ouvre.")}
     return {'kind': 'script', 'url': 'https://ollama.com/install.sh', 'command': LINUX_SCRIPT,
-            'text': "Sur Linux, le script officiel d'Ollama installe un service système : il demande le mot de "
+            'text': tr("Sur Linux, le script officiel d'Ollama installe un service système : il demande le mot de "
                     "passe administrateur (sudo). Sonar ouvre un terminal avec la commande officielle ; "
-                    "tapez votre mot de passe quand il est demandé."}
+                    "tapez votre mot de passe quand il est demandé.")}
 
 
 def _trusted(url):
@@ -214,24 +216,24 @@ def _trusted(url):
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not _trusted(newurl):  # chaque étape est vérifiée, pas seulement l'adresse finale
-            raise OllamaError('Redirection vers un site non autorisé : téléchargement refusé.')
+            raise OllamaError(tr('Redirection vers un site non autorisé : téléchargement refusé.'))
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def download(url, dest, progress=None, cancel=None):
     """Télécharge un fichier officiel (https, hôtes Ollama/GitHub uniquement, redirections comprises)."""
     if not _trusted(url):
-        raise OllamaError('Adresse de téléchargement non autorisée.')
+        raise OllamaError(tr('Adresse de téléchargement non autorisée.'))
     try:
         with urllib.request.build_opener(_SafeRedirect).open(url, timeout=60) as r:
             if not _trusted(r.geturl()):
-                raise OllamaError('Redirection vers un site non autorisé : téléchargement refusé.')
+                raise OllamaError(tr('Redirection vers un site non autorisé : téléchargement refusé.'))
             total = int(r.headers.get('Content-Length') or 0)
             done, t0 = 0, time.monotonic()
             with open(dest, 'wb') as f:
                 while True:
                     if cancel is not None and cancel.is_set():
-                        raise Cancelled('Téléchargement annulé.')
+                        raise Cancelled(tr('Téléchargement annulé.'))
                     chunk = r.read(1 << 16)
                     if not chunk:
                         break
@@ -243,14 +245,14 @@ def download(url, dest, progress=None, cancel=None):
     except (urllib.error.URLError, OSError) as e:
         if os.path.exists(dest):
             os.remove(dest)
-        raise OllamaError(f'Téléchargement impossible : {getattr(e, "reason", e)}') from None
+        raise OllamaError(tr('Téléchargement impossible : {v}', v=getattr(e, "reason", e))) from None
     except OllamaError:
         if os.path.exists(dest):
             os.remove(dest)
         raise
     if total and done != total:
         os.remove(dest)
-        raise OllamaError('Téléchargement incomplet.')
+        raise OllamaError(tr('Téléchargement incomplet.'))
     return dest
 
 
@@ -280,10 +282,10 @@ def install(progress=None, cancel=None):
     """Windows / macOS : télécharge, vérifie et lance l'installation officielle. Ne remplace jamais
     une installation existante. Renvoie un message ; lève OllamaError en cas de problème."""
     if find_binary():
-        raise OllamaError('Ollama est déjà installé : rien à faire.')
+        raise OllamaError(tr('Ollama est déjà installé : rien à faire.'))
     plan = install_plan()
     if plan['kind'] not in ('installer', 'app'):
-        raise OllamaError('Installation automatique indisponible sur ce système.')
+        raise OllamaError(tr('Installation automatique indisponible sur ce système.'))
     work = tempfile.mkdtemp(prefix='sonar-ollama-')
     try:
         return _install(plan, work, progress, cancel)
@@ -295,28 +297,28 @@ def _install(plan, work, progress, cancel):
     if plan['kind'] == 'installer':
         exe = download(plan['url'], os.path.join(work, 'OllamaSetup.exe'), progress, cancel)
         if not verify_windows(exe):
-            raise OllamaError("Signature de l'installateur invalide : installation annulée.")
+            raise OllamaError(tr("Signature de l'installateur invalide : installation annulée."))
         subprocess.Popen([exe])
-        return "Installateur lancé : suivez ses étapes, puis cliquez sur « Actualiser »."
+        return tr("Installateur lancé : suivez ses étapes, puis cliquez sur « Actualiser ».")
     if plan['kind'] == 'app':
         z = download(plan['url'], os.path.join(work, 'Ollama-darwin.zip'), progress, cancel)
         with zipfile.ZipFile(z) as zf:  # chemins vérifiés avant extraction
             for n in zf.namelist():
                 if n.startswith('/') or '..' in n.split('/'):
-                    raise OllamaError('Archive invalide.')
+                    raise OllamaError(tr('Archive invalide.'))
         subprocess.run(['ditto', '-x', '-k', z, work], check=True, timeout=300)  # garde la signature
         app = os.path.join(work, 'Ollama.app')
         if not os.path.isdir(app) or not verify_mac(app):
-            raise OllamaError("Signature de l'application invalide : installation annulée.")
+            raise OllamaError(tr("Signature de l'application invalide : installation annulée."))
         dest_dir = os.path.expanduser('~/Applications')
         os.makedirs(dest_dir, exist_ok=True)
         dest = os.path.join(dest_dir, 'Ollama.app')
         if os.path.exists(dest):
-            raise OllamaError('~/Applications/Ollama.app existe déjà : rien remplacé.')
+            raise OllamaError(tr('~/Applications/Ollama.app existe déjà : rien remplacé.'))
         shutil.move(app, dest)
         subprocess.Popen(['open', dest])
-        return "Ollama installé dans ~/Applications et ouvert."
-    raise OllamaError('Installation automatique indisponible sur ce système.')
+        return tr("Ollama installé dans ~/Applications et ouvert.")
+    raise OllamaError(tr('Installation automatique indisponible sur ce système.'))
 
 
 def models_dir(chosen=''):
@@ -328,10 +330,10 @@ def check_models_dir(path):
     """Valide un dossier choisi pour les modèles et le crée si besoin. Renvoie le chemin absolu."""
     path = (path or '').strip()
     if not path:
-        raise OllamaError('Aucun dossier choisi.')
+        raise OllamaError(tr('Aucun dossier choisi.'))
     path = os.path.abspath(os.path.expanduser(path))
     if os.path.isfile(path):
-        raise OllamaError('Choisissez un dossier, pas un fichier.')
+        raise OllamaError(tr('Choisissez un dossier, pas un fichier.'))
     try:
         os.makedirs(path, exist_ok=True)
         probe = os.path.join(path, '.sonar-write-test')
@@ -339,18 +341,18 @@ def check_models_dir(path):
             f.write('ok')
         os.remove(probe)
     except OSError as e:
-        raise OllamaError(f"Dossier inutilisable (droits d'écriture ?) : {e}") from None
+        raise OllamaError(tr("Dossier inutilisable (droits d'écriture ?) : {e}", e=e)) from None
     return path
 
 
 def remember_models_dir(path):
     """Windows : enregistre OLLAMA_MODELS pour le compte (sans admin) ; Ollama la lit à son prochain démarrage."""
     if not WIN:
-        raise OllamaError('Disponible seulement sous Windows.')
+        raise OllamaError(tr('Disponible seulement sous Windows.'))
     r = subprocess.run(['setx', 'OLLAMA_MODELS', path], capture_output=True, text=True, timeout=15,
                        creationflags=NO_WINDOW)
     if r.returncode:
-        raise OllamaError("Impossible d'enregistrer la variable OLLAMA_MODELS.")
+        raise OllamaError(tr("Impossible d'enregistrer la variable OLLAMA_MODELS."))
 
 
 def free_disk(path=None):

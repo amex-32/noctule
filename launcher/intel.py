@@ -17,6 +17,7 @@ import plugins
 import security
 import settings
 import theme
+from i18n import tr
 
 ROOT_KIND = {'email': 'email', 'ip': 'ip', 'domain': 'domaine', 'url': 'url', 'address': 'adresse',
              'username': 'pseudo', 'phone': 'téléphone'}
@@ -31,9 +32,9 @@ def _alive(w):
 
 
 class EnrichPage(ttk.Frame):
-    COLS = (('module', 'Module', 120), ('type', 'Type', 90), ('valeur', 'Valeur', 240),
-            ('relation', 'Relation', 150), ('confiance', 'Confiance', 80), ('source', 'Source', 130),
-            ('detail', 'Détail', 220))
+    COLS = (('module', tr('Module'), 120), ('type', tr('Type'), 90), ('valeur', tr('Valeur'), 240),
+            ('relation', tr('Relation'), 150), ('confiance', tr('Confiance'), 80), ('source', tr('Source'), 130),
+            ('detail', tr('Détail'), 220))
 
     def __init__(self, master, app):
         super().__init__(master)
@@ -41,10 +42,10 @@ class EnrichPage(ttk.Frame):
         self.target = None      # cible analysée
         self.mods = {}          # module -> BooleanVar
         self.running = False
-        ttk.Label(self, text='Enrichissement passif', style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr('Enrichissement passif'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
         ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
-                  text="Interroge des services publics (DNS, registres, archives, certificats). "
-                       "Aucun scan : seule la cible est envoyée au service choisi, après ta confirmation."
+                  text=tr("Interroge des services publics (DNS, registres, archives, certificats). "
+                       "Aucun scan : seule la cible est envoyée au service choisi, après ta confirmation.")
                   ).pack(anchor='w', padx=16)
         row = ttk.Frame(self)
         row.pack(fill='x', padx=16, pady=8)
@@ -52,16 +53,16 @@ class EnrichPage(ttk.Frame):
         self.entry = ttk.Entry(row, textvariable=self.var)
         self.entry.pack(side='left', fill='x', expand=True)
         self.entry.bind('<Return>', lambda e: self.analyse())
-        ttk.Button(row, text='Analyser', command=self.analyse).pack(side='left', padx=(8, 0))
+        ttk.Button(row, text=tr('Analyser'), command=self.analyse).pack(side='left', padx=(8, 0))
         self.box = ttk.Frame(self)
         self.box.pack(fill='x', padx=16)
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=16, pady=6)
-        self.run_btn = ttk.Button(bar, text='Lancer', style='Accent.TButton', command=self.launch, state='disabled')
+        self.run_btn = ttk.Button(bar, text=tr('Lancer'), style='Accent.TButton', command=self.launch, state='disabled')
         self.run_btn.pack(side='left')
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=10)
-        self.graph_btn = ttk.Button(bar, text='Voir le graphe', command=lambda: app.show('graph'))
+        self.graph_btn = ttk.Button(bar, text=tr('Voir le graphe'), command=lambda: app.show('graph'))
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
                                           show='headings', height=10)
         for cid, label, w in self.COLS:
@@ -87,10 +88,10 @@ class EnrichPage(ttk.Frame):
         mods = enrich.modules_for(t) if t else []
         if not mods:
             ttk.Label(self.box, style='Muted.TLabel',
-                      text='Cible invalide ou aucun module applicable.').pack(anchor='w')
+                      text=tr('Cible invalide ou aucun module applicable.')).pack(anchor='w')
             return
         self.target = t
-        ttk.Label(self.box, style='Muted.TLabel', text=f'Type détecté : {enrich.kind_of(t)}').pack(anchor='w')
+        ttk.Label(self.box, style='Muted.TLabel', text=tr('Type détecté : {v}', v=enrich.kind_of(t))).pack(anchor='w')
         for m in mods:
             info = enrich.MODULES[m]
             missing = bool(info['key']) and not settings.get(*info['key'])
@@ -101,7 +102,7 @@ class EnrichPage(ttk.Frame):
             ttk.Checkbutton(r, text=info['label'], variable=v,
                             state='disabled' if missing else 'normal').pack(side='left')
             ttk.Label(r, style='Muted.TLabel',
-                      text=f"  → {enrich.service_of(m, t)}" + ('  (clé requise, absente)' if missing else '')
+                      text=tr('  → {v}', v=enrich.service_of(m, t)) + (tr('  (clé requise, absente)') if missing else '')
                       ).pack(side='left')
         if not self.running:
             self.run_btn.configure(state='normal')
@@ -111,12 +112,12 @@ class EnrichPage(ttk.Frame):
             return
         chosen = [m for m, v in self.mods.items() if v.get()]
         if not chosen:
-            messagebox.showinfo('Enrichissement', 'Coche au moins un module.')
+            messagebox.showinfo(tr('Enrichissement'), tr('Coche au moins un module.'))
             return
         target = self.target
         services = '\n'.join(f"- {enrich.service_of(m, target)}" for m in chosen)
-        if not messagebox.askyesno('Confirmer l\'envoi',
-                                   f'Services qui seront contactés :\n{services}\n\nDonnée envoyée : {target}'):
+        if not messagebox.askyesno(tr('Confirmer l\'envoi'),
+                                   tr('Services qui seront contactés :\n{services}\n\nDonnée envoyée : {target}', services=services, target=target)):
             return
         inv = self.app.ensure_investigation(target, 'Enrichissement')
         if inv is None:
@@ -132,7 +133,7 @@ class EnrichPage(ttk.Frame):
         root_kind = ROOT_KIND.get(enrich.kind_of(target), 'adresse')
         for i, m in enumerate(chosen, 1):
             info = enrich.MODULES[m]
-            app.ui(self._set_status, f'{i}/{total} modules…')
+            app.ui(self._set_status, tr('{i}/{total} modules…', i=i, total=total))
             try:
                 key = settings.get(*info['key']) if info['key'] else None
                 found = enrich.run(m, target, key)
@@ -151,7 +152,7 @@ class EnrichPage(ttk.Frame):
         try:  # liens évidents entre catégories (email -> domaine, url -> hôte)
             extra = enrich.derive(allf, target)
             if extra:
-                app.ui(self._rows, 'Liens dérivés', extra)
+                app.ui(self._rows, tr('Liens dérivés'), extra)
                 app.db.add_findings(inv, root_kind, target, extra)
                 added += len(extra)
         except Exception:
@@ -178,8 +179,8 @@ class EnrichPage(ttk.Frame):
         self.running = False
         if not _alive(self):
             return
-        self.status.configure(text=f'Terminé : {added} résultat(s) ajoutés au graphe')
-        getattr(self.app, 'notify', lambda *a: None)(f'Enrichissement terminé : {added} résultat(s)', 'ok')
+        self.status.configure(text=tr('Terminé : {added} résultat(s) ajoutés au graphe', added=added))
+        getattr(self.app, 'notify', lambda *a: None)(tr('Enrichissement terminé : {added} résultat(s)', added=added), 'ok')
         self.run_btn.configure(state='normal' if self.mods else 'disabled')
         self.graph_btn.pack(side='left')
 
@@ -204,21 +205,22 @@ class ToolsPage(ttk.Frame):
         self.versions_started = False
         self.proc = None  # installation / mise à jour en cours
         self.cat_entries = []  # catalogue affiché : [{'manifest', 'example'}]
-        ttk.Label(self, text="Gestionnaire d'outils", style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr("Gestionnaire d'outils"), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
         row = ttk.Frame(self)
         row.pack(fill='x', padx=16, pady=6)
-        self.cat = tk.StringVar(value='Toutes')
-        self.state = tk.StringVar(value='Tous')
+        self.cat = tk.StringVar(value=tr('Toutes'))
+        self.state = tk.StringVar(value=tr('Tous'))
         ttk.Combobox(row, textvariable=self.cat, state='readonly', width=18,
-                     values=['Toutes'] + list(app.L.CATEGORIES)).pack(side='left')
-        ttk.Combobox(row, textvariable=self.state, state='readonly', width=12, values=self.STATES).pack(side='left', padx=6)
+                     values=[tr('Toutes')] + [tr(c) for c in app.L.CATEGORIES]).pack(side='left')
+        ttk.Combobox(row, textvariable=self.state, state='readonly', width=12,
+                     values=[tr(x) for x in self.STATES]).pack(side='left', padx=6)
         self.summary = ttk.Label(row, text='', style='Muted.TLabel')
         self.summary.pack(side='left', padx=10)
         for v in (self.cat, self.state):
             v.trace_add('write', lambda *a: self.fill())
         cols = ('outil', 'cat', 'source', 'etat', 'version', 'lancement', 'derniere')
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=cols, show='headings', height=12)
-        for c, label, w in zip(cols, ('Outil', 'Catégorie', 'Source', 'État', 'Version', 'Lancement', 'Dernière exécution'),
+        for c, label, w in zip(cols, (tr('Outil'), tr('Catégorie'), tr('Source'), tr('État'), tr('Version'), tr('Lancement'), tr('Dernière exécution')),
                                (170, 110, 70, 100, 110, 90, 150)):
             self.tree.heading(c, text=label)
             self.tree.column(c, width=w, anchor='w')
@@ -227,23 +229,23 @@ class ToolsPage(ttk.Frame):
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=16, pady=(8, 0))
         self.btn = {}
-        for key, label, cmd in (('install', 'Installer', self.install), ('update', 'Mettre à jour', self.update),
-                                ('check', 'Vérifier', self.check), ('toggle', 'Désactiver', self.toggle),
-                                ('approve', 'Approuver', self.approve), ('last', 'Dernière exécution', self.last_run)):
+        for key, label, cmd in (('install', tr('Installer'), self.install), ('update', tr('Mettre à jour'), self.update),
+                                ('check', tr('Vérifier'), self.check), ('toggle', tr('Désactiver'), self.toggle),
+                                ('approve', tr('Approuver'), self.approve), ('last', tr('Dernière exécution'), self.last_run)):
             self.btn[key] = ttk.Button(bar, text=label, command=cmd)
             self.btn[key].pack(side='left', padx=(0, 6))
         bar2 = ttk.Frame(self)
         bar2.pack(fill='x', padx=16, pady=4)
-        for label, cmd in (('Ajouter un plugin…', self.add_plugin), ('Catalogue…', self.open_catalog),
-                           ('Ouvrir le dossier', self.open_folder), ('Utiliser', self.use)):
+        for label, cmd in ((tr('Ajouter un plugin…'), self.add_plugin), (tr('Catalogue…'), self.open_catalog),
+                           (tr('Ouvrir le dossier'), self.open_folder), (tr('Utiliser'), self.use)):
             ttk.Button(bar2, text=label, command=cmd).pack(side='left', padx=(0, 6))
-        self.cancel_btn = ttk.Button(bar2, text='Annuler', command=self.cancel, state='disabled')
+        self.cancel_btn = ttk.Button(bar2, text=tr('Annuler'), command=self.cancel, state='disabled')
         self.cancel_btn.pack(side='left')
         frame, self.out = theme.scrolled(self, tk.Text, height=6, wrap='none', font=app.fonts['mono'], state='disabled')
         frame.pack(fill='x', padx=16, pady=4)
         ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
-                  text="Un plugin n'est lançable qu'après approbation (manifeste lu et accepté) et s'il est activé. "
-                       "Sonar ne lance jamais un outil sans ton clic.").pack(anchor='w', padx=16, pady=(0, 12))
+                  text=tr("Un plugin n'est lançable qu'après approbation (manifeste lu et accepté) et s'il est activé. "
+                       "Sonar ne lance jamais un outil sans ton clic.")).pack(anchor='w', padx=16, pady=(0, 12))
 
     # --- données
     def _rows(self):
@@ -296,22 +298,25 @@ class ToolsPage(ttk.Frame):
         sel = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         self.rows = {}
-        cat, want, installed, st, total = self.cat.get(), self.state.get(), 0, plugins.load_state(self.pdir), 0
+        # listes déroulantes affichées traduites ; la logique garde les valeurs françaises
+        cat = {tr(c): c for c in self.app.L.CATEGORIES}.get(self.cat.get(), self.cat.get())
+        want = {tr(x): x for x in self.STATES}.get(self.state.get(), self.state.get())
+        installed, st, total = 0, plugins.load_state(self.pdir), 0
         for r in self._rows():
             state = self._state(r, st)
             total += 1
             installed += state == 'installé'
-            if cat not in ('Toutes', r['cat']) or want not in ('Tous', state):
+            if cat not in ('Toutes', tr('Toutes'), r['cat']) or want not in ('Tous', state):
                 continue
             t, rec = r['tool'], r['rec']
-            mode = '' if not t else 'automatique' if t.get('input') else 'console' if t.get('console') else 'manuel'
+            mode = '' if not t else tr('automatique') if t.get('input') else tr('console') if t.get('console') else tr('manuel')
             last = st.get(r['key'], {}).get('last_run')
-            last = f"{str(last.get('date', ''))[:16].replace('T', ' ')} (code {last.get('rc')})" if isinstance(last, dict) else ''
+            last = tr('{v} (code {v2})', v=str(last.get('date', ''))[:16].replace('T', ' '), v2=last.get('rc')) if isinstance(last, dict) else ''
             version = self.versions.get(r['key']) or (rec['manifest']['version'] if rec and rec['manifest'] else '')
             self.rows[r['key']] = r
-            self.tree.insert('', 'end', iid=r['key'], values=(r['name'], r['cat'], 'plugin' if rec else 'intégré',
-                                                               state, version, mode, last))
-        self.summary.configure(text=f'{installed} installés / {total}')
+            self.tree.insert('', 'end', iid=r['key'], values=(r['name'], tr(r['cat']), tr('plugin') if rec else tr('intégré'),
+                                                               tr(state), version, mode, last))
+        self.summary.configure(text=tr('{installed} installés / {total}', installed=installed, total=total))
         keep = [i for i in sel if i in self.rows]
         if keep:
             self.tree.selection_set(keep)
@@ -338,7 +343,7 @@ class ToolsPage(ttk.Frame):
         sel = self.tree.selection()
         if not sel or sel[0] not in self.rows:
             if not quiet:
-                messagebox.showinfo('Outils', 'Choisis un outil dans la liste.')
+                messagebox.showinfo(tr('Outils'), tr('Choisis un outil dans la liste.'))
             return None
         return self.rows[sel[0]]
 
@@ -358,11 +363,11 @@ class ToolsPage(ttk.Frame):
         self.btn['check'].state(on(ok))
         self.btn['approve'].state(on(ok))
         self.btn['toggle'].state(on(r))
-        self.btn['toggle'].configure(text='Activer' if r and not plugins.is_enabled(st, r['key']) else 'Désactiver')
+        self.btn['toggle'].configure(text=tr('Activer') if r and not plugins.is_enabled(st, r['key']) else tr('Désactiver'))
         self.btn['last'].state(on(r))
         self.cancel_btn.state(on(busy))
 
-    def _dialog(self, title, intro, text, ok=None, cancel='Fermer'):
+    def _dialog(self, title, intro, text, ok=None, cancel=tr('Fermer')):
         return theme.text_dialog(self.winfo_toplevel(), title, intro, text, ok=ok, cancel=cancel)
 
     def _changed(self):
@@ -388,13 +393,10 @@ class ToolsPage(ttk.Frame):
             return
         rec = r['rec']
         m = rec['manifest']
-        text = (f"{json.dumps(m, ensure_ascii=False, indent=2)}\n\n"
-                f"Commande lancée (dossier de travail : Tools/{m.get('folder', '')}) :\n  {' '.join(m['cmd'])}\n\n"
-                f"Conditions d'utilisation :\n{m.get('terms') or '(aucune indiquée)'}\n\n"
-                f"Empreinte sha256 du manifeste : {rec['sha256']}")
-        if self._dialog(f"Approuver « {m['name']} »",
-                        "Lis le manifeste : une fois approuvé, ce plugin lance cette commande sur ta machine. "
-                        "Toute modification du fichier demandera une nouvelle approbation.",
+        text = (tr("{v}\n\nCommande lancée (dossier de travail : Tools/{v2}) :\n  {v3}\n\nConditions d'utilisation :\n{v4}\n\nEmpreinte sha256 du manifeste : {v5}", v=json.dumps(m, ensure_ascii=False, indent=2), v2=m.get('folder', ''), v3=' '.join(m['cmd']), v4=m.get('terms') or '(aucune indiquée)', v5=rec['sha256']))
+        if self._dialog(tr('Approuver « {v} »', v=m['name']),
+                        tr("Lis le manifeste : une fois approuvé, ce plugin lance cette commande sur ta machine. "
+                        "Toute modification du fichier demandera une nouvelle approbation."),
                         text, ok='Approuver', cancel='Annuler'):
             plugins.approve(rec, self.pdir)
             self._changed()
@@ -404,10 +406,10 @@ class ToolsPage(ttk.Frame):
         if not r or not r['rec'] or not r['rec']['manifest']:
             return
         c = plugins.check(r['rec']['manifest'], self.tdir)
-        lines = [f"Installé : {'oui' if c['installed'] else 'non'}",
-                 'Modules Python manquants : ' + (', '.join(c['missing_python']) or 'aucun'),
-                 'Programmes manquants : ' + (', '.join(c['missing_binaries']) or 'aucun')]
-        messagebox.showinfo('Vérifier', '\n'.join(lines))
+        lines = [tr('Installé : {v}', v='oui' if c['installed'] else 'non'),
+                 tr('Modules Python manquants : ') + (', '.join(c['missing_python']) or 'aucun'),
+                 tr('Programmes manquants : ') + (', '.join(c['missing_binaries']) or 'aucun')]
+        messagebox.showinfo(tr('Vérifier'), '\n'.join(lines))
 
     def last_run(self):
         r = self._selected()
@@ -415,11 +417,10 @@ class ToolsPage(ttk.Frame):
             return
         e = plugins.load_state(self.pdir).get(r['key'], {})
         last = e.get('last_run') if isinstance(e.get('last_run'), dict) else {}
-        text = (f"Date : {last.get('date', '-')}\nCode retour : {last.get('rc', '-')}\n"
-                f"Rapport : {last.get('report') or '-'}\n\nDernière erreur :\n{e.get('last_error') or '(aucune)'}")
+        text = (tr('Date : {v}\nCode retour : {v2}\nRapport : {v3}\n\nDernière erreur :\n{v4}', v=last.get('date', '-'), v2=last.get('rc', '-'), v3=last.get('report') or '-', v4=e.get('last_error') or '(aucune)'))
         if r['rec'] and r['rec']['errors']:
-            text += '\n\nErreurs du manifeste :\n' + '\n'.join(r['rec']['errors'])
-        self._dialog(r['name'], 'Dernière exécution', text)
+            text += tr('\n\nErreurs du manifeste :\n') + '\n'.join(r['rec']['errors'])
+        self._dialog(r['name'], tr('Dernière exécution'), text)
 
     def install(self):
         r = self._selected()
@@ -428,34 +429,33 @@ class ToolsPage(ttk.Frame):
         if not r['rec']:  # outil intégré : comportement d'origine (console)
             cmd = self.app.L.install_command(r['tool'])
             if not cmd:
-                messagebox.showinfo('Installer', 'Rien à installer automatiquement : voir README / install.ps1')
+                messagebox.showinfo(tr('Installer'), tr('Rien à installer automatiquement : voir README / install.ps1'))
                 return
             try:
                 self.app.L.open_console(*cmd)
             except OSError as e:
-                messagebox.showerror('Installer', str(e))
+                messagebox.showerror(tr('Installer'), str(e))
             return
-        self._plan('Installer', r, plugins.install_plan)
+        self._plan(tr('Installer'), r, plugins.install_plan)
 
     def update(self):
         r = self._selected()
         if r and r['rec']:
-            self._plan('Mettre à jour', r, plugins.update_plan)
+            self._plan(tr('Mettre à jour'), r, plugins.update_plan)
 
     def _plan(self, title, r, planner):
         if self.proc is not None or not r['rec']['manifest']:
             return
         m = r['rec']['manifest']
         if not plugins.is_approved(plugins.load_state(self.pdir), r['rec']):
-            messagebox.showinfo(title, "Approuve d'abord le plugin.")
+            messagebox.showinfo(title, tr("Approuve d'abord le plugin."))
             return
         try:
             args, cwd = planner(m, self.tdir, self.app.L.PYTHON)
         except ValueError as e:
             messagebox.showinfo(title, str(e))
             return
-        if not messagebox.askyesno(title, f"Lancer cette commande ?\n\n{subprocess.list2cmdline(args)}\n\n"
-                                          f"Dossier de travail : {cwd}"):
+        if not messagebox.askyesno(title, tr('Lancer cette commande ?\n\n{v}\n\nDossier de travail : {cwd}', v=subprocess.list2cmdline(args), cwd=cwd)):
             return
         self._append(None)
         self._append(f'$ {subprocess.list2cmdline(args)}')
@@ -475,13 +475,13 @@ class ToolsPage(ttk.Frame):
                 self.app.ui(self._append, security.redact(line.rstrip('\r\n'), secrets))
             rc = p.wait()
         except Exception as e:  # toujours rendre la main à l'interface (sinon boutons bloqués)
-            self.app.ui(self._append, security.redact(f'Impossible de lancer {args[0]} : {e}', secrets))
+            self.app.ui(self._append, security.redact(tr('Impossible de lancer {v} : {e}', v=args[0], e=e), secrets))
         self.app.ui(self._exec_done, rc)
 
     def _exec_done(self, rc):
         self.proc = None
         if _alive(self):
-            self._append(f'Terminé (code {rc}).')
+            self._append(tr('Terminé (code {rc}).', rc=rc))
             self.fill()
 
     def cancel(self):
@@ -508,7 +508,7 @@ class ToolsPage(ttk.Frame):
         if folder and os.path.isdir(folder):
             self.app.L.open_path(folder)
         else:
-            messagebox.showinfo('Dossier', "Cet outil n'a pas de dossier installé.")
+            messagebox.showinfo(tr('Dossier'), tr("Cet outil n'a pas de dossier installé."))
 
     def use(self):
         r = self._selected()
@@ -517,7 +517,7 @@ class ToolsPage(ttk.Frame):
 
     # --- ajout et catalogue
     def add_plugin(self):
-        path = filedialog.askopenfilename(title='Manifeste de plugin', filetypes=[('Manifeste JSON', '*.json')])
+        path = filedialog.askopenfilename(title=tr('Manifeste de plugin'), filetypes=[('Manifeste JSON', '*.json')])
         if path:
             self.add_file(path)
 
@@ -527,13 +527,13 @@ class ToolsPage(ttk.Frame):
                 rec = plugins.add_from_file(path, self.app.L.INPUTS, self.pdir)
             except ValueError as e:
                 if 'existe déjà' not in str(e) or not messagebox.askyesno(
-                        'Ajouter', f'{e}\nLe remplacer ? Il devra être approuvé de nouveau.'):
+                        tr('Ajouter'), tr('{e}\nLe remplacer ? Il devra être approuvé de nouveau.', e=e)):
                     raise
                 rec = plugins.add_from_file(path, self.app.L.INPUTS, self.pdir, overwrite=True)
         except ValueError as e:
-            messagebox.showerror('Ajouter un plugin', str(e))
+            messagebox.showerror(tr('Ajouter un plugin'), str(e))
             return
-        messagebox.showinfo('Ajouter un plugin', f"« {rec['id']} » ajouté, non approuvé : approuve-le pour l'utiliser.")
+        messagebox.showinfo(tr('Ajouter un plugin'), tr("« {v} » ajouté, non approuvé : approuve-le pour l'utiliser.", v=rec['id']))
         self._changed()
 
     def add_entry(self, entry):
@@ -543,26 +543,26 @@ class ToolsPage(ttk.Frame):
             try:
                 plugins.write_manifest(m, self.pdir)
             except ValueError as e:
-                if not messagebox.askyesno('Catalogue', f'{e}\nLe remplacer ? Il devra être approuvé de nouveau.'):
+                if not messagebox.askyesno(tr('Catalogue'), tr('{e}\nLe remplacer ? Il devra être approuvé de nouveau.', e=e)):
                     return
                 plugins.write_manifest(m, self.pdir, overwrite=True)
         except OSError as e:
-            messagebox.showerror('Catalogue', str(e))
+            messagebox.showerror(tr('Catalogue'), str(e))
             return
-        messagebox.showinfo('Catalogue', f"« {m['id']} » ajouté, non approuvé : approuve-le pour l'utiliser.")
+        messagebox.showinfo(tr('Catalogue'), tr("« {v} » ajouté, non approuvé : approuve-le pour l'utiliser.", v=m['id']))
         self._changed()
 
     def open_catalog(self):
         self.cat_entries = plugins.local_catalog(self.app.L.INPUTS, self.pdir)
         top = tk.Toplevel(self.winfo_toplevel())
-        top.title('Catalogue de plugins')
+        top.title(tr('Catalogue de plugins'))
         top.geometry('700x420')
         top.transient(self.winfo_toplevel())
         ttk.Label(top, wraplength=660, justify='left', style='Muted.TLabel',
-                  text="Ajouter écrit seulement le manifeste, non approuvé. Rien n'est téléchargé ni lancé.").pack(
+                  text=tr("Ajouter écrit seulement le manifeste, non approuvé. Rien n'est téléchargé ni lancé.")).pack(
             anchor='w', padx=12, pady=8)
         frame, tree = theme.scrolled(top, ttk.Treeview, columns=('n', 'v', 'c', 'd'), show='headings', height=10)
-        for c, label, w in zip('nvcd', ('Plugin', 'Version', 'Catégorie', 'Description'), (170, 70, 100, 330)):
+        for c, label, w in zip('nvcd', (tr('Plugin'), tr('Version'), tr('Catégorie'), tr('Description')), (170, 70, 100, 330)):
             tree.heading(c, text=label)
             tree.column(c, width=w, anchor='w')
         frame.pack(fill='both', expand=True, padx=12)
@@ -573,7 +573,7 @@ class ToolsPage(ttk.Frame):
             tree.delete(*tree.get_children())
             for i, e in enumerate(self.cat_entries):
                 m = e['manifest']
-                tree.insert('', 'end', iid=str(i), values=(m['name'] + (' [exemple]' if e['example'] else ''),
+                tree.insert('', 'end', iid=str(i), values=(m['name'] + (tr(' [exemple]') if e['example'] else ''),
                                                            m['version'], m['category'], m.get('description', '')))
 
         def add():
@@ -583,16 +583,16 @@ class ToolsPage(ttk.Frame):
         def remote():
             url = settings.get('plugins', 'catalog_url')
             if not url:
-                messagebox.showinfo('Catalogue', "Aucune adresse : renseigne-la dans Paramètres "
-                                                 "(Plugins : adresse du catalogue).")
-            elif messagebox.askyesno('Catalogue', f'Télécharger le catalogue depuis cette adresse ?\n\n{url}'):
-                status.configure(text='Téléchargement...')
+                messagebox.showinfo(tr('Catalogue'), tr("Aucune adresse : renseigne-la dans Paramètres "
+                                                 "(Plugins : adresse du catalogue)."))
+            elif messagebox.askyesno(tr('Catalogue'), tr('Télécharger le catalogue depuis cette adresse ?\n\n{url}', url=url)):
+                status.configure(text=tr('Téléchargement...'))
                 threading.Thread(target=self._fetch, args=(url, show, status), daemon=True).start()
         bar = ttk.Frame(top)
         bar.pack(anchor='e', padx=12, pady=8)
-        ttk.Button(bar, text='Fermer', command=top.destroy).pack(side='right', padx=4)
-        ttk.Button(bar, text='Télécharger le catalogue distant…', command=remote).pack(side='right', padx=4)
-        ttk.Button(bar, text='Ajouter (non approuvé)', style='Accent.TButton', command=add).pack(side='right', padx=4)
+        ttk.Button(bar, text=tr('Fermer'), command=top.destroy).pack(side='right', padx=4)
+        ttk.Button(bar, text=tr('Télécharger le catalogue distant…'), command=remote).pack(side='right', padx=4)
+        ttk.Button(bar, text=tr('Ajouter (non approuvé)'), style='Accent.TButton', command=add).pack(side='right', padx=4)
         show()
         return top
 
@@ -611,13 +611,13 @@ class ToolsPage(ttk.Frame):
             else:
                 self.cat_entries = entries
                 show()
-                status.configure(text=f'{len(entries)} plugin(s) valides dans le catalogue distant.')
+                status.configure(text=tr('{v} plugin(s) valides dans le catalogue distant.', v=len(entries)))
         except tk.TclError:  # fenêtre fermée pendant le téléchargement
             pass
 
 
 class AssistantPage(ttk.Frame):
-    BANNER = 'Réponse générée automatiquement : les hypothèses doivent être vérifiées avant toute conclusion.'
+    BANNER = tr('Réponse générée automatiquement : les hypothèses doivent être vérifiées avant toute conclusion.')
 
     def __init__(self, master, app):
         super().__init__(master)
@@ -629,27 +629,27 @@ class AssistantPage(ttk.Frame):
         self.sugs, self.sug_inv = [], None
         self.batch_rows = {}
         self.cancel = threading.Event()
-        ttk.Label(self, text='Assistant IA', style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr('Assistant IA'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
         top = ttk.Frame(self)
         top.pack(fill='x', padx=16)
         self.info = ttk.Label(top, style='Muted.TLabel')
         self.info.pack(side='left')
         self.choices = ttk.Frame(self)  # affiché seulement quand l'assistant est désactivé
-        ttk.Button(self.choices, text='IA locale (recommandé, rien ne quitte ce PC)', style='Accent.TButton',
+        ttk.Button(self.choices, text=tr('IA locale (recommandé, rien ne quitte ce PC)'), style='Accent.TButton',
                    command=lambda: app.show('localai')).pack(anchor='w')
         ext = ttk.Frame(self.choices)
         ext.pack(anchor='w', pady=6)
-        ttk.Button(ext, text='IA externe (Anthropic / OpenAI)', command=lambda: app.show('settings')).pack(side='left')
-        ttk.Label(ext, text="  Attention : vos questions et les données jointes sont envoyées à un service tiers.",
+        ttk.Button(ext, text=tr('IA externe (Anthropic / OpenAI)'), command=lambda: app.show('settings')).pack(side='left')
+        ttk.Label(ext, text=tr("  Attention : vos questions et les données jointes sont envoyées à un service tiers."),
                   style='Muted.TLabel').pack(side='left')
-        ttk.Label(self.choices, text='Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent '
-                                     'sans assistant, le reste de Sonar aussi.', style='Muted.TLabel').pack(anchor='w')
+        ttk.Label(self.choices, text=tr('Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent '
+                                     'sans assistant, le reste de Sonar aussi.'), style='Muted.TLabel').pack(anchor='w')
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill='both', expand=True, padx=16, pady=(6, 14))
         self.t_chat, self.t_sug, self.t_batch = (ttk.Frame(self.nb) for _ in range(3))
-        self.nb.add(self.t_chat, text='Discussion')
-        self.nb.add(self.t_sug, text='Suggestions')
-        self.nb.add(self.t_batch, text='Analyse par lots')
+        self.nb.add(self.t_chat, text=tr('Discussion'))
+        self.nb.add(self.t_sug, text=tr('Suggestions'))
+        self.nb.add(self.t_batch, text=tr('Analyse par lots'))
         self._build_chat(self.t_chat)
         self._build_sug(self.t_sug)
         self._build_batch(self.t_batch)
@@ -659,15 +659,15 @@ class AssistantPage(ttk.Frame):
         self.q = tk.Text(p, height=5, wrap='word', font=self.app.fonts['base'])
         self.q.pack(fill='x', pady=8)
         self.attach = tk.BooleanVar(value=True)
-        self.chk = ttk.Checkbutton(p, text="Joindre les données de l'investigation active", variable=self.attach)
+        self.chk = ttk.Checkbutton(p, text=tr("Joindre les données de l'investigation active"), variable=self.attach)
         self.chk.pack(anchor='w')
         bar = ttk.Frame(p)
         bar.pack(fill='x', pady=6)
-        self.send_btn = ttk.Button(bar, text='Envoyer', style='Accent.TButton', command=self.send)
+        self.send_btn = ttk.Button(bar, text=tr('Envoyer'), style='Accent.TButton', command=self.send)
         self.send_btn.pack(side='left')
-        ttk.Button(bar, text='Effacer', command=self.clear).pack(side='left', padx=6)
-        ttk.Button(bar, text='Nouvelle discussion', command=self.new_chat).pack(side='left')
-        self.notes_btn = ttk.Button(bar, text='Ajouter aux notes', command=self.to_notes, state='disabled')
+        ttk.Button(bar, text=tr('Effacer'), command=self.clear).pack(side='left', padx=6)
+        ttk.Button(bar, text=tr('Nouvelle discussion'), command=self.new_chat).pack(side='left')
+        self.notes_btn = ttk.Button(bar, text=tr('Ajouter aux notes'), command=self.to_notes, state='disabled')
         self.notes_btn.pack(side='left', padx=6)
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=10)
@@ -676,21 +676,21 @@ class AssistantPage(ttk.Frame):
         frame.pack(fill='both', expand=True)
 
     def _build_sug(self, p):
-        ttk.Label(p, text="Les suggestions ne sont ajoutées au graphe qu'après votre validation.",
+        ttk.Label(p, text=tr("Les suggestions ne sont ajoutées au graphe qu'après votre validation."),
                   style='Muted.TLabel').pack(anchor='w', pady=(8, 4))
         bar = ttk.Frame(p)
         bar.pack(fill='x', pady=4)
-        self.corr_btn = ttk.Button(bar, text='Corrélations', style='Accent.TButton', command=self.correlations)
+        self.corr_btn = ttk.Button(bar, text=tr('Corrélations'), style='Accent.TButton', command=self.correlations)
         self.corr_btn.pack(side='left')
-        self.ai_btn = ttk.Button(bar, text='Suggestions IA', command=self.ai_suggest)
+        self.ai_btn = ttk.Button(bar, text=tr('Suggestions IA'), command=self.ai_suggest)
         self.ai_btn.pack(side='left', padx=6)
-        self.add_btn = ttk.Button(bar, text='Ajouter la sélection au graphe', command=self.add_selection)
+        self.add_btn = ttk.Button(bar, text=tr('Ajouter la sélection au graphe'), command=self.add_selection)
         self.add_btn.pack(side='left')
-        ttk.Button(bar, text='Ignorer', command=self.ignore).pack(side='left', padx=6)
+        ttk.Button(bar, text=tr('Ignorer'), command=self.ignore).pack(side='left', padx=6)
         self.sug_status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.sug_status.pack(side='left', padx=10)
-        cols = (('type', 'Type', 70), ('element', 'Élément', 300), ('confiance', 'Confiance', 80),
-                ('raison', 'Raison', 330), ('source', 'Source', 110))
+        cols = (('type', tr('Type'), 70), ('element', tr('Élément'), 300), ('confiance', tr('Confiance'), 80),
+                ('raison', tr('Raison'), 330), ('source', tr('Source'), 110))
         frame, self.sug_tree = theme.scrolled(p, ttk.Treeview, columns=[c[0] for c in cols], show='headings',
                                               selectmode='extended', height=12)
         for c, label, w in cols:
@@ -701,7 +701,7 @@ class AssistantPage(ttk.Frame):
         frame.pack(fill='both', expand=True, pady=(4, 0))
 
     def _build_batch(self, p):
-        ttk.Label(p, text='Investigations à analyser (sélection multiple) :', style='Muted.TLabel').pack(
+        ttk.Label(p, text=tr('Investigations à analyser (sélection multiple) :'), style='Muted.TLabel').pack(
             anchor='w', pady=(8, 4))
         frame, self.inv_tree = theme.scrolled(p, ttk.Treeview, columns=('name', 'target'), show='headings',
                                               selectmode='extended', height=5)
@@ -712,10 +712,10 @@ class AssistantPage(ttk.Frame):
         bar = ttk.Frame(p)
         bar.pack(fill='x', pady=6)
         self.summary = tk.BooleanVar(value=False)
-        ttk.Checkbutton(bar, text='Inclure une synthèse IA', variable=self.summary).pack(side='left')
-        self.run_btn = ttk.Button(bar, text='Lancer', style='Accent.TButton', command=self.run_batch)
+        ttk.Checkbutton(bar, text=tr('Inclure une synthèse IA'), variable=self.summary).pack(side='left')
+        self.run_btn = ttk.Button(bar, text=tr('Lancer'), style='Accent.TButton', command=self.run_batch)
         self.run_btn.pack(side='left', padx=8)
-        ttk.Button(bar, text='Annuler', command=self.cancel.set).pack(side='left')
+        ttk.Button(bar, text=tr('Annuler'), command=self.cancel.set).pack(side='left')
         self.bar = ttk.Progressbar(bar, length=180, mode='determinate')
         self.bar.pack(side='left', padx=10)
         self.batch_status = ttk.Label(bar, text='', style='Muted.TLabel')
@@ -729,7 +729,7 @@ class AssistantPage(ttk.Frame):
         self.res_tree.bind('<<TreeviewSelect>>', lambda e: self._show_row())
         bar2 = ttk.Frame(p)
         bar2.pack(fill='x', pady=4)
-        self.send_sug_btn = ttk.Button(bar2, text='Envoyer vers Suggestions', command=self.to_suggestions)
+        self.send_sug_btn = ttk.Button(bar2, text=tr('Envoyer vers Suggestions'), command=self.to_suggestions)
         self.send_sug_btn.pack(side='left')
         frame, self.res_out = theme.scrolled(p, tk.Text, wrap='word', height=8, state='disabled',
                                              font=self.app.fonts['base'])
@@ -738,12 +738,12 @@ class AssistantPage(ttk.Frame):
     def refresh(self):
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
-            self.info.configure(text="Assistant désactivé. Choisissez comment l'utiliser :")
+            self.info.configure(text=tr("Assistant désactivé. Choisissez comment l'utiliser :"))
             self.choices.pack(fill='x', padx=16, pady=(6, 0), before=self.nb)
         else:
             label, _, default = assistant.PROVIDERS[cfg['provider']]
             where = 'externe' if assistant.is_external(cfg) else 'local'
-            self.info.configure(text=f"Fournisseur : {label} · modèle {cfg['model'] or default} · {where}")
+            self.info.configure(text=tr('Fournisseur : {label} · modèle {v} · {where}', label=label, v=cfg['model'] or default, where=where))
             self.choices.pack_forget()
         has = bool(self.app.active and self.app.db.get(self.app.active))
         self.chk.configure(state='normal' if has else 'disabled')
@@ -776,9 +776,8 @@ class AssistantPage(ttk.Frame):
         ep = (cfg.get('endpoint') or '').strip() or assistant.PROVIDERS[cfg['provider']][1]
         host = urlparse(ep).hostname or ep
         preview = security.redact(preview, self.app.secrets())
-        return theme.text_dialog(self.app, 'Envoi vers un service externe',
-                                 f"{intro or 'Le texte ci-dessous sera envoyé'} à {host}. "
-                                 "Les secrets de config.ini sont masqués. Continuer ?", preview)
+        return theme.text_dialog(self.app, tr('Envoi vers un service externe'),
+                                 tr('{v} à {host}. Les secrets de config.ini sont masqués. Continuer ?', v=intro or 'Le texte ci-dessous sera envoyé', host=host), preview)
 
     def send(self):
         if self.busy:
@@ -788,7 +787,7 @@ class AssistantPage(ttk.Frame):
             return
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
-            messagebox.showinfo('Assistant IA', 'Assistant désactivé : configure un fournisseur dans Paramètres.')
+            messagebox.showinfo(tr('Assistant IA'), tr('Assistant désactivé : configure un fournisseur dans Paramètres.'))
             return
         app, secrets = self.app, self.app.secrets()
         active = app.active if app.active and app.db.get(app.active) else None
@@ -804,7 +803,7 @@ class AssistantPage(ttk.Frame):
         self.asked_inv = active
         self.send_btn.configure(state='disabled')
         self.notes_btn.configure(state='disabled')
-        self.status.configure(text='Analyse en cours…')
+        self.status.configure(text=tr('Analyse en cours…'))
         threading.Thread(target=self._work, args=(cfg, question, data, active, hist), daemon=True).start()
 
     def _work(self, cfg, question, data, active, hist):
@@ -815,7 +814,7 @@ class AssistantPage(ttk.Frame):
         except assistant.AssistantError as e:
             app.ui(self._fail, security.redact(str(e), app.secrets()))
         except Exception as e:
-            app.ui(self._fail, security.redact(f'Erreur inattendue : {e}', app.secrets()))
+            app.ui(self._fail, security.redact(tr('Erreur inattendue : {e}', e=e), app.secrets()))
 
     def _end(self):
         self.busy = False
@@ -833,8 +832,8 @@ class AssistantPage(ttk.Frame):
         text = f'{self.BANNER}\n\n{self.answer}'
         _, sources = analysis.cite(self.answer, data)
         if sources:
-            text += '\n\nSources citées :\n' + '\n'.join(
-                f'- [E{i}] {k} : {v} (source : {s})' if k else f'- [E{i}] source inconnue' for i, k, v, s in sources)
+            text += tr('\n\nSources citées :\n') + '\n'.join(
+                tr('- [E{i}] {k} : {v} (source : {s})', i=i, k=k, v=v, s=s) if k else tr('- [E{i}] source inconnue', i=i) for i, k, v, s in sources)
         self._show(text)
         self.notes_btn.configure(state='normal' if active else 'disabled')
         if active:
@@ -846,14 +845,14 @@ class AssistantPage(ttk.Frame):
     def _fail(self, msg):
         self._end()
         if _alive(self):
-            messagebox.showerror('Assistant IA', msg)
+            messagebox.showerror(tr('Assistant IA'), msg)
 
     def to_notes(self):
         inv = self.asked_inv
         row = self.app.db.get(inv) if inv else None
         if not row or not self.answer:
             return
-        if not messagebox.askyesno('Notes', "Ajouter cette réponse aux notes de l'investigation ?"):
+        if not messagebox.askyesno(tr('Notes'), tr("Ajouter cette réponse aux notes de l'investigation ?")):
             return
         stamp = datetime.date.today().isoformat()
         notes = (row.get('notes') or '').rstrip()
@@ -862,10 +861,10 @@ class AssistantPage(ttk.Frame):
     # --- opérations longues en thread (une à la fois)
     def _start(self, fn, done, status):
         if self.busy:
-            messagebox.showinfo('Assistant IA', 'Une opération est déjà en cours.')
+            messagebox.showinfo(tr('Assistant IA'), tr('Une opération est déjà en cours.'))
             return
         self.busy = True
-        status.configure(text='En cours…')
+        status.configure(text=tr('En cours…'))
 
         def run():
             try:
@@ -873,7 +872,7 @@ class AssistantPage(ttk.Frame):
             except (assistant.AssistantError, analysis.AnalysisError) as e:
                 self.app.ui(self._op_fail, security.redact(str(e), self.app.secrets()), status)
             except Exception as e:
-                self.app.ui(self._op_fail, security.redact(f'Erreur inattendue : {e}', self.app.secrets()), status)
+                self.app.ui(self._op_fail, security.redact(tr('Erreur inattendue : {e}', e=e), self.app.secrets()), status)
             else:
                 self.app.ui(self._op_done, done, res, status)
         threading.Thread(target=run, daemon=True).start()
@@ -888,13 +887,13 @@ class AssistantPage(ttk.Frame):
         self._end()
         if _alive(self):
             status.configure(text='')
-            messagebox.showerror('Assistant IA', msg)
+            messagebox.showerror(tr('Assistant IA'), msg)
 
     # --- onglet Suggestions
     def _active(self):
         inv = self.app.active
         if not (inv and self.app.db.get(inv)):
-            messagebox.showinfo('Suggestions', "Choisissez d'abord une investigation active.")
+            messagebox.showinfo(tr('Suggestions'), tr("Choisissez d'abord une investigation active."))
             return None
         return inv
 
@@ -905,8 +904,8 @@ class AssistantPage(ttk.Frame):
             el = (f"{s['kind']} : {s['value']}" if s['type'] == 'entity'
                   else f"{s['src_value']} --{s['relation']}--> {s['dst_value']}")
             self.sug_tree.insert('', 'end', iid=str(i), tags=(s['confidence'],), values=(
-                'entité' if s['type'] == 'entity' else 'lien', el, s['confidence'], s['reason'], s['source']))
-        self.sug_status.configure(text=f'{len(self.sugs)} suggestion(s)')
+                tr('entité') if s['type'] == 'entity' else 'lien', el, s['confidence'], s['reason'], s['source']))
+        self.sug_status.configure(text=tr('{v} suggestion(s)', v=len(self.sugs)))
 
     def correlations(self):
         inv = self._active()
@@ -917,7 +916,7 @@ class AssistantPage(ttk.Frame):
     def ai_suggest(self):
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
-            messagebox.showinfo('Assistant IA', "Assistant désactivé : seules les corrélations sont disponibles.")
+            messagebox.showinfo(tr('Assistant IA'), tr("Assistant désactivé : seules les corrélations sont disponibles."))
             return
         inv = self._active()
         if not inv or self.busy:
@@ -937,13 +936,13 @@ class AssistantPage(ttk.Frame):
         # figé avant le dialogue modal : une opération qui se termine pendant ce dialogue remplace self.sugs
         inv, chosen = self.sug_inv, [self.sugs[i] for i in idx]
         name = self.app.db.get(inv)['name']
-        if not messagebox.askyesno('Graphe', f"Ajouter {len(idx)} élément(s) au graphe de « {name} » ?"):
+        if not messagebox.askyesno(tr('Graphe'), tr('Ajouter {v} élément(s) au graphe de « {name} » ?', v=len(idx), name=name)):
             return
         n = analysis.apply(self.app.db, inv, chosen)
         self.app.db.event(inv, 'analyse', 'suggestions', f'{n} élément(s) ajouté(s) au graphe')
         if self.sug_inv == inv:
             self._set_sugs(inv, [s for s in self.sugs if not any(s is c for c in chosen)])
-        self.sug_status.configure(text=f'{n} ajouté(s) au graphe · {len(self.sugs)} restante(s)')
+        self.sug_status.configure(text=tr('{n} ajouté(s) au graphe · {v} restante(s)', n=n, v=len(self.sugs)))
 
     def ignore(self):
         idx = self._selected()
@@ -959,7 +958,7 @@ class AssistantPage(ttk.Frame):
         if self.summary.get():
             cfg = settings.ai_config()
             if not assistant.enabled(cfg):
-                messagebox.showinfo('Assistant IA', "Assistant désactivé : décochez la synthèse IA.")
+                messagebox.showinfo(tr('Assistant IA'), tr("Assistant désactivé : décochez la synthèse IA."))
                 return
             secrets = self.app.secrets()
             if assistant.is_external(cfg):  # une seule confirmation pour tout le lot
@@ -969,7 +968,7 @@ class AssistantPage(ttk.Frame):
                     parts.append(f"=== {d['investigation'].get('name', i)} ===\n"
                                  + assistant.payload_preview(cfg, analysis.SUMMARY_QUESTION, d))
                 if not self._confirm_external(cfg, '\n\n'.join(parts),
-                                              f"Les {len(ids)} investigation(s) ci-dessous seront envoyées"):
+                                              tr('Les {v} investigation(s) ci-dessous seront envoyées', v=len(ids))):
                     return
         secrets = self.app.secrets()
         self.cancel.clear()
@@ -986,23 +985,23 @@ class AssistantPage(ttk.Frame):
     def _progress(self, i, n, name):
         if _alive(self):
             self.bar.configure(value=i)
-            self.batch_status.configure(text=f'{i}/{n} : {name}')
+            self.batch_status.configure(text=tr('{i}/{n} : {name}', i=i, n=n, name=name))
 
     def _batch_done(self, rows):
         secrets = self.app.secrets()
         for r in rows:
             r['summary'] = security.redact(r['summary'], secrets) if r['summary'] else r['summary']
             self.batch_rows[r['inv_id']] = r
-            state = security.redact(r['error'], secrets) if r['error'] else ('terminé' + (' + synthèse' if r['summary'] else ''))
+            state = security.redact(r['error'], secrets) if r['error'] else (tr('terminé') + (tr(' + synthèse') if r['summary'] else ''))
             self.res_tree.insert('', 'end', iid=r['inv_id'], values=(r['name'], len(r['suggestions']), state))
-        self.batch_status.configure(text='annulé' if self.cancel.is_set() else 'terminé')
+        self.batch_status.configure(text=tr('annulé') if self.cancel.is_set() else tr('terminé'))
 
     def _show_row(self):
         sel = self.res_tree.selection()
         r = self.batch_rows.get(sel[0]) if sel else None
         txt = ''
         if r:
-            txt = r['error'] or (f"{len(r['suggestions'])} suggestion(s).\n\n" + (r['summary'] or '(pas de synthèse)'))
+            txt = r['error'] or (tr('{v} suggestion(s).\n\n', v=len(r['suggestions'])) + (r['summary'] or tr('(pas de synthèse)')))
         self.res_out.configure(state='normal')
         self.res_out.delete('1.0', 'end')
         self.res_out.insert('1.0', txt)

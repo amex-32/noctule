@@ -2,6 +2,12 @@
 
 ## Non publié
 
+### Traduction anglaise
+- Interface en anglais : choix de la langue (fr / en) dans les Réglages, appliqué au redémarrage ; texte français gardé si une traduction manque.
+- Documentation anglaise : `docs/en/` (README, démarrage rapide, FAQ, installation par système, IA locale, plugins).
+- Test `launcher/test_i18n.py` : chaque texte traduisible a sa version anglaise.
+- CI verte sous Windows, Linux et macOS.
+
 ### Phase 18 : documentation
 - README refondu : sommaire, statut de chaque fonctionnalité, catégories et outils, investigations, graphe, rapports, IA locale ou externe, confidentialité, compatibilité, installation, mise à jour, licence (pas encore de licence), contributions, badge de statut du workflow « Tests ».
 - Nouveaux guides : `docs/installation/windows.md`, `linux.md`, `macos.md`, `docs/QUICKSTART.md`, `docs/FAQ.md` ; `docs/installation/local-ai.md` enrichi (hors ligne ou Internet, matériel, disque, changement, suppression, désactivation, dépannage).

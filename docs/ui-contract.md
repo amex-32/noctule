@@ -27,3 +27,7 @@ Modules : `theme` (`C` couleurs, `CONF` couleur par confiance, `scrolled`, `text
 
 Confiance : `store.CONFIDENCE = ('vérifié', 'possible', 'hypothèse')`. Les trois niveaux sont toujours affichés
 séparément ; une hypothèse n'est jamais présentée comme un fait.
+
+## Textes de l'interface (`tr`)
+
+Les textes source restent en français. Tout texte affiché passe par `i18n.tr(texte, **champs)` : en langue « en » il renvoie la traduction de `launcher/lang_en.py` (dictionnaire `EN`), sinon le français ; un texte sans traduction reste en français (jamais d'erreur). Les champs variables sont des champs de format : `tr('{n} résultat(s)', n=3)`. Les valeurs internes comparées dans le code (catégories, états, niveaux de confiance, clés) restent en français : on ne traduit qu'à l'affichage. Langue : réglage `[ui] lang` (`fr` ou `en`, défaut `fr`, champ « Langue » de la page Paramètres), lu au démarrage ; la variable d'environnement `SONAR_LANG` est prioritaire. `launcher/test_i18n.py` vérifie que chaque littéral passé à `tr()` a une traduction anglaise : ajouter l'entrée dans `EN` avec le texte.

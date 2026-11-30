@@ -1,23 +1,355 @@
-# Sonar documentation (English)
+<p align="center">
+  <img src="../../launcher/icon.png" alt="Sonar logo" width="96">
+</p>
 
-The English translation is not written yet. For now, the documentation is in French: see the [French README](../../README.md) and the [guides](../installation/windows.md).
+<h1 align="center">Sonar</h1>
 
-This folder is the place for the future translation. It will mirror the French files, with the same names, so that links stay easy to maintain:
+<p align="center">
+  Desktop OSINT launcher for Windows, Linux and macOS: investigations, entity graph, reports and an optional AI assistant, with data that stays on your computer.
+</p>
 
-| French (current) | English (planned) |
+<p align="center">
+  <a href="https://github.com/amex-32/sonar/actions/workflows/tests.yml"><img src="https://github.com/amex-32/sonar/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
+</p>
+
+Français : [README.md](../../README.md)
+
+> The English documentation covers the README, quick start, FAQ, installation guides and plugins. `ROADMAP.md`, `CHANGELOG.md`, `architecture.md` and `ui-contract.md` are internal and stay in French only. The user interface language is chosen in **Settings**.
+
+![Sonar dashboard (sample data)](../images/dashboard.png)
+
+*Real screenshots with sample data (`example.com`, `example.org`, `203.0.113.x`, `demo_user`). They may show the French interface.*
+
+## Contents
+
+- [Overview](#overview)
+- [Feature status](#feature-status)
+- [Features](#features)
+- [Supported OSINT categories](#supported-osint-categories)
+- [Investigations](#investigations)
+- [Entity graph](#entity-graph)
+- [Reports](#reports)
+- [AI assistant](#ai-assistant)
+- [Local AI or external API](#local-ai-or-external-api)
+- [Privacy and security](#privacy-and-security)
+- [Compatibility](#compatibility)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Settings and API keys](#settings-and-api-keys)
+- [Bundled tools](#bundled-tools)
+- [Updating](#updating)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Tests](#tests)
+- [License](#license)
+- [Contributing](#contributing)
+- [Legal notice](#legal-notice)
+- [Useful links](#useful-links)
+
+## Overview
+
+Sonar is a Tkinter (Python 3.12) interface that brings OSINT tools together: you pick a tool, enter only the target (email, username, phone number, domain...), the command is built and run, and everything is filed in an **investigation** (a local SQLite database): timeline, deduplicated results, entities and relations, reports. No server, no telemetry.
+
+Up and running in a few minutes: [quick start guide](QUICKSTART.md).
+
+## Feature status
+
+| Feature | Status |
 |---|---|
-| `README.md` | `docs/en/README.md` (replaces this page) |
-| `docs/QUICKSTART.md` | `docs/en/QUICKSTART.md` |
-| `docs/FAQ.md` | `docs/en/FAQ.md` |
-| `docs/installation/windows.md` | `docs/en/installation/windows.md` |
-| `docs/installation/linux.md` | `docs/en/installation/linux.md` |
-| `docs/installation/macos.md` | `docs/en/installation/macos.md` |
-| `docs/installation/local-ai.md` | `docs/en/installation/local-ai.md` |
-| `docs/architecture.md`, `docs/plugins.md`, `docs/ui-contract.md` | translated later, lower priority |
-| `docs/images/` | shared, no copy (the screenshots show the French interface) |
+| Tool launcher, investigations, entity graph, reports, dashboard, settings | **Available** |
+| Passive enrichment (DNS, RDAP, crt.sh, Wayback...) | **Available** (only DNS verified for real; the other modules tested with simulated responses) |
+| Plugins (tools described by a JSON file) | **Available** |
+| AI assistant, local AI (Ollama), external API (Anthropic, OpenAI-compatible) | **Optional**, off by default. Calls to external providers tested with a fake client, never with a real one |
+| Ollama installation by Sonar on macOS and Linux | **Unverified** |
+| "Manual setup" dark web tools | **Experimental**: cloned, not launched automatically |
+| English translation | **Available** (this documentation; the UI language is chosen in **Settings**) |
+| Release publication | **In development**: no release published; `VERSION` is `3.0.0-dev` |
 
-Rules for the translation:
-- same structure and same headings order as the French file;
-- commands, file names and UI labels stay exactly as in the software (the interface is in French);
-- only describe what the code does, and keep the status words: Available, Optional, Experimental, Unverified;
-- the French files stay the reference until an English file exists.
+Real-world verification: only **Windows** is tested locally by the author. Linux and macOS are covered by continuous integration (first run being confirmed, see the "Tests" badge above); the author used Sonar on a Mac for phases 1 to 9.
+
+## Features
+
+- **Tool launcher** with 3 columns (use case, tool, input); input validation; command preview (secrets masked); live output; a "Stop" button that kills the tool and all its subprocesses; automatic stop of a stuck tool after 30 minutes.
+- **PDF report** per run in `Reports/<target>/`, timestamped; if the tool produces its own PDF (Blackbird, Maigret, user-scanner), it is kept.
+- **First name / last name search**: search links (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) and likely usernames tested with Sherlock and Maigret.
+- **"★ All tools"**: runs every tool of a section one after the other, then writes a PDF summary with all the links found.
+- **Dark web**: automatic start of Tor (SOCKS proxy, port 9050) for the tools that need it.
+- **Passive enrichment**, started only after confirmation and with no scanning: DNS (Cloudflare DoH), RDAP, crt.sh certificates, Wayback Machine, Have I Been Pwned and Shodan (API key), OpenStreetMap Nominatim, email DNS, GitHub profile, phone number (offline), reverse DNS, ASN, web technologies.
+- **Tool manager**: status (installed, missing, system), version, dependency installation, plugins.
+- **Analysis**: automatic correlations (same username on several sites, email and username, domains...), suggestions to validate, batch analysis of several investigations.
+- **Dark interface** with a side menu, a getting-started guide on first launch, non-blocking notifications.
+
+Detailed history: [docs/CHANGELOG.md](../CHANGELOG.md) (French); audit and roadmap: [docs/ROADMAP.md](../ROADMAP.md) (French).
+
+## Supported OSINT categories
+
+| Category | Target | Tools |
+|---|---|---|
+| Email | email address | Holehe, GitSint, Blackbird, user-scanner, Eyes, Zehef, h8mail |
+| Username | user name | Sherlock, Maigret, Blackbird, user-scanner, GitSint |
+| First / last name | first and last name | web search (links), Sherlock and Maigret on likely usernames |
+| Social networks | Instagram profile | Toutatis, yesitsme |
+| Phone | number (a French 06/07 number is converted to international format) | PhoneInfoga |
+| Domain / Web | domain, URL | xurlfind3r, robofinder |
+| Network | IP address, domain | Nmap, ngrok |
+| Dark web | search on Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus and others (see below) |
+| Libraries | for use in your scripts | instagrapi, twint, socid-extractor, stem, torrequest |
+
+The exact list, with each tool's status, is in the "Search" and "Tools" pages of the application.
+
+## Investigations
+
+Each target has its own investigation, stored in `Data/sonar.db` (local SQLite): notes, authorization framework, filterable timeline, deduplicated results with their source tools, reports. On the first search for a target, Sonar asks you to **confirm the legal framework**; your answer is saved. List and search, archiving, confirmed deletion, JSON export / import, comparison of two investigations.
+
+![Investigations page](../images/investigations.png)
+
+## Entity graph
+
+Verified facts (green), possible matches (orange) and hypotheses (purple) are **always kept apart**. Pan, zoom, filters, clusters, manual addition of entities and relations with a justification, import of the profiles found by the tools, export to JSON / GraphML / DOT, comparison of two investigations. Each relation keeps its origin, source, date, confidence, justification and history; a relation proposed by the AI stays a hypothesis (dashed) until you validate it.
+
+![Entity graph](../images/graph.png)
+
+## Reports
+
+Investigation reports in **PDF, HTML, JSON or CSV**, in three templates (Full, Summary, Technical): cover, executive summary, methodology, timeline, results, entities, relations, sources, hypotheses, duplicates, limitations, conclusion, screenshots. Secrets are masked. An AI summary is optional and confirmed before anything is sent outside. Tool reports (one per run) are stored in `Reports/<target>/`, as timestamped files `YYYY-MM-DD_HH-MM-SS_<tool>.pdf`.
+
+![Reports page](../images/reports.png)
+
+## AI assistant
+
+Optional and **off by default**. Chat with cited sources, relation suggestions to validate before they enter the graph, batch analysis. Answers separate facts, possible matches and hypotheses. The assistant has no access to the terminal or to files, and collected data is treated as untrusted, never as instructions. Without AI, automatic correlations remain available.
+
+## Local AI or external API
+
+| | Local AI (Ollama) | External API (Anthropic, OpenAI-compatible) |
+|---|---|---|
+| Where | model runs on your PC | provider's servers |
+| Data | stays on the PC | sent to the provider, shown and confirmed before each send |
+| API key | no | yes |
+| Internet | only to install and download the model | on every answer |
+
+**Advantages of local**: privacy of investigation data, no account or key, no usage cost, works offline once the model is downloaded. **Limits**: needs RAM and disk space (2 to 17 GB depending on the model), smaller models, slower without a GPU.
+
+The "Local AI" page detects your hardware, recommends a model, installs Ollama (guided) and downloads models with progress and cancellation. Full guide: [installation/local-ai.md](installation/local-ai.md).
+
+![Local AI page](../images/local-ai.png)
+
+## Privacy and security
+
+- Investigation data lives in `Data/` and `Reports/`, local, never versioned or distributed; no server, no telemetry.
+- API keys are in `launcher/config.ini` (local, excluded from the repository), never in the database or on screen; every `config.ini` value is masked in tool output, reports, exports, the log and what is sent to the AI.
+- Commands are run as argument lists, never through a shell; arguments starting with `-` are refused; folder names are sanitized.
+- Anything sent to an external service is shown and confirmed; no automatic switch from local AI to an external service; no model downloaded without confirmation.
+- Plugin: run only after its fingerprint is approved.
+- Application log: `Data/logs/sonar.log` (secrets masked).
+
+Technical detail: [docs/architecture.md](../architecture.md#sécurité) (French).
+
+## Compatibility
+
+| System | Guide | Verification |
+|---|---|---|
+| Windows | [installation/windows.md](installation/windows.md) | **Tested locally** (Windows 11) |
+| macOS | [installation/macos.md](installation/macos.md) | used by the author for phases 1 to 9; tests by CI; Ollama installation unverified |
+| Linux (Ubuntu in CI; Debian unverified) | [installation/linux.md](installation/linux.md) | tested by CI only; `install.sh` never run by the author on Linux |
+
+Other Linux distributions are not announced as compatible.
+
+## Requirements
+
+| Item | Detail |
+|---|---|
+| System | Windows, Linux or macOS (see table above) |
+| Python | 3.12 (tested) with Tkinter |
+| Git, `curl` (Linux / macOS) | for the installer |
+| Sonar's Python dependency | `reportlab` (`requirements.txt`) |
+| Internet connection | for installation, OSINT tools, enrichment |
+| Tor | optional, for the dark web: Tor Browser (Desktop on Windows) or `tor` in the `PATH`, or a proxy on port 9050 |
+| Nmap, ngrok | optional, in the `PATH` if used |
+| Local AI | optional: 4 GB of RAM minimum for the lightest model, 8 GB or more recommended; 2 to 17 GB of disk per model |
+
+## Installation
+
+Each system has its own branch, without the files of the others (generated automatically from `main`, which contains everything). No release is published yet: you clone the branch (or download its ZIP from GitHub).
+
+| System | Clone | Step-by-step guide |
+|---|---|---|
+| Windows | `git clone -b windows https://github.com/amex-32/sonar App` | [Windows](installation/windows.md) |
+| macOS | `git clone -b mac https://github.com/amex-32/sonar App` | [macOS](installation/macos.md) |
+| Linux | `git clone -b linux https://github.com/amex-32/sonar App` | [Linux](installation/linux.md) |
+
+### Windows (summary)
+
+```bat
+git clone -b windows https://github.com/amex-32/sonar App
+cd App
+Installer.cmd
+copy launcher\config.example.ini launcher\config.ini
+```
+
+`Installer.cmd` (script `install.ps1`) clones each tool into `Tools/`, installs its dependencies, downloads the Windows executables of PhoneInfoga and xurlfind3r and the Consensus package, skips tools that are already present (safe to run again) and offers a "Sonar" shortcut on the Desktop. A single tool: `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock`. Windows warnings (SmartScreen) are explained in the guide.
+
+### macOS (summary)
+
+```sh
+brew install git python python-tk nmap tor
+git clone -b mac https://github.com/amex-32/sonar App
+cp App/launcher/config.example.ini App/launcher/config.ini
+```
+
+Then double-click `Installer.command` (installs the tools), then `launcher/Sonar.command` to start the app. If macOS blocks the file: right-click > Open.
+
+### Linux (summary)
+
+```sh
+sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
+git clone -b linux https://github.com/amex-32/sonar App
+cd App
+./install.sh            # or: ./install.sh --only sherlock,holehe
+cp launcher/config.example.ini launcher/config.ini
+```
+
+`install.sh` adds "Sonar" to the applications menu.
+
+### From source (advanced users)
+
+```sh
+git clone https://github.com/amex-32/sonar App
+cd App
+python -m pip install -r requirements.txt
+python launcher/osint_launcher.py
+```
+
+Not automated: Nmap (`winget install Insecure.Nmap` on Windows), ngrok and Tor Browser. The "manual setup" dark web tools are cloned without dependencies.
+
+Resulting structure:
+
+```
+App/
+├─ launcher/
+├─ Tools/
+│  ├─ holehe/  GitSint/  blackbird/  user-scanner/  Eyes/  Zehef/  h8mail/
+│  ├─ sherlock/  maigret/  toutatis/  yesitsme/  phoneinfoga/  xurlfind3r/
+│  ├─ robofinder/  nmap/  instagrapi/  twint/  socid-extractor/  stem/  torrequest/
+│  ├─ Consensus/
+│  └─ DarkWeb/  OnionSearch/ darkdump/ TorCrawl/ TorBot/ onioff/ Katana/ Darkus/ ...
+├─ Data/      (created automatically: database and log)
+└─ Reports/   (created automatically)
+```
+
+## Usage
+
+- Windows: double-click `launcher\Sonar.bat` (or the Desktop shortcut).
+- macOS: double-click `launcher/Sonar.command` (or `Sonar.app` on the Desktop).
+- Linux: "Sonar" in the applications menu, or `./launcher/sonar.sh`.
+
+Then follow the [quick start](QUICKSTART.md). Consoles (interactive tools, dependency installation, Consensus) open in Terminal (macOS) or x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
+
+## Settings and API keys
+
+In the application: the "Settings" page. Keys are written to `launcher/config.ini`. Example (see `launcher/config.example.ini`):
+
+```ini
+[hibp]
+api_key = ...
+[shodan]
+api_key = ...
+[ai]
+provider = local          ; anthropic, openai, local, ou vide (désactivé)
+model =                   ; vide = modèle par défaut
+endpoint =                ; vide = adresse par défaut (local : http://localhost:11434)
+keep_alive = 5m           ; local : durée en mémoire après une réponse (0 = mode économie)
+models_dir =              ; local : dossier des modèles (vide = défaut d'Ollama)
+api_key =
+```
+
+The comments in the example above are in French, as in `launcher/config.example.ini`: `provider` accepts `anthropic`, `openai`, `local` or empty (disabled); empty `model` = default model; empty `endpoint` = default address (local: `http://localhost:11434`); `keep_alive` (local) = how long the model stays in memory after an answer (`0` = saving mode); `models_dir` (local) = models folder (empty = Ollama default).
+
+The Instagram `sessionid` (Toutatis, yesitsme) goes in the `[instagram]` section of `config.ini`, preferably from a secondary account. Never publish this file.
+
+The interface language is also chosen in **Settings**.
+
+## Bundled tools
+
+The tools are not included in this repository: they are third-party projects cloned into `Tools/` by the installer.
+
+| Tool | Original repository |
+|---|---|
+| Eyes | https://github.com/N0rz3/Eyes |
+| GitSint | https://github.com/N0rz3/GitSint |
+| Zehef | https://github.com/N0rz3/Zehef |
+| Blackbird | https://github.com/p1ngul1n0/blackbird |
+| h8mail | https://github.com/khast3x/h8mail |
+| Holehe | https://github.com/megadose/holehe |
+| Toutatis | https://github.com/megadose/toutatis |
+| instagrapi | https://github.com/subzeroid/instagrapi |
+| Maigret | https://github.com/soxoj/maigret |
+| socid-extractor | https://github.com/soxoj/socid-extractor |
+| Nmap | https://github.com/nmap/nmap |
+| PhoneInfoga | https://github.com/sundowndev/phoneinfoga |
+| robofinder | https://github.com/Spix0r/robofinder |
+| Sherlock | https://github.com/sherlock-project/sherlock |
+| stem | https://github.com/torproject/stem |
+| torrequest | https://github.com/erdiaker/torrequest |
+| twint | https://github.com/twintproject/twint |
+| user-scanner | https://github.com/kaifcodec/user-scanner |
+| xurlfind3r | https://github.com/hueristiq/xurlfind3r |
+| yesitsme | https://github.com/0x0be/yesitsme |
+
+Dark web (folder `Tools/DarkWeb/`): OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana (dorks), Darkus, Robin, VigilantOnion, OnionIngestor, Midnight Sea, Prying Deep, OnionScan, Onion-nmap, Darkfox, Ahmia (site), deepdarkCTI. The repositories are listed in `install.ps1` and `install.sh`. Only OnionSearch, Darkdump, TorCrawl, TorBot and onioff are launched automatically; Katana and Darkus open in a console; the others need manual setup (**experimental**).
+
+Others: ngrok (expose a local port, ngrok account required) and Consensus (https://github.com/OSINT-Experts-Society/Consensus-OSINT, installed from `Tools/Consensus/` with the launcher's Consensus button).
+
+Adding a tool without changing the code: [plugins.md](plugins.md).
+
+## Updating
+
+No automatic mechanism. Back up `Data/` and `Reports/`, then `git pull` (or extract the new archive over the old one), run the installer again (tools already present are skipped) and restart Sonar: database migrations apply on their own. `launcher/config.ini`, `Data/` and `Reports/` are never overwritten. Detail: [FAQ](FAQ.md#how-do-i-update-sonar). Uninstalling: [FAQ](FAQ.md#how-do-i-uninstall-sonar).
+
+## Troubleshooting
+
+Common problems (Sonar does not start, Python not found, a tool fails, Ollama not detected, model download, GPU, external API, PDF, SQLite database) are in the [FAQ and troubleshooting](FAQ.md). The log is `Data/logs/sonar.log`.
+
+## FAQ
+
+[FAQ.md](FAQ.md): startup, dependencies, tools, local AI, external APIs, reports, database, backup, update, uninstall.
+
+## Tests
+
+```sh
+cd launcher
+python run_tests.py                 # all tests (no Internet), exit code 1 on failure
+python run_tests.py --integration   # + optional integration tests (network, real Ollama)
+```
+
+No unit test uses the external network or the real `config.ini` (local AI is tested with a fake Ollama server on 127.0.0.1). Continuous integration: Windows, Linux and macOS (`.github/workflows/tests.yml`). Detail: [docs/architecture.md](../architecture.md#tests) (French).
+
+## License
+
+The repository does not contain a license file yet: **no license is granted yet**. Without a license, all rights are reserved to the author by default; contact the author before any reuse. The third-party tools listed above each have their own license, available in their repository.
+
+## Contributing
+
+There is no contribution guide yet. To report a problem, use the "Issues" page of the repository <https://github.com/amex-32/sonar> if it is enabled, with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/sonar.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
+
+## Legal notice
+
+This tool is intended for ethical and legal use only: on yourself or with the explicit authorization of the person or owner of the target. Comply with the GDPR and local law. Only scan what you have the right to scan. The author accepts no responsibility for misuse.
+
+## Useful links
+
+| | |
+|---|---|
+| Repository | <https://github.com/amex-32/sonar> |
+| Quick start | [QUICKSTART.md](QUICKSTART.md) |
+| Installation guides | [Windows](installation/windows.md) · [Linux](installation/linux.md) · [macOS](installation/macos.md) · [Local AI](installation/local-ai.md) |
+| FAQ | [FAQ.md](FAQ.md) |
+| Architecture (French) | [docs/architecture.md](../architecture.md) |
+| Plugins | [plugins.md](plugins.md) |
+| Page contract (French) | [docs/ui-contract.md](../ui-contract.md) |
+| Roadmap (French) | [docs/ROADMAP.md](../ROADMAP.md) |
+| Changelog (French) | [docs/CHANGELOG.md](../CHANGELOG.md) |
+| French documentation | [README.md](../../README.md) |
+| Ollama | <https://ollama.com> |
