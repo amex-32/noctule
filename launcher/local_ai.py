@@ -333,17 +333,20 @@ def models_dir(chosen='', home=''):
             or os.path.join(os.path.expanduser('~'), '.ollama', 'models'))
 
 
+MODEL_SUBDIRS = ('blobs', 'manifests', 'manifests-v2', 'metadata')  # Ollama récent ajoute manifests-v2 et metadata
+
+
 def model_files(root):
-    """[(chemin relatif, taille)] des fichiers de blobs/ et manifests/ sous root."""
+    """[(chemin relatif, taille)] des fichiers des dossiers de modèles d'Ollama sous root."""
     out = []
-    for sub in ('blobs', 'manifests'):  # blobs d'abord : un manifeste n'arrive qu'avec ses blobs
+    for sub in MODEL_SUBDIRS:  # blobs d'abord : un manifeste n'arrive qu'avec ses blobs
         for d, _, names in os.walk(os.path.join(root, sub)):
             out += [(os.path.relpath(os.path.join(d, n), root), os.path.getsize(os.path.join(d, n))) for n in names]
     return out
 
 
 def has_models(path):
-    return bool(path) and any(n for _, _, n in os.walk(os.path.join(path, 'manifests')))
+    return bool(path) and any(n for sub in ('manifests', 'manifests-v2') for _, _, n in os.walk(os.path.join(path, sub)))
 
 
 def migration_source(dst, previous=()):
@@ -360,7 +363,7 @@ def migration_source(dst, previous=()):
 
 
 def move_models(src, dst, progress=None, cancel=None):
-    """Déplace blobs/ et manifests/ de src vers dst. Ollama doit être arrêté (vérifié par l'appelant).
+    """Déplace les dossiers de modèles (MODEL_SUBDIRS) de src vers dst. Ollama doit être arrêté (vérifié par l'appelant).
     Jamais d'écrasement : un fichier déjà présent de taille différente annule tout avant de déplacer ;
     de même taille, il est ignoré (reprise après interruption) et la source reste. Même disque : os.replace ;
     sinon copie vérifiée (taille) puis suppression de la source, fichier par fichier : en cas d'échec rien n'est perdu.
@@ -401,7 +404,7 @@ def move_models(src, dst, progress=None, cancel=None):
             moved += 1
     except OSError as e:
         raise OllamaError(tr('Déplacement interrompu : {v}. Les fichiers non déplacés restent dans la source.', v=e)) from None
-    for sub in ('blobs', 'manifests'):  # dossiers vides laissés derrière
+    for sub in MODEL_SUBDIRS:  # dossiers vides laissés derrière
         for d, _, _ in os.walk(os.path.join(src, sub), topdown=False):
             try:
                 os.rmdir(d)
