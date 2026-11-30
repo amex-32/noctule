@@ -19,7 +19,7 @@ def config_secrets(config_file):
     cfg = configparser.ConfigParser(interpolation=None)
     cfg.read(config_file, encoding='utf-8')
     values = (cfg.get(s, k).strip().strip('"\'').strip() for s in cfg.sections() for k in cfg[s]
-              if not (s == 'ai' and k in ('provider', 'model', 'endpoint', 'keep_alive')))  # réglages non secrets
+              if not (s == 'ai' and k in ('provider', 'model', 'endpoint', 'keep_alive', 'models_dir')))  # réglages non secrets
     return [v for v in values if len(v) >= 6]  # valeurs trop courtes : risque de masquer du texte normal
 
 
