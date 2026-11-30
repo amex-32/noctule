@@ -1,0 +1,9 @@
+# Secrets et données d'enquête : jamais sur GitHub
+launcher/config.ini
+launcher/tor-data/
+Reports/
+__pycache__/
+# Outils tiers : à cloner depuis leurs dépôts (voir README)
+Tools/
+*.pyc
+.env

@@ -1,0 +1,110 @@
+# Lanceur OSINT
+
+Interface Tkinter pour Windows : on choisit un outil OSINT, on saisit uniquement la cible (email, pseudo, numéro, domaine...), la commande est construite, exécutée, et le rapport PDF est rangé par cible.
+
+## Fonctionnalités
+
+- Interface en 3 colonnes : usage (Email, Pseudo, Réseaux sociaux, Téléphone, Domaine / Web, Réseau, Dark web, Bibliothèques), outil, saisie.
+- Validation de la saisie (email, pseudo, numéro, IP/domaine, URL...). Un numéro français 06/07 est converti en format international.
+- Aperçu de la commande pendant la saisie (secrets masqués).
+- Sortie en direct dans la fenêtre, bouton « Arrêter ».
+- Rapport PDF par lancement dans `Reports/<cible>/`, horodaté. Si l'outil produit son propre PDF (Blackbird, Maigret, user-scanner), il est conservé.
+- Liste des comptes / profils trouvés, double-clic pour ouvrir dans le navigateur.
+- Entrée « ★ Tous les outils » : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés.
+- Démarrage automatique de Tor pour les outils dark web (proxy SOCKS sur le port 9050).
+- Bouton « Installer les dépendances » (pip) pour l'outil sélectionné, et bouton Consensus.
+- Le `sessionid` Instagram est lu dans `launcher/config.ini` et n'apparaît jamais à l'écran ni dans les rapports.
+
+## Outils intégrés
+
+Les outils ne sont pas inclus dans ce dépôt : ce sont des projets tiers à cloner dans `Tools/`.
+
+| Outil | Dépôt d'origine |
+|---|---|
+| Eyes | https://github.com/N0rz3/Eyes |
+| GitSint | https://github.com/N0rz3/GitSint |
+| Zehef | https://github.com/N0rz3/Zehef |
+| Blackbird | https://github.com/p1ngul1n0/blackbird |
+| h8mail | https://github.com/khast3x/h8mail |
+| Holehe | https://github.com/megadose/holehe |
+| Toutatis | https://github.com/megadose/toutatis |
+| instagrapi | https://github.com/subzeroid/instagrapi |
+| Maigret | https://github.com/soxoj/maigret |
+| socid-extractor | https://github.com/soxoj/socid-extractor |
+| Nmap | https://github.com/nmap/nmap |
+| PhoneInfoga | https://github.com/sundowndev/phoneinfoga |
+| robofinder | https://github.com/Spix0r/robofinder |
+| Sherlock | https://github.com/sherlock-project/sherlock |
+| stem | https://github.com/torproject/stem |
+| torrequest | https://github.com/erdiaker/torrequest |
+| twint | https://github.com/twintproject/twint |
+| user-scanner | https://github.com/kaifcodec/user-scanner |
+| xurlfind3r | https://github.com/hueristiq/xurlfind3r |
+| yesitsme | https://github.com/0x0be/yesitsme |
+
+Dark web (dossier `Tools/DarkWeb/`) : OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana (dorks), Darkus, Robin, VigilantOnion, OnionIngestor, Midnight Sea, Prying Deep, OnionScan, Onion-nmap, Darkfox, Ahmia (site), deepdarkCTI. Les dépôts sont listés dans `install.ps1`. Seuls OnionSearch, Darkdump, TorCrawl, TorBot et onioff sont lancés automatiquement ; Katana et Darkus s'ouvrent dans une console ; les autres demandent une configuration manuelle.
+
+Autres : ngrok (exposer un port local, compte ngrok requis) et Consensus (`Tools/Consensus/Install.cmd`).
+
+## Prérequis
+
+- Windows, Python 3.12 (testé) avec Tkinter.
+- Tor Browser installé sur le Bureau (`%USERPROFILE%\Desktop\Tor Browser`) ou un proxy Tor sur le port 9050, pour les outils dark web.
+- Nmap et ngrok dans le `PATH` si utilisés.
+
+## Installation
+
+Prérequis pour l'installation : Git et Python dans le `PATH`.
+
+```bat
+git clone https://github.com/amex-32/osint-launcher App
+cd App
+Installer.cmd
+copy launcher\config.example.ini launcher\config.ini
+```
+
+`Installer.cmd` (script `install.ps1`) installe tout automatiquement :
+- clone chaque outil dans le bon dossier de `Tools/` ;
+- installe ses dépendances Python (`requirements.txt`, sinon `pip install -e .`) ;
+- télécharge les exécutables Windows de PhoneInfoga et xurlfind3r dans `bin/` ;
+- saute les outils déjà présents : on peut le relancer sans risque.
+
+Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (supprimer d'abord son dossier pour un nouveau clone).
+
+Non automatisés : Nmap (`winget install Insecure.Nmap`), ngrok, Tor Browser et Consensus. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
+
+Éditer `launcher\config.ini` et renseigner le `sessionid` Instagram (compte secondaire conseillé). Ne jamais publier ce fichier.
+
+Structure obtenue :
+
+```
+App/
+├─ launcher/
+├─ Tools/
+│  ├─ holehe/  GitSint/  blackbird/  user-scanner/  Eyes/  Zehef/  h8mail/
+│  ├─ sherlock/  maigret/  toutatis/  yesitsme/  phoneinfoga/  xurlfind3r/
+│  ├─ robofinder/  nmap/  instagrapi/  twint/  socid-extractor/  stem/  torrequest/
+│  ├─ Consensus/
+│  └─ DarkWeb/  OnionSearch/ darkdump/ TorCrawl/ TorBot/ onioff/ Katana/ Darkus/ ...
+└─ Reports/   (créé automatiquement)
+```
+
+Le bouton « Installer les dépendances » du lanceur fait le `pip install` de l'outil sélectionné.
+
+## Utilisation
+
+Double-cliquer sur `launcher\Lancer OSINT.bat` (lance `osint_launcher.py` via `pythonw`), choisir un usage et un outil, saisir la cible, cliquer sur « Lancer ».
+
+## Rapports
+
+Dans `Reports/<cible>/` (un dossier par cible), fichiers horodatés `AAAA-MM-JJ_HH-MM-SS_<outil>.pdf`. Les sorties très longues ont aussi un `.txt` complet. Ce dossier est local et exclu du dépôt.
+
+## Tests
+
+```bat
+python launcher\test_launcher.py
+```
+
+## Avertissement légal
+
+Cet outil est destiné à un usage éthique et légal uniquement : sur soi-même ou avec l'autorisation explicite de la personne ou du propriétaire de la cible. Respectez le RGPD et la législation locale. Ne scannez que ce que vous avez le droit de scanner. L'auteur décline toute responsabilité en cas de mauvais usage.

@@ -1,0 +1,73 @@
+﻿# Installe les outils OSINT dans Tools\ (clone + dépendances Python + binaires).
+# Usage : .\install.ps1            tout installer (les outils déjà présents sont sautés)
+#         .\install.ps1 -Only sherlock,holehe
+param([string[]]$Only, [string]$ToolsDir = (Join-Path $PSScriptRoot 'Tools'))
+
+$ErrorActionPreference = 'Continue'
+# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, bin = exe de la release, none = clone seul
+$tools = @(
+    'blackbird|p1ngul1n0/blackbird|pip', 'Eyes|N0rz3/Eyes|pip', 'GitSint|N0rz3/GitSint|pip', 'Zehef|N0rz3/Zehef|pip',
+    'h8mail|khast3x/h8mail|pip', 'holehe|megadose/holehe|pip', 'toutatis|megadose/toutatis|pip',
+    'instagrapi|subzeroid/instagrapi|pip', 'maigret|soxoj/maigret|pip', 'socid-extractor|soxoj/socid-extractor|pip',
+    'sherlock|sherlock-project/sherlock|pip', 'robofinder|Spix0r/robofinder|pip', 'stem|torproject/stem|pip',
+    'torrequest|erdiaker/torrequest|pip', 'twint|twintproject/twint|pip', 'user-scanner|kaifcodec/user-scanner|pip',
+    'yesitsme|0x0be/yesitsme|pip', 'nmap|nmap/nmap|none',
+    'phoneinfoga|sundowndev/phoneinfoga|bin', 'xurlfind3r|hueristiq/xurlfind3r|bin',
+    'DarkWeb/OnionSearch|megadose/OnionSearch|pip', 'DarkWeb/darkdump|josh0xA/darkdump|pip',
+    'DarkWeb/TorCrawl|MikeMeliz/TorCrawl.py|pip', 'DarkWeb/TorBot|DedSecInside/TorBot|pip',
+    'DarkWeb/onioff|k4m4/onioff|pip', 'DarkWeb/Katana|adnane-X-tebbaa/Katana|pip', 'DarkWeb/Darkus|Lucksi/Darkus|pip',
+    # configuration manuelle (voir leur README) : clone seul
+    'DarkWeb/robin|apurvsinghgautam/robin|none', 'DarkWeb/VigilantOnion|andreyglauzer/VigilantOnion|none',
+    'DarkWeb/OnionIngestor|danieleperera/OnionIngestor|none', 'DarkWeb/midnight_sea|RicYaben/midnight_sea|none',
+    'DarkWeb/pryingdeep|iudicium/pryingdeep|none', 'DarkWeb/onionscan|s-rah/onionscan|none',
+    'DarkWeb/docker-onion-nmap|milesrichardson/docker-onion-nmap|none', 'DarkWeb/darkfox|aryanguenthner/darkfox|none',
+    'DarkWeb/ahmia-site|ahmia/ahmia-site|none', 'DarkWeb/deepdarkCTI|fastfire/deepdarkCTI|none'
+)
+
+foreach ($c in 'git', 'python') {
+    if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { Write-Error "$c introuvable dans le PATH."; exit 1 }
+}
+python -m pip install -q -r (Join-Path $PSScriptRoot 'requirements.txt')
+
+$failed = @()
+foreach ($line in $tools) {
+    $folder, $repo, $deps = $line.Split('|')
+    if ($Only -and ($Only -notcontains (Split-Path $folder -Leaf))) { continue }
+    $dest = Join-Path $ToolsDir $folder
+    Write-Host "== $folder" -ForegroundColor Cyan
+    if (-not (Test-Path $dest)) {
+        git clone --depth 1 "https://github.com/$repo" $dest
+        if ($LASTEXITCODE -ne 0) { $failed += $folder; continue }
+    }
+    if ($deps -eq 'pip') {
+        Push-Location $dest
+        if (Test-Path 'requirements.txt') { python -m pip install -q -r requirements.txt }
+        elseif ((Test-Path 'pyproject.toml') -or (Test-Path 'setup.py')) { python -m pip install -q -e . }
+        if ($LASTEXITCODE -ne 0) { $failed += $folder }
+        Pop-Location
+    }
+    elseif ($deps -eq 'bin') {
+        $name = Split-Path $folder -Leaf
+        $exe = Join-Path $dest "bin\$name.exe"
+        if (Test-Path $exe) { continue }
+        try {
+            $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
+            $asset = $rel.assets | Where-Object { $_.name -match 'windows' -and $_.name -match 'amd64|x86_64' } | Select-Object -First 1
+            $tmp = Join-Path $env:TEMP $asset.name
+            Invoke-WebRequest $asset.browser_download_url -OutFile $tmp
+            $out = Join-Path $env:TEMP "osint-$name"
+            New-Item -ItemType Directory -Force $out | Out-Null
+            if ($asset.name -like '*.zip') { Expand-Archive $tmp $out -Force } else { tar -xzf $tmp -C $out }
+            New-Item -ItemType Directory -Force (Join-Path $dest 'bin') | Out-Null
+            Get-ChildItem $out -Recurse -Filter "$name.exe" | Select-Object -First 1 | Copy-Item -Destination $exe
+            if (-not (Test-Path $exe)) { throw "$name.exe absent de l'archive" }
+        } catch { Write-Warning "$folder : $_"; $failed += $folder }
+    }
+}
+
+# Nmap s'utilise installé (le clone ne sert que de dossier) ; ngrok est optionnel.
+if (-not (Get-Command nmap -ErrorAction SilentlyContinue) -and -not $Only) {
+    Write-Host "Nmap : winget install Insecure.Nmap (droits admin)" -ForegroundColor Yellow
+}
+if ($failed) { Write-Warning ("Échecs : " + ($failed -join ', ')); exit 1 }
+Write-Host "Installation terminée." -ForegroundColor Green

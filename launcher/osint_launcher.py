@@ -1,0 +1,740 @@
+"""Lanceur OSINT : choisir un outil, entrer uniquement la cible (pseudo, email, numéro, IP...),
+la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans App\\Reports\\<cible>.
+Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
+"""
+import configparser
+import os
+import queue
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import tkinter as tk
+import webbrowser
+from tkinter import ttk, messagebox
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import report_runner as rr  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
+REPORT_DIR = rr.REPORT_DIR
+CONFIG_FILE = os.path.join(HERE, 'config.ini')
+# Lancé via pythonw (sans console) : les outils doivent tourner avec python.exe
+PYTHON = os.path.join(os.path.dirname(sys.executable), 'python.exe')
+CREATE_NO_WINDOW = 0x08000000
+CREATE_NEW_CONSOLE = 0x00000010
+TOR_EXE = os.path.expandvars(r'%USERPROFILE%\Desktop\Tor Browser\Browser\TorBrowser\Tor\tor.exe')
+TOR_PORT = 9050
+MAX_SCREEN_LINES = 5000
+CONSENSUS_DIR = os.path.join(TOOLS_DIR, 'Consensus')  # paquet d'installation ; l'appli s'installe dans le profil
+CONSENSUS_CMD = os.path.expandvars(r'%USERPROFILE%\.local\share\consensus-app\bin\consensus.cmd')
+
+# type de saisie -> (libellé, exemple, regex, aide)
+INPUTS = {
+    'email': ('Email', 'jean.dupont@gmail.com',
+              r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', "Un email complet."),
+    'pseudo': ('Pseudo', 'jdupont92', r'[A-Za-z0-9._\-]{1,60}', "Le pseudo seul, sans @ ni espace."),
+    'phone': ('Numéro', '+33612345678', r'\+[0-9]{6,15}',
+              "Format international (+33...). Un 06/07 français est converti automatiquement."),
+    'host': ('IP ou domaine', 'scanme.nmap.org', r'[A-Za-z0-9.\-:/]{1,100}',
+             "Une IP, une plage (192.168.1.0/24) ou un domaine. Ne scanne que ce que tu as le droit de scanner."),
+    'port': ('Port local', '8080', r'[0-9]{1,5}', "Le numéro du port local à exposer."),
+    'domain': ('Domaine', 'example.com', r'[A-Za-z0-9.\-]{1,100}\.[A-Za-z]{2,}',
+               "Le domaine seul, sans http:// ni chemin."),
+    'name': ('Nom complet', 'Jean Dupont', r"[^\W\d_][^\W\d_ .'\-]*(?:[ .'\-][^\W\d_]+)*",
+             "Prénom et nom, comme affichés sur le profil."),
+    'email_hint': ('Email masqué', 'j*****t@gmail.com', r'[A-Za-z0-9*._%+\-]+@[A-Za-z0-9*.\-]+',
+                   "L'email tel qu'Instagram l'affiche à la récupération de compte (avec les *)."),
+    'phone_hint': ('Tél. masqué', '+33 * ** ** ** 78', r'\+?[0-9* ]{4,25}',
+                   "Le numéro tel qu'Instagram l'affiche (avec les *)."),
+    'query': ('Mot-clé', 'leak database', r"[^\x00-\x1f\"<>|&;`$]{2,100}",
+              "Un ou plusieurs mots à chercher sur le dark web."),
+    'url': ('URL', 'http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion', r"https?://[A-Za-z0-9.\-]+(?::\d+)?(?:/[\w./\-?=&%~+]*)?",
+            "Adresse complète avec http:// (.onion ou site classique)."),
+}
+
+CATEGORIES = ['Email', 'Pseudo', 'Réseaux sociaux', 'Téléphone', 'Domaine / Web', 'Réseau',
+              'Dark web', 'Bibliothèques']
+
+# Outils sans __main__ : appel de leur fonction main avec les arguments passés après le code
+HOLEHE = 'import sys; from holehe.core import main; sys.argv[0] = "holehe"; main()'
+TOUTATIS = 'import sys; from toutatis.core import main; sys.argv[0] = "toutatis"; main()'
+ONIONSEARCH = 'import sys; from onionsearch.core import scrape; sys.argv[0] = "onionsearch"; scrape()'
+
+# input : saisie principale ({target}) ; extra : saisies suivantes ({target2}, {target3})
+# native_pdf : l'outil écrit son propre PDF, gardé à la place du rapport généré
+# tor : nécessite Tor (démarré automatiquement) ; console : outil interactif ouvert dans une console
+TOOLS = [
+    {'name': 'Holehe', 'cat': 'Email', 'input': 'email', 'folder': 'holehe',
+     'desc': "Sites où l'email est inscrit ([+] = inscrit). Les sites trouvés sont listés en haut du rapport.",
+     'cmd': ['python', '-c', HOLEHE, '{target}', '--no-color', '--no-clear']},
+    {'name': 'GitSint (email)', 'cat': 'Email', 'input': 'email', 'folder': 'GitSint',
+     'desc': "Retrouve le profil GitHub associé à l'email (lien du profil). Mode light : recherche publique, sans compte.",
+     'cmd': ['python', 'gitsint.py', '-l', '-e', '{target}']},
+    {'name': 'Blackbird (email)', 'cat': 'Email', 'input': 'email', 'folder': 'blackbird',
+     'desc': "Comptes liés à l'email avec le lien de chaque profil. Rapport PDF natif de Blackbird.",
+     'cmd': ['python', 'blackbird.py', '-e', '{target}', '--no-update', '--pdf'], 'native_pdf': True},
+    {'name': 'user-scanner (email)', 'cat': 'Email', 'input': 'email', 'folder': 'user-scanner',
+     'desc': "Comptes liés à l'email. Rapport PDF natif de user-scanner.",
+     'cmd': ['python', '-m', 'user_scanner', '-e', '{target}', '-f', 'pdf',
+             '-o', os.path.join('{outdir}', 'user-scanner.pdf')], 'native_pdf': True},
+    {'name': 'Eyes', 'cat': 'Email', 'input': 'email', 'folder': 'Eyes',
+     'desc': "Comptes et infos publiques liés à l'email (modules multiples).",
+     'cmd': ['python', 'eyes.py', '{target}']},
+    {'name': 'Zehef', 'cat': 'Email', 'input': 'email', 'folder': 'Zehef',
+     'desc': "Fuites, pastes et comptes liés à l'email.",
+     'cmd': ['python', 'zehef.py', '{target}']},
+    {'name': 'h8mail', 'cat': 'Email', 'input': 'email', 'folder': 'h8mail',
+     'desc': "Cherche l'email dans des fuites de données (plus de résultats avec des clés API).",
+     'cmd': ['python', '-m', 'h8mail', '-t', '{target}']},
+    {'name': 'Sherlock', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': 'sherlock',
+     'desc': "Cherche le pseudo sur des centaines de sites (liens des profils + CSV).",
+     'cmd': ['python', '-m', 'sherlock_project', '{target}', '--no-color', '--csv', '--folderoutput', '{outdir}']},
+    {'name': 'Maigret', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': 'maigret',
+     'desc': "Recherche de pseudo approfondie. Rapport PDF natif de Maigret. Plus lent.",
+     'cmd': ['python', '-m', 'maigret', '{target}', '--pdf', '--folderoutput', '{outdir}'], 'native_pdf': True},
+    {'name': 'Blackbird (pseudo)', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': 'blackbird',
+     'desc': "Cherche le pseudo sur les réseaux sociaux. Rapport PDF natif de Blackbird.",
+     'cmd': ['python', 'blackbird.py', '-u', '{target}', '--no-update', '--pdf'], 'native_pdf': True},
+    {'name': 'user-scanner (pseudo)', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': 'user-scanner',
+     'desc': "Cherche le pseudo sur de nombreuses plateformes. Rapport PDF natif de user-scanner.",
+     'cmd': ['python', '-m', 'user_scanner', '-u', '{target}', '-f', 'pdf',
+             '-o', os.path.join('{outdir}', 'user-scanner.pdf')], 'native_pdf': True},
+    {'name': 'GitSint (pseudo)', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': 'GitSint',
+     'desc': "Infos publiques d'un compte GitHub (pseudo GitHub existant).",
+     'cmd': ['python', 'gitsint.py', '-u', '{target}']},
+    {'name': 'Toutatis', 'cat': 'Réseaux sociaux', 'input': 'pseudo', 'folder': 'toutatis',
+     'desc': "Instagram : infos d'un compte (email/téléphone masqués, ID, bio...). "
+             "Nécessite le sessionid Instagram dans launcher\\config.ini. "
+             "ATTENTION (25/11/2026) : Instagram refuse les appels de l'outil, il répond « User not found » pour tout compte.",
+     'cmd': ['python', '-c', TOUTATIS, '-u', '{target}', '-s', '{ig_session}']},
+    {'name': 'yesitsme', 'cat': 'Réseaux sociaux', 'input': 'name', 'extra': ['email_hint', 'phone_hint'],
+     'folder': 'yesitsme',
+     'desc': "Instagram : retrouve un compte à partir du nom + email et téléphone masqués. "
+             "Nécessite le sessionid Instagram dans launcher\\config.ini. "
+             "ATTENTION (25/11/2026) : utilise la même API Instagram que Toutatis, actuellement refusée.",
+     'cmd': ['python', 'yesitsme.py', '-s', '{ig_session}', '-n', '{target}', '-e', '{target2}',
+             '-p', '{target3}', '-t', '10']},
+    {'name': 'PhoneInfoga', 'cat': 'Téléphone', 'input': 'phone', 'folder': 'phoneinfoga',
+     'desc': "Infos sur le numéro (pays, opérateur, liens de recherche).",
+     'cmd': [os.path.join('bin', 'phoneinfoga.exe'), 'scan', '-n', '{target}']},
+    {'name': 'xurlfind3r', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'xurlfind3r',
+     'desc': "Liste les URLs connues d'un domaine. Peut être énorme sur un gros site (texte complet à côté du PDF).",
+     'cmd': [os.path.join('bin', 'xurlfind3r.exe'), '-d', '{target}', '-m']},
+    {'name': 'robofinder', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'robofinder',
+     'desc': "Anciens fichiers robots.txt d'un domaine via Archive.org (chemins cachés).",
+     'cmd': ['python', '-m', 'robofinder', '-u', 'https://{target}', '-s']},
+    {'name': 'Nmap', 'cat': 'Réseau', 'input': 'host', 'folder': 'nmap',
+     'desc': "Ports ouverts et services d'une IP, d'une plage ou d'un domaine. "
+             "Mode sans pilote (Npcap absent) : découverte via les ports courants.",
+     'cmd': ['nmap', '--unprivileged', '-sT', '-sV', '-T4', '-PS21,22,53,80,135,443,445,3389,8006,8080',
+             '{target}']},
+    {'name': 'ngrok', 'cat': 'Réseau', 'input': 'port', 'folder': None,
+     'desc': "Expose un port local sur Internet (nécessite un compte ngrok). Bouton Arrêter pour couper.",
+     'cmd': ['ngrok', 'http', '{target}', '--log', 'stdout']},
+    {'name': 'OnionSearch', 'cat': 'Dark web', 'input': 'query', 'folder': 'DarkWeb/OnionSearch', 'tor': True,
+     'desc': "Cherche le mot-clé sur les moteurs de recherche .onion (via Tor). Résultats aussi en CSV.",
+     'cmd': ['python', '-c', ONIONSEARCH, '{target}', '--limit', '3',
+             '--output', os.path.join('{outdir}', 'onionsearch.csv')]},
+    {'name': 'Darkdump', 'cat': 'Dark web', 'input': 'query', 'folder': 'DarkWeb/darkdump', 'tor': True,
+     'desc': "Recherche de sites .onion par mot-clé (titre, description, lien .onion).",
+     'cmd': ['python', 'darkdump.py', '-q', '{target}', '-a', '20']},
+    {'name': 'TorCrawl', 'cat': 'Dark web', 'input': 'url', 'folder': 'DarkWeb/TorCrawl', 'tor': True,
+     'desc': "Explore une page (.onion ou non) via Tor ; la liste des liens trouvés est rangée avec le rapport.",
+     'cmd': ['python', 'torcrawl.py', '-v', '-u', '{target}', '-c', '-d', '1', '-f', '{outdir}']},
+    {'name': 'TorBot', 'cat': 'Dark web', 'input': 'url', 'folder': 'DarkWeb/TorBot', 'tor': True,
+     'desc': "Crawler .onion : liens et infos d'un site (via Tor).",
+     'cmd': ['python', 'main.py', '-u', '{target}', '--depth', '1', '--visualize', 'table']},
+    {'name': 'onioff', 'cat': 'Dark web', 'input': 'url', 'folder': 'DarkWeb/onioff', 'tor': True,
+     'desc': "Vérifie si une adresse .onion est en ligne et récupère son titre.",
+     'cmd': ['python', 'onioff.py', '{target}', '-o', os.path.join('{outdir}', 'onioff.txt')]},
+    {'name': 'Katana (dorks)', 'cat': 'Dark web', 'console': ['python', 'kds.py'], 'folder': 'DarkWeb/Katana',
+     'desc': "Outil interactif (Google dorks, option Tor) : s'ouvre dans une console, sans rapport automatique."},
+    {'name': 'Darkus', 'cat': 'Dark web', 'console': ['python', 'Main.py'], 'folder': 'DarkWeb/Darkus',
+     'desc': "Moteur de recherche .onion interactif : s'ouvre dans une console, sans rapport automatique."},
+    {'name': 'Robin (IA)', 'cat': 'Dark web', 'folder': 'DarkWeb/robin',
+     'desc': "Enquête dark web assistée par IA. Nécessite une clé API de LLM : configuration manuelle (README)."},
+    {'name': 'VigilantOnion', 'cat': 'Dark web', 'folder': 'DarkWeb/VigilantOnion',
+     'desc': "Surveillance de sites .onion avec base de données. Configuration manuelle (config.yml)."},
+    {'name': 'OnionIngestor', 'cat': 'Dark web', 'folder': 'DarkWeb/OnionIngestor',
+     'desc': "Collecte continue de sources .onion. Configuration manuelle (ElasticSearch...)."},
+    {'name': 'Midnight Sea', 'cat': 'Dark web', 'folder': 'DarkWeb/midnight_sea',
+     'desc': "Framework de crawling dark web (Python 3.7 à 3.10, Docker). Configuration manuelle."},
+    {'name': 'Prying Deep', 'cat': 'Dark web', 'folder': 'DarkWeb/pryingdeep',
+     'desc': "Crawler dark web en Go avec PostgreSQL. Configuration manuelle."},
+    {'name': 'OnionScan', 'cat': 'Dark web', 'folder': 'DarkWeb/onionscan',
+     'desc': "Audit de services .onion (Go, projet ancien). Compilation manuelle."},
+    {'name': 'Onion-nmap', 'cat': 'Dark web', 'folder': 'DarkWeb/docker-onion-nmap',
+     'desc': "Nmap à travers Tor, en conteneur Docker. Nécessite Docker."},
+    {'name': 'Darkfox', 'cat': 'Dark web', 'folder': 'DarkWeb/darkfox',
+     'desc': "Scripts d'installation d'une VM d'enquête dark web (Linux)."},
+    {'name': 'Ahmia (site)', 'cat': 'Dark web', 'folder': 'DarkWeb/ahmia-site',
+     'desc': "Code du moteur de recherche Ahmia (site Django). Utilisable en ligne : ahmia.fi."},
+    {'name': 'deepdarkCTI', 'cat': 'Dark web', 'folder': 'DarkWeb/deepdarkCTI',
+     'desc': "Listes de sources (forums, marchés, canaux Telegram...) en fichiers Markdown."},
+    {'name': 'instagrapi', 'cat': 'Bibliothèques', 'folder': 'instagrapi',
+     'desc': "Bibliothèque Python pour Instagram, à utiliser dans tes scripts."},
+    {'name': 'twint', 'cat': 'Bibliothèques', 'folder': 'twint',
+     'desc': "Bibliothèque de scraping Twitter/X (projet archivé, peut ne plus fonctionner)."},
+    {'name': 'socid-extractor', 'cat': 'Bibliothèques', 'folder': 'socid-extractor',
+     'desc': "Extrait les identifiants d'une page de profil (bibliothèque)."},
+    {'name': 'stem', 'cat': 'Bibliothèques', 'folder': 'stem',
+     'desc': "Contrôle de Tor depuis Python (bibliothèque)."},
+    {'name': 'torrequest', 'cat': 'Bibliothèques', 'folder': 'torrequest',
+     'desc': "Requêtes HTTP via Tor (bibliothèque)."},
+]
+
+
+def _add_run_all_entries():
+    """Ajoute en tête de chaque usage une entrée « ★ Tous les outils » par type de saisie (2 outils ou plus)."""
+    groups = {}
+    for t in TOOLS:
+        # exclus : ngrok (ne se termine pas), outils à plusieurs saisies ou qui demandent un cookie
+        if (t.get('cmd') and not t.get('extra') and t['name'] != 'ngrok'
+                and not any('{ig_session}' in p for p in t['cmd'])):
+            groups.setdefault((t['cat'], t['input']), []).append(t['name'])
+    for (cat, kind), names in reversed(list(groups.items())):
+        if len(names) >= 2:
+            first = next(i for i, t in enumerate(TOOLS) if t['cat'] == cat)
+            TOOLS.insert(first, {
+                'name': f'★ Tous les outils ({INPUTS[kind][0].lower()})', 'cat': cat, 'input': kind, 'all': names,
+                'desc': "Lance tous les outils de cette section à la suite, chacun avec son rapport, "
+                        "puis une synthèse PDF avec tous les liens trouvés. « Arrêter » stoppe toute la série."})
+
+
+_add_run_all_entries()
+
+
+def tool_folder(tool):
+    return os.path.join(TOOLS_DIR, *tool['folder'].split('/')) if tool.get('folder') else None
+
+
+def tool_inputs(tool):
+    return ([tool['input']] + tool.get('extra', [])) if tool.get('input') else []
+
+
+def normalize_target(kind, raw):
+    """Nettoie et valide une saisie. Lève ValueError avec un message clair."""
+    label, example, pattern, _ = INPUTS[kind]
+    value = re.sub(r'\s+', ' ', raw.strip())
+    if kind == 'phone':
+        value = re.sub(r'[\s.\-()]', '', value)
+        if re.fullmatch(r'0[1-9][0-9]{8}', value):  # numéro français 0X XX XX XX XX
+            value = '+33' + value[1:]
+    if not value or value.startswith('-') or not re.fullmatch(pattern, value):
+        raise ValueError(f"{label} invalide. Exemple : {example}")
+    return value
+
+
+def read_secret(section, key):
+    cfg = configparser.ConfigParser(interpolation=None)  # les cookies contiennent des % (ex. %3A)
+    cfg.read(CONFIG_FILE, encoding='utf-8')
+    return cfg.get(section, key, fallback='').strip().strip('"\'').strip()  # guillemets tolérés
+
+
+def resolve_exe(exe, cwd):
+    if exe == 'python':
+        return PYTHON
+    local = os.path.join(cwd, exe)
+    if os.path.isfile(local):
+        return local
+    # PATH du registre en secours : un outil installé après l'ouverture de session reste trouvable
+    return shutil.which(exe) or shutil.which(exe, path=registry_path()) or exe
+
+
+def registry_path():
+    import winreg
+    parts = []
+    for root, key in ((winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'),
+                      (winreg.HKEY_CURRENT_USER, 'Environment')):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                parts.append(os.path.expandvars(winreg.QueryValueEx(k, 'Path')[0]))
+        except OSError:
+            pass
+    return os.pathsep.join(parts)
+
+
+def build_command(tool, raws, need_secrets=True):
+    """Retourne (args, cwd, cible, args affichables sans secret). Lève ValueError si impossible."""
+    kinds = tool_inputs(tool)
+    if not kinds:
+        raise ValueError(f"{tool['name']} n'a pas de commande automatique.")
+    raws = [raws] if isinstance(raws, str) else list(raws)
+    raws += [''] * (len(kinds) - len(raws))
+    values = [normalize_target(k, r) for k, r in zip(kinds, raws)]
+    target = values[0]
+    if tool.get('all'):
+        return [], TOOLS_DIR, target, ['Lance à la suite : ' + ', '.join(tool['all'])]
+    cwd = tool_folder(tool) or TOOLS_DIR
+    subs = {'{outdir}': rr.target_dir(target)}  # un dossier par cible dans Reports
+    for i, v in enumerate(values):
+        subs['{target}' if i == 0 else f'{{target{i + 1}}}'] = v
+    secrets = {}
+    if any('{ig_session}' in p for p in tool['cmd']):
+        session = read_secret('instagram', 'sessionid')
+        if need_secrets and not session:
+            raise ValueError("Ajoute ton cookie sessionid Instagram dans launcher\\config.ini "
+                             "(compte secondaire conseillé), puis relance.")
+        secrets['{ig_session}'] = session
+
+    def fill(part, hide):
+        for k, v in subs.items():
+            part = part.replace(k, v)
+        for k, v in secrets.items():
+            # le secret n'est jamais affiché ni écrit dans le rapport, seulement son état
+            part = part.replace(k, ('<sessionid configuré>' if v else '<sessionid manquant>') if hide else v)
+        return part
+
+    args = [fill(p, False) for p in tool['cmd']]
+    shown = [fill(p, True) for p in tool['cmd']]
+    args[0] = shown[0] = resolve_exe(args[0], cwd)
+    return args, cwd, target, shown
+
+
+def preview(tool, raws):
+    """Commande affichée pendant la saisie (secrets masqués)."""
+    kinds = tool_inputs(tool)
+    if not kinds:
+        return ''
+    if tool.get('all'):
+        return 'Lance à la suite : ' + ', '.join(tool['all'])
+    try:
+        shown = build_command(tool, raws, need_secrets=False)[3]
+    except ValueError:
+        shown = list(tool['cmd'])
+        for i, k in enumerate(kinds):
+            ph = '{target}' if i == 0 else f'{{target{i + 1}}}'
+            shown = [p.replace(ph, f'<{INPUTS[k][0].lower()}>') for p in shown]
+        shown = [p.replace('{outdir}', '<dossier de la cible>').replace('{ig_session}', '<sessionid>')
+                 for p in shown]
+    shown = [os.path.basename(shown[0])] + shown[1:]
+    if shown[0].lower().startswith('python') and len(shown) > 2 and shown[1] == '-c':
+        shown = [tool['name'].split(' ')[0].lower()] + shown[3:]  # plus lisible que le code python
+    return ' '.join(shown)
+
+
+_tor_proc = None
+
+
+def tor_running():
+    try:
+        with socket.create_connection(('127.0.0.1', TOR_PORT), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def ensure_tor(on_line):
+    """Démarre Tor (proxy SOCKS 127.0.0.1:9050) s'il ne tourne pas. Retourne True si prêt."""
+    global _tor_proc
+    if tor_running():
+        return True
+    if not os.path.isfile(TOR_EXE):
+        on_line(f"Tor introuvable ({TOR_EXE}). Installe Tor Browser ou lance un proxy Tor sur le port 9050.")
+        return False
+    on_line('Démarrage de Tor (jusqu\'à 2 minutes)...')
+    data_dir = os.path.join(HERE, 'tor-data')
+    os.makedirs(data_dir, exist_ok=True)
+    _tor_proc = subprocess.Popen([TOR_EXE, '--SocksPort', str(TOR_PORT), '--DataDirectory', data_dir],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 text=True, encoding='utf-8', errors='replace', creationflags=CREATE_NO_WINDOW)
+    ready = threading.Event()
+
+    def drain():  # lit la sortie de Tor en continu (sinon il se bloque quand le tampon est plein)
+        for line in _tor_proc.stdout:
+            if 'Bootstrapped 100%' in line:
+                ready.set()
+
+    threading.Thread(target=drain, daemon=True).start()
+    if ready.wait(120):
+        on_line('Tor est prêt.')
+        return True
+    on_line('Tor ne s\'est pas connecté en 2 minutes (réseau bloqué ?).')
+    return False
+
+
+def stop_tor():
+    if _tor_proc and _tor_proc.poll() is None:
+        _tor_proc.terminate()
+
+
+def _new_pdfs(dirs, since):
+    found = []
+    for d in dirs:
+        for root, _, files in os.walk(d):
+            for f in files:
+                p = os.path.join(root, f)
+                if f.lower().endswith('.pdf') and os.path.getmtime(p) >= since:
+                    found.append(p)
+    return found
+
+
+def execute_all(tool, raws, on_line, on_start, cancel):
+    """Lance chaque outil de tool['all'] à la suite, puis écrit la synthèse. Retourne (0, synthèse, liens)."""
+    target = build_command(tool, raws)[2]
+    by_name = {t['name']: t for t in TOOLS}
+    results, links_by_url = [], {}
+    for i, name in enumerate(tool['all'], 1):
+        if cancel.is_set():
+            results.append((name, None, None, 0))
+            continue
+        on_line(f'\n===== {name} ({i}/{len(tool["all"])}) =====')
+        try:
+            rc, path, links = execute(by_name[name], raws, on_line, on_start)
+        except Exception as exc:  # un outil en échec n'arrête pas la série
+            on_line(f'{name} : échec ({exc})')
+            rc, path, links = -1, None, []
+        results.append((name, None if cancel.is_set() else rc, path, len(links)))
+        for url in links:
+            links_by_url.setdefault(url, []).append(name)
+    path = rr.report_path('Synthese', target)
+    rr.write_summary(path, target, results, links_by_url)
+    return 0, path, list(links_by_url)
+
+
+def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None):
+    """Lance l'outil, transmet chaque ligne, range le rapport. Retourne (code, chemin du rapport, liens)."""
+    if tool.get('all'):
+        return execute_all(tool, raws, on_line, on_start, cancel or threading.Event())
+    args, cwd, target, shown = build_command(tool, raws)
+    outdir = rr.target_dir(target)
+    os.makedirs(outdir, exist_ok=True)  # les rapports natifs des outils y vont aussi
+    lines = []
+
+    def emit(line):
+        lines.append(line)
+        on_line(line)
+
+    start = time.time() - 1
+    if tool.get('tor') and not ensure_tor(emit):
+        rc = -1
+    else:
+        # PYTHONUTF8 : sans lui, certains outils plantent en écrivant leurs fichiers (encodage Windows)
+        env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1', PYTHONUNBUFFERED='1', NO_COLOR='1')
+        try:
+            proc = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, text=True, encoding='utf-8',
+                                    errors='replace', env=env, creationflags=CREATE_NO_WINDOW)
+        except OSError as exc:
+            emit(f"Impossible de lancer {args[0]} : {exc}")
+            rc = -1
+        else:
+            on_start(proc)
+            for raw_line in proc.stdout:
+                line = rr.clean_line(raw_line)
+                if line is not None:
+                    emit(line)
+            rc = proc.wait()
+    links = rr.extract_links(lines)
+
+    if tool.get('native_pdf'):
+        natives = []
+        stamp_name = os.path.basename(rr.report_path(tool['name'], target, ''))
+        for p in _new_pdfs([outdir, cwd], start):
+            if re.match(r'\d{4}-\d\d-\d\d_', os.path.basename(p)):
+                continue  # rapport déjà rangé par le lanceur
+            # rangé dans le dossier de la cible, nom horodaté pour ne pas écraser les précédents
+            # (ex. Blackbird écrit dans son dossier results, Maigret écrase report_<pseudo>.pdf)
+            dest = os.path.join(outdir, f'{stamp_name}_{os.path.basename(p)}')
+            shutil.move(p, dest)
+            natives.append(dest)
+        if natives:
+            if links:  # le PDF natif reste intact ; les liens trouvés sont mis à côté
+                with open(rr.report_path(tool['name'] + '_liens', target, '.txt'), 'w', encoding='utf-8') as f:
+                    f.write('\n'.join(links))
+            return rc, max(natives, key=os.path.getmtime), links
+        emit("(Pas de PDF natif produit : rapport généré à partir de la sortie.)")
+
+    path = rr.report_path(tool['name'], target)
+    rr.write_pdf(path, tool['name'], target, shown, rc, lines, links)
+    return rc, path, links
+
+
+def install_command(tool):
+    folder = tool_folder(tool)
+    if not folder or not os.path.isdir(folder):
+        return None
+    if os.path.isfile(os.path.join(folder, 'requirements.txt')):
+        return [PYTHON, '-m', 'pip', 'install', '-r', 'requirements.txt'], folder
+    if os.path.isfile(os.path.join(folder, 'setup.py')) or os.path.isfile(os.path.join(folder, 'pyproject.toml')):
+        return [PYTHON, '-m', 'pip', 'install', '.'], folder
+    return None
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title('Lanceur OSINT')
+        self.geometry('1080x720')
+        self.minsize(900, 600)
+        self.proc = None
+        self.events = queue.Queue()
+        self.current = None
+        self._tools_view = []
+        self.screen_lines = 0
+        self.protocol('WM_DELETE_WINDOW', self.on_close)
+
+        left = ttk.Frame(self, padding=8)
+        left.pack(side='left', fill='y')
+        ttk.Label(left, text='Usage').pack(anchor='w')
+        self.cat_list = tk.Listbox(left, exportselection=False, width=16)
+        for c in CATEGORIES:
+            self.cat_list.insert('end', c)
+        self.cat_list.pack(fill='y', expand=True)
+        self.cat_list.bind('<<ListboxSelect>>', lambda e: self.refresh_tools())
+
+        mid = ttk.Frame(self, padding=8)
+        mid.pack(side='left', fill='y')
+        ttk.Label(mid, text='Outil').pack(anchor='w')
+        self.tool_list = tk.Listbox(mid, exportselection=False, width=22)
+        self.tool_list.pack(fill='y', expand=True)
+        self.tool_list.bind('<<ListboxSelect>>', lambda e: self.show_tool())
+
+        right = ttk.Frame(self, padding=12)
+        right.pack(side='left', fill='both', expand=True)
+        self.title_var = tk.StringVar(value='Choisis un usage puis un outil')
+        ttk.Label(right, textvariable=self.title_var, font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        self.desc_var = tk.StringVar()
+        ttk.Label(right, textvariable=self.desc_var, wraplength=640, justify='left').pack(anchor='w', pady=(2, 8))
+
+        # jusqu'à 3 champs de saisie, affichés selon l'outil.
+        # Les lignes sont enfants du cadre : créées avant lui, elles seraient dessinées dessous (invisibles).
+        self.fields_anchor = ttk.Frame(right)
+        self.fields_anchor.pack(anchor='w', fill='x')
+        self.fields = []
+        for _ in range(3):
+            row = ttk.Frame(self.fields_anchor)
+            label = tk.StringVar()
+            value = tk.StringVar()
+            value.trace_add('write', lambda *a: self.update_preview())
+            ttk.Label(row, textvariable=label, width=14).pack(side='left')
+            entry = ttk.Entry(row, textvariable=value, width=44)
+            entry.pack(side='left')
+            entry.bind('<Return>', lambda e: self.run())
+            self.fields.append((row, label, value, entry))
+
+        self.example_var = tk.StringVar()
+        ttk.Label(right, textvariable=self.example_var, foreground='#1a5fb4',
+                  wraplength=640, justify='left').pack(anchor='w', pady=(4, 0))
+        self.cmd_var = tk.StringVar()
+        ttk.Label(right, textvariable=self.cmd_var, font=('Consolas', 9),
+                  wraplength=640, justify='left').pack(anchor='w', pady=(6, 0))
+
+        btns = ttk.Frame(right)
+        btns.pack(anchor='w', pady=8)
+        self.run_btn = ttk.Button(btns, text='Lancer', command=self.run)
+        self.run_btn.pack(side='left', padx=(0, 6))
+        self.stop_btn = ttk.Button(btns, text='Arrêter', command=self.stop, state='disabled')
+        self.stop_btn.pack(side='left', padx=6)
+        ttk.Button(btns, text='Dossier Reports', command=self.open_reports).pack(side='left', padx=6)
+        ttk.Button(btns, text='Consensus', command=self.open_consensus).pack(side='left', padx=6)
+        self.install_btn = ttk.Button(btns, text='Installer les dépendances', command=self.install)
+        self.install_btn.pack(side='left', padx=6)
+
+        out = ttk.Frame(right)
+        out.pack(fill='both', expand=True)
+        self.output = tk.Text(out, height=12, wrap='none', font=('Consolas', 9), state='disabled')
+        scroll = ttk.Scrollbar(out, command=self.output.yview)
+        self.output.configure(yscrollcommand=scroll.set)
+        scroll.pack(side='right', fill='y')
+        self.output.pack(side='left', fill='both', expand=True)
+
+        self.links_var = tk.StringVar(value='Comptes / profils trouvés')
+        ttk.Label(right, textvariable=self.links_var).pack(anchor='w', pady=(6, 0))
+        self.links = tk.Listbox(right, height=6, fg='#1a5fb4')
+        self.links.pack(fill='x')
+        self.links.bind('<Double-Button-1>', self.open_link)
+
+        self.status = tk.StringVar()
+        ttk.Label(right, textvariable=self.status, foreground='gray').pack(anchor='w', pady=(4, 0))
+
+        os.makedirs(REPORT_DIR, exist_ok=True)
+        self.cat_list.selection_set(0)
+        self.refresh_tools()
+        self.after(100, self.poll)
+
+    def refresh_tools(self):
+        sel = self.cat_list.curselection()
+        cat = CATEGORIES[sel[0]] if sel else CATEGORIES[0]
+        self._tools_view = [t for t in TOOLS if t['cat'] == cat]
+        self.tool_list.delete(0, 'end')
+        for t in self._tools_view:
+            self.tool_list.insert('end', t['name'])
+        self.tool_list.selection_set(0)
+        self.show_tool()
+
+    def raw_values(self):
+        return [value.get() for _, _, value, _ in self.fields]
+
+    def show_tool(self):
+        sel = self.tool_list.curselection()
+        if not sel:
+            return
+        tool = self._tools_view[sel[0]]
+        self.current = tool
+        self.title_var.set(tool['name'])
+        self.desc_var.set(tool['desc'])
+        kinds = tool_inputs(tool)
+        for i, (row, label, value, entry) in enumerate(self.fields):
+            row.pack_forget()
+            if i < len(kinds):
+                label.set(INPUTS[kinds[i]][0] + ' :')
+                row.pack(anchor='w', pady=1)
+        if kinds:
+            self.example_var.set('\n'.join(f'Exemple {INPUTS[k][0].lower()} : {INPUTS[k][1]}  -  {INPUTS[k][3]}'
+                                           for k in kinds))
+            self.run_btn.configure(text='Lancer')
+            self.run_btn.state(['!disabled'] if not self.proc else ['disabled'])
+            self.fields[0][3].focus_set()
+        elif tool.get('console'):
+            self.example_var.set("Outil interactif : « Ouvrir » le lance dans une console, réponds à ses questions.")
+            self.run_btn.configure(text='Ouvrir')
+            self.run_btn.state(['!disabled'])
+        else:
+            self.example_var.set("Pas de lancement automatique : « Installer » puis voir le README dans le dossier.")
+            self.run_btn.configure(text='Ouvrir le dossier')
+            self.run_btn.state(['!disabled'] if tool_folder(tool) else ['disabled'])
+        self.install_btn.state(['!disabled'] if install_command(tool) else ['disabled'])
+        self.update_preview()
+
+    def update_preview(self):
+        if self.current and tool_inputs(self.current):
+            self.cmd_var.set('Commande : ' + preview(self.current, self.raw_values()))
+        else:
+            self.cmd_var.set('')
+
+    def write_output(self, text):
+        self.screen_lines += 1
+        if self.screen_lines > MAX_SCREEN_LINES:
+            if self.screen_lines == MAX_SCREEN_LINES + 1:
+                text = f'... affichage limité à {MAX_SCREEN_LINES} lignes, tout est dans le rapport.'
+            else:
+                return
+        self.output.configure(state='normal')
+        self.output.insert('end', text + '\n')
+        self.output.see('end')
+        self.output.configure(state='disabled')
+
+    def run(self):
+        tool = self.current
+        if not tool or self.proc is not None:
+            return
+        if not tool_inputs(tool):
+            folder = tool_folder(tool)
+            if tool.get('console'):
+                subprocess.Popen(['cmd', '/k'] + [resolve_exe(tool['console'][0], folder)] + tool['console'][1:],
+                                 cwd=folder, creationflags=CREATE_NEW_CONSOLE)
+            elif folder:
+                os.startfile(folder)
+            return
+        raws = self.raw_values()
+        try:
+            build_command(tool, raws)
+        except ValueError as exc:
+            messagebox.showwarning('Saisie', str(exc))
+            return
+        self.output.configure(state='normal')
+        self.output.delete('1.0', 'end')
+        self.output.configure(state='disabled')
+        self.screen_lines = 0
+        self.links.delete(0, 'end')
+        self.links_var.set('Comptes / profils trouvés')
+        self.proc = 'starting'
+        self.run_btn.state(['disabled'])
+        self.stop_btn.state(['!disabled'])
+        self.status.set(f"{tool['name']} en cours...")
+
+        self.cancel = cancel = threading.Event()
+
+        def worker():
+            try:
+                result = execute(tool, raws,
+                                 on_line=lambda l: self.events.put(('line', l)),
+                                 on_start=lambda p: self.events.put(('proc', p)), cancel=cancel)
+                self.events.put(('done', result))
+            except Exception as exc:  # rapport impossible : on l'affiche au lieu de planter
+                self.events.put(('error', str(exc)))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def stop(self):
+        if self.proc is None:
+            return
+        self.cancel.set()  # « tous les outils » : pas d'outil suivant
+        if self.proc != 'starting':
+            self.proc.terminate()
+        self.status.set('Arrêt demandé, écriture du rapport...')
+
+    def poll(self):
+        try:
+            for _ in range(2000):  # par lots : l'interface reste fluide même avec une énorme sortie
+                kind, value = self.events.get_nowait()
+                if kind == 'line':
+                    self.write_output(value)
+                elif kind == 'proc':
+                    self.proc = value
+                elif kind in ('done', 'error'):
+                    self.proc = None
+                    self.stop_btn.state(['disabled'])
+                    self.show_tool()
+                    if kind == 'done':
+                        rc, path, links = value
+                        for url in links:
+                            self.links.insert('end', url)
+                        self.links_var.set(f'Comptes / profils trouvés ({len(links)}) - double-clic pour ouvrir')
+                        self.status.set(f'Terminé (code {rc}). Rapport : {path}')
+                        self.write_output(f'\n=== Rapport : {path}')
+                        os.startfile(path)
+                    else:
+                        self.status.set('Erreur : ' + value)
+                        messagebox.showerror('Erreur', value)
+        except queue.Empty:
+            pass
+        self.after(100, self.poll)
+
+    def open_link(self, _event):
+        sel = self.links.curselection()
+        if sel:
+            webbrowser.open(self.links.get(sel[0]))
+
+    def open_reports(self):
+        target = None
+        if self.current and tool_inputs(self.current):
+            try:
+                target = build_command(self.current, self.raw_values(), need_secrets=False)[2]
+            except ValueError:
+                pass
+        folder = rr.target_dir(target) if target else REPORT_DIR
+        os.startfile(folder if os.path.isdir(folder) else REPORT_DIR)
+
+    def open_consensus(self):
+        """Ouvre Consensus dans une console ; l'installe d'abord s'il ne l'est pas encore."""
+        if os.path.isfile(CONSENSUS_CMD):
+            # dossier de travail = Reports : « consensus email x -o rapport.html » y range le rapport
+            subprocess.Popen(['cmd', '/k', CONSENSUS_CMD], cwd=REPORT_DIR, creationflags=CREATE_NEW_CONSOLE)
+        else:
+            subprocess.Popen(['cmd', '/k', os.path.join(CONSENSUS_DIR, 'Install.cmd')], cwd=CONSENSUS_DIR,
+                             creationflags=CREATE_NEW_CONSOLE)
+            self.status.set('Installation de Consensus lancée dans une console.')
+
+    def install(self):
+        cmd = install_command(self.current) if self.current else None
+        if cmd:
+            args, cwd = cmd
+            subprocess.Popen(['cmd', '/k'] + args, cwd=cwd, creationflags=CREATE_NEW_CONSOLE)
+            self.status.set('Installation lancée dans une fenêtre console.')
+
+    def on_close(self):
+        if self.proc not in (None, 'starting'):
+            self.proc.terminate()
+        stop_tor()
+        self.destroy()
+
+
+if __name__ == '__main__':
+    App().mainloop()
