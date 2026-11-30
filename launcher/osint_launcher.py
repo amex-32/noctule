@@ -3,6 +3,7 @@ la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé da
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
 import configparser
+import importlib
 import logging
 import os
 import queue
@@ -23,6 +24,7 @@ import name_search as ns  # noqa: E402
 import report_runner as rr  # noqa: E402
 import security  # noqa: E402
 import store  # noqa: E402
+import theme  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
@@ -565,6 +567,18 @@ def open_console(args, cwd):
     raise OSError('Aucun terminal trouvé (x-terminal-emulator, gnome-terminal, konsole, xterm).')
 
 
+# menu latéral : (page, libellé) ; 'cat:X' ouvre la Recherche sur la catégorie X ; None = séparateur
+NAV = [('dashboard', 'Tableau de bord'), ('investigations', 'Investigations'), ('graph', "Graphe d'entités"),
+       ('search', 'Recherche'), (None, 'Renseignement'), ('cat:Email', 'Email'), ('cat:Téléphone', 'Téléphone'),
+       ('cat:Domaine / Web', 'Domaine / Web'), ('cat:Réseau', 'IP / Réseau'), ('cat:Dark web', 'Dark web'),
+       (None, 'Analyse'), ('enrich', 'Enrichissement'), ('tools', 'Outils'), ('reports', 'Rapports'),
+       ('assistant', 'Assistant IA'), ('settings', 'Paramètres')]
+# page -> (module, classe), créées au premier affichage
+PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'InvestigationsPage'),
+         'reports': ('pages', 'ReportsPage'), 'settings': ('pages', 'SettingsPage'), 'graph': ('graph', 'GraphPage'),
+         'enrich': ('intel', 'EnrichPage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage')}
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -582,8 +596,33 @@ class App(tk.Tk):
         self.inv_id = None
         security.setup_log(LOG_FILE, lambda: security.config_secrets(CONFIG_FILE))
         log.info('Démarrage de Sonar')
+        theme.apply(self)
+        self.L, self.log, self.active = sys.modules[__name__], log, None
+        self.pages, self.page_name, self.nav_btns = {}, None, {}
 
-        left = ttk.Frame(self, padding=8)
+        side = ttk.Frame(self, style='Side.TFrame', width=200)
+        side.pack(side='left', fill='y')
+        side.pack_propagate(False)
+        tk.Label(side, text='SONAR', bg=theme.C['side'], fg=theme.C['accent'],
+                 font=self.fonts['title']).pack(anchor='w', padx=16, pady=(16, 12))
+        for name, label in NAV:
+            if name is None:
+                tk.Label(side, text=label.upper(), bg=theme.C['side'], fg=theme.C['muted'],
+                         font=(self.fonts['base'][0], 8)).pack(anchor='w', padx=16, pady=(12, 2))
+                continue
+            btn = ttk.Button(side, text=label, style='Side.TButton', command=lambda n=name: self.show(n))
+            btn.pack(fill='x')
+            self.nav_btns[name] = btn
+        body = ttk.Frame(self)
+        body.pack(side='left', fill='both', expand=True)
+        self.active_var = tk.StringVar()
+        ttk.Label(body, textvariable=self.active_var, style='Muted.TLabel').pack(anchor='e', padx=14, pady=(6, 0))
+        self.content = ttk.Frame(body)
+        self.content.pack(fill='both', expand=True)
+        search = ttk.Frame(self.content)
+        self.pages['search'] = search
+
+        left = ttk.Frame(search, padding=8)
         left.pack(side='left', fill='y')
         ttk.Label(left, text='Usage').pack(anchor='w')
         self.cat_list = tk.Listbox(left, exportselection=False, width=16)
@@ -592,17 +631,17 @@ class App(tk.Tk):
         self.cat_list.pack(fill='y', expand=True)
         self.cat_list.bind('<<ListboxSelect>>', lambda e: self.refresh_tools())
 
-        mid = ttk.Frame(self, padding=8)
+        mid = ttk.Frame(search, padding=8)
         mid.pack(side='left', fill='y')
         ttk.Label(mid, text='Outil').pack(anchor='w')
         self.tool_list = tk.Listbox(mid, exportselection=False, width=22)
         self.tool_list.pack(fill='y', expand=True)
         self.tool_list.bind('<<ListboxSelect>>', lambda e: self.show_tool())
 
-        right = ttk.Frame(self, padding=12)
+        right = ttk.Frame(search, padding=12)
         right.pack(side='left', fill='both', expand=True)
         self.title_var = tk.StringVar(value='Choisis un usage puis un outil')
-        ttk.Label(right, textvariable=self.title_var, font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        ttk.Label(right, textvariable=self.title_var, style='Title.TLabel').pack(anchor='w')
         self.desc_var = tk.StringVar()
         ttk.Label(right, textvariable=self.desc_var, wraplength=640, justify='left').pack(anchor='w', pady=(2, 8))
 
@@ -623,15 +662,15 @@ class App(tk.Tk):
             self.fields.append((row, label, value, entry))
 
         self.example_var = tk.StringVar()
-        ttk.Label(right, textvariable=self.example_var, foreground='#1a5fb4',
+        ttk.Label(right, textvariable=self.example_var, style='Link.TLabel',
                   wraplength=640, justify='left').pack(anchor='w', pady=(4, 0))
         self.cmd_var = tk.StringVar()
-        ttk.Label(right, textvariable=self.cmd_var, font=('Consolas', 9),
+        ttk.Label(right, textvariable=self.cmd_var, font=self.fonts['mono'], style='Muted.TLabel',
                   wraplength=640, justify='left').pack(anchor='w', pady=(6, 0))
 
         btns = ttk.Frame(right)
         btns.pack(anchor='w', pady=8)
-        self.run_btn = ttk.Button(btns, text='Lancer', command=self.run)
+        self.run_btn = ttk.Button(btns, text='Lancer', command=self.run, style='Accent.TButton')
         self.run_btn.pack(side='left', padx=(0, 6))
         self.stop_btn = ttk.Button(btns, text='Arrêter', command=self.stop, state='disabled')
         self.stop_btn.pack(side='left', padx=6)
@@ -642,7 +681,7 @@ class App(tk.Tk):
 
         out = ttk.Frame(right)
         out.pack(fill='both', expand=True)
-        self.output = tk.Text(out, height=12, wrap='none', font=('Consolas', 9), state='disabled')
+        self.output = tk.Text(out, height=12, wrap='none', font=self.fonts['mono'], state='disabled')
         scroll = ttk.Scrollbar(out, command=self.output.yview)
         self.output.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right', fill='y')
@@ -650,17 +689,70 @@ class App(tk.Tk):
 
         self.links_var = tk.StringVar(value='Comptes / profils trouvés')
         ttk.Label(right, textvariable=self.links_var).pack(anchor='w', pady=(6, 0))
-        self.links = tk.Listbox(right, height=6, fg='#1a5fb4')
+        self.links = tk.Listbox(right, height=6, fg=theme.C['link'])
         self.links.pack(fill='x')
         self.links.bind('<Double-Button-1>', self.open_link)
 
         self.status = tk.StringVar()
-        ttk.Label(right, textvariable=self.status, foreground='gray').pack(anchor='w', pady=(4, 0))
+        ttk.Label(right, textvariable=self.status, style='Muted.TLabel').pack(anchor='w', pady=(4, 0))
 
         os.makedirs(REPORT_DIR, exist_ok=True)
         self.cat_list.selection_set(0)
         self.refresh_tools()
+        self.set_active(None)
+        self.show('dashboard')
         self.after(100, self.poll)
+
+    # --- navigation et services communs aux pages (voir docs/ui-contract.md)
+    def show(self, name):
+        if name.startswith('cat:'):
+            return self.search_category(name[4:])
+        page = self.pages.get(name)
+        if page is None:
+            module, cls = PAGES[name]
+            page = self.pages[name] = getattr(importlib.import_module(module), cls)(self.content, self)
+        if self.page_name and self.page_name != name:
+            self.pages[self.page_name].pack_forget()
+        page.pack(fill='both', expand=True, padx=8, pady=4)
+        self.page_name = name
+        for n, btn in self.nav_btns.items():
+            btn.configure(style='SideOn.TButton' if n == name else 'Side.TButton')
+        if hasattr(page, 'refresh'):
+            page.refresh()
+
+    def search_category(self, cat):
+        self.cat_list.selection_clear(0, 'end')
+        self.cat_list.selection_set(CATEGORIES.index(cat))
+        self.refresh_tools()
+        self.show('search')
+        self.nav_btns['cat:' + cat].configure(style='SideOn.TButton')
+
+    def set_active(self, inv_id):
+        inv = self.db.get(inv_id) if inv_id else None
+        self.active = inv['id'] if inv else None
+        self.active_var.set(f"Investigation active : {inv['name']} ({inv['target']})" if inv
+                            else 'Aucune investigation active')
+        page = self.pages.get(self.page_name)
+        if page is not None and hasattr(page, 'refresh'):
+            page.refresh()
+
+    def ui(self, fn, *args):
+        self.events.put(('call', (fn, args)))  # exécuté par poll(), sur le fil Tk
+
+    def secrets(self):
+        return security.config_secrets(CONFIG_FILE)
+
+    def ensure_investigation(self, target, categories=''):
+        """Investigation active sur la cible ; créée après confirmation du cadre légal. None si refus."""
+        inv = self.db.by_target(target)
+        if inv is None:
+            if not messagebox.askyesno('Cadre légal', CONSENT.format(target)):
+                return None
+            inv = self.db.get(self.db.create(
+                name=target, target=target, categories=categories,
+                scope=f"Autorisation confirmée par l'utilisateur le {store.now()}"))
+        self.set_active(inv['id'])
+        return inv['id']
 
     def refresh_tools(self):
         sel = self.cat_list.curselection()
@@ -741,14 +833,10 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showwarning('Saisie', str(exc))
             return
-        inv = self.db.by_target(target)
-        if inv is None:  # première recherche sur cette cible : cadre légal confirmé et enregistré
-            if not messagebox.askyesno('Cadre légal', CONSENT.format(target)):
-                return
-            inv = self.db.get(self.db.create(
-                name=target, target=target, categories=tool['cat'],
-                scope=f"Autorisation confirmée par l'utilisateur le {store.now()}"))
-        self.inv_id = inv_id = inv['id']
+        inv_id = self.ensure_investigation(target, tool['cat'])  # cadre légal confirmé à la 1re recherche
+        if inv_id is None:
+            return
+        self.inv_id = inv_id
         self.running_name = tool['name']
         self.db.event(inv_id, 'lancement', tool['name'], f'Cible : {target}')
         self.output.configure(state='normal')
@@ -813,6 +901,11 @@ class App(tk.Tk):
                     self.write_output(value)
                 elif kind == 'proc':
                     self.proc = value
+                elif kind == 'call':
+                    try:  # une erreur de page ne doit pas arrêter la boucle poll
+                        value[0](*value[1])
+                    except Exception:
+                        self.report_callback_exception(*sys.exc_info())
                 elif kind in ('done', 'error'):
                     self.proc = None
                     self.stop_btn.state(['disabled'])
