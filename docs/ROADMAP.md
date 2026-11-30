@@ -51,11 +51,23 @@ Statuts : fait (testé), en cours, à faire.
 | 11 | Intelligence augmentée : analyse d'investigation, corrélations, analyse par lots, suggestions validées, chat avec sources | fait |
 | 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | fait |
 | 13 | Enrichissement avancé | fait |
-| 14 | Graphe avancé | à faire |
+| 14 | Graphe avancé | fait |
 | 15 | Rapports professionnels | à faire |
 | 16 | Tableau de bord et ergonomie | à faire |
 | 17 | Tests multi-systèmes et distribution | à faire |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 14 : graphe avancé
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Migration v3 rétrocompatible : `links.reason`, `links.origin` (manuel / module / corrélation / IA / import), table `link_history` ; `link()` (reason, origin), `update_link()`, `link_history()` ; export / import avec les nouveaux champs (ancien export accepté, origine `import`) | `store.py` | `test_graph.py` (base v2 réelle migrée) | fait |
+| Origines posées par les appelants : enrichissement -> `module`, corrélation -> `corrélation`, suggestion de l'IA -> `IA` en « hypothèse » avec la justification du modèle, ajout manuel -> `manuel` | `store.py`, `analysis.py`, `graph.py` | `test_graph.py`, `test_analysis.py` | fait |
+| Fonctions pures : `filter_graph`, `clusters`, `export_graph` (json, graphml, dot, valeurs échappées), `compare_graphs` | `graph.py` | `test_graph.py` (injection XML / DOT) | fait |
+| Page : filtres type / confiance / texte, bouton Clusters (couleur et disposition par composante), onglet Lien (origine, source, date, confiance, justification, historique, modification), relation manuelle avec justification, hypothèses en pointillés et « (hypothèse) », Exporter, Comparer | `graph.py` | `test_graph.py` (faux app, dialogues simulés) | fait |
+| Validation d'une relation IA : « Valider » (après confirmation) la passe de « hypothèse » à « possible », jamais à « vérifié », et l'historique le journalise | `graph.py`, `store.py` | `test_graph.py` | fait |
+
+Revue de sécurité : 2 corrections (import JSON hostile validé et annulé en bloc, erreur d'écriture à l'export affichée). Limites : disposition en O(n²), lente au-delà de ~3 000 entités ; l'historique n'est pas exporté (seuls origine et justification le sont) ; « Valider » ne concerne que les relations IA (origine `IA` ou source « assistant IA », donc aussi celles d'avant la migration) ; les liens créés avant la migration ont une origine vide (« inconnue ») ; l'export et le filtre « sources » portent sur le graphe affiché (filtres actifs), les secrets de `config.ini` sont masqués dans l'export ; la comparaison porte sur le type et la valeur (casse et espaces ignorés), pas sur la confiance ; la disposition en clusters est une grille de cellules (pas de recherche de communautés) ; la relation manuelle se crée par Maj + clic sur deux entités.
 
 ### Phase 13 : enrichissement avancé
 

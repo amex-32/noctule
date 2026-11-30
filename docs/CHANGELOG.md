@@ -2,6 +2,12 @@
 
 ## Non publié
 
+### Phase 14 : graphe avancé
+- Chaque relation conserve origine (manuel, module, corrélation, IA, import), source, date, confiance et justification ; historique des modifications (migration v3 rétrocompatible, anciens exports importables).
+- Page Graphe : filtres type / confiance / texte, clusters, panneau d'un lien (modification de la confiance et de la justification), relation manuelle avec justification, hypothèses en pointillés avec la mention « (hypothèse) », export JSON / GraphML / DOT, comparaison avec une autre investigation.
+- Relations proposées par l'IA : toujours « hypothèse » ; le bouton « Valider » les passe en « possible » après confirmation, jamais en « vérifié », et le journalise.
+- Tests dans `test_graph.py` (fonctions pures, export échappé, migration depuis une base v2, page avec dialogues simulés).
+
 ### Phase 13 : enrichissement avancé
 - Email : DNS du domaine (MX, SPF, DMARC) et détection de domaine jetable. Pseudo : profil GitHub public. Téléphone : format E.164 et pays, hors ligne. IP : DNS inverse et ASN. Domaine : technologies web.
 - Nouveaux types de cible `username` et `phone` ; liens dérivés (email -> domaine, url -> hôte) ajoutés au graphe.
