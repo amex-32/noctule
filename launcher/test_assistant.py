@@ -57,9 +57,13 @@ assert b['messages'][1]['content'] == 'q'  # data None = question seule
 
 # local
 c = []
-a.ask({'provider': 'local'}, 'q', post=fake({'choices': [{'message': {'content': 'x'}}]}, c))
+assert a.ask({'provider': 'local'}, 'q', post=fake({'message': {'content': 'x'}}, c)) == 'x'
 url, h, b = c[0]
-assert url == 'http://localhost:11434/v1/chat/completions' and 'Authorization' not in h and b['model'] == 'llama3.1'
+assert url == 'http://localhost:11434/api/chat' and 'Authorization' not in h and b['model'] == 'qwen3:8b'
+assert b['stream'] is False and b['keep_alive'] == '5m' and b['messages'][0]['role'] == 'system'
+c = []  # ancienne config en /v1 : toujours compatible
+a.ask({'provider': 'local', 'endpoint': 'http://localhost:11434/v1', 'keep_alive': '0'}, 'q', post=fake({'message': {'content': 'x'}}, c))
+assert c[0][0] == 'http://localhost:11434/api/chat' and c[0][2]['keep_alive'] == '0'
 c = []
 a.ask({'provider': 'openai', 'api_key': 'k', 'endpoint': 'https://h:1/v1/', 'model': 'm'}, 'q', post=fake({'choices': [{'message': {'content': 'x'}}]}, c))
 assert c[0][0] == 'https://h:1/v1/chat/completions' and c[0][2]['model'] == 'm'

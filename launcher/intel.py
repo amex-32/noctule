@@ -314,7 +314,16 @@ class AssistantPage(ttk.Frame):
         top.pack(fill='x', padx=16)
         self.info = ttk.Label(top, style='Muted.TLabel')
         self.info.pack(side='left')
-        self.cfg_btn = ttk.Button(top, text='Paramètres', command=lambda: app.show('settings'))
+        self.choices = ttk.Frame(self)  # affiché seulement quand l'assistant est désactivé
+        ttk.Button(self.choices, text='IA locale (recommandé, rien ne quitte ce PC)', style='Accent.TButton',
+                   command=lambda: app.show('localai')).pack(anchor='w')
+        ext = ttk.Frame(self.choices)
+        ext.pack(anchor='w', pady=6)
+        ttk.Button(ext, text='IA externe (Anthropic / OpenAI)', command=lambda: app.show('settings')).pack(side='left')
+        ttk.Label(ext, text="  Attention : vos questions et les données jointes sont envoyées à un service tiers.",
+                  style='Muted.TLabel').pack(side='left')
+        ttk.Label(self.choices, text='Ou continuez sans IA : le reste de Sonar fonctionne normalement.',
+                  style='Muted.TLabel').pack(anchor='w')
         self.q = tk.Text(self, height=5, wrap='word', font=app.fonts['base'])
         self.q.pack(fill='x', padx=16, pady=8)
         self.attach = tk.BooleanVar(value=True)
@@ -336,13 +345,13 @@ class AssistantPage(ttk.Frame):
     def refresh(self):
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
-            self.info.configure(text='Désactivé. Configure un fournisseur dans Paramètres.')
-            self.cfg_btn.pack(side='left', padx=8)
+            self.info.configure(text="Assistant désactivé. Choisissez comment l'utiliser :")
+            self.choices.pack(fill='x', padx=16, pady=(6, 0), before=self.q)
         else:
             label, _, default = assistant.PROVIDERS[cfg['provider']]
             where = 'externe' if assistant.is_external(cfg) else 'local'
             self.info.configure(text=f"Fournisseur : {label} · modèle {cfg['model'] or default} · {where}")
-            self.cfg_btn.pack_forget()
+            self.choices.pack_forget()
         has = bool(self.app.active and self.app.db.get(self.app.active))
         self.chk.configure(state='normal' if has else 'disabled')
 
