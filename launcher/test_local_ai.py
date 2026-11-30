@@ -238,6 +238,15 @@ with tempfile.TemporaryDirectory() as d:
     for rel, data in F.items():
         assert open(os.path.join(dst, rel), 'rb').read() == data
     assert not la.model_files(src) and la.migration_source(dst, [src]) is None
+    # Ollama récent : manifests-v2 et metadata suivent les modèles
+    v2 = {os.path.join('manifests-v2', 'r', 'x', 'latest'): b'{}', os.path.join('metadata', 'x'): b'm',
+          os.path.join('blobs', 'sha256-c'): b'c' * 10}
+    s3, d3 = os.path.join(d, 's3'), os.path.join(d, 'd3')
+    mk(s3, v2)
+    assert la.has_models(s3)
+    assert la.move_models(s3, d3)['moved'] == 3 and not la.model_files(s3)
+    for rel, data in v2.items():
+        assert open(os.path.join(d3, rel), 'rb').read() == data
     # conflit (taille différente) : refus avant tout déplacement, source intacte, destination intacte
     s2 = os.path.join(d, 's2')
     mk(s2, F)
