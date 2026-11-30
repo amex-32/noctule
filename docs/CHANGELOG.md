@@ -10,6 +10,7 @@
 - Graphe : bouton « Suggestions IA » ; l'IA propose entités et liens, rien n'est ajouté sans revue et confirmation.
 
 ### Corrections
+- « Déplacer les modèles ici » déplace aussi `manifests-v2` et `metadata` (Ollama récent) ; sans eux, les modèles déplacés n'étaient pas vus.
 - Assistant IA local : une erreur 404 d'Ollama (modèle absent du dossier qu'il lit) donne un message clair au lieu de « Erreur HTTP 404 ».
 
 ### Outils externes
