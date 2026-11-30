@@ -55,7 +55,25 @@ Statuts : fait (testé), en cours, à faire.
 | 15 | Rapports professionnels | fait |
 | 16 | Tableau de bord et ergonomie | fait |
 | 17 | Tests multi-systèmes et distribution | fait (Windows vérifié ; Linux et macOS via CI, à confirmer) |
-| 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+| 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | fait (liens et commandes vérifiés ; Linux et macOS non vérifiés à la main) |
+
+### Phase 18 : documentation et README
+
+| Sous-étape | Fichier | Vérification | Statut |
+|---|---|---|---|
+| README refondu : sommaire cliquable, statut des fonctionnalités (disponible, facultatif, expérimental, non vérifié, en développement), catégories et outils, investigations, graphe, rapports, IA locale ou externe, confidentialité, compatibilité, prérequis, installation, mise à jour, licence, contributions, liens ; badge de statut du workflow « Tests » | `README.md` | liens relatifs vérifiés par script | fait |
+| Guides d'installation par système (étapes, prérequis, avertissements SmartScreen et Gatekeeper sans désactiver de protection, depuis les sources) | `docs/installation/windows.md`, `linux.md`, `macos.md` | commandes comparées aux scripts réels ; `bash -n` des 4 scripts | fait |
+| Guide IA locale enrichi sans perte (définition, Ollama, sans clé API, hors ligne ou Internet, matériel, disque, choix, changement, suppression, désactivation, dépannage) | `docs/installation/local-ai.md` | tableau mémoire comparé à `hardware.budget_gb` et au catalogue | fait |
+| Démarrage rapide en 10 étapes | `docs/QUICKSTART.md` | libellés de boutons comparés au code | fait |
+| FAQ et dépannage (15 sujets demandés + licence, données, légalité, plugins) | `docs/FAQ.md` | commande `PRAGMA integrity_check` essayée sur une base temporaire | fait |
+| Captures d'écran réelles (tableau de bord, investigations, graphe, rapports, IA locale), données fictives, base temporaire, `config.ini` ni lu ni écrit, capture de la fenêtre par `PrintWindow` (pas de l'écran), relues une par une | `docs/images/*.png` (largeur 1096 px) | relues à l'œil ; aucun chemin utilisateur ni donnée personnelle | fait |
+| Préparation de la traduction anglaise : plan de fichiers miroir, sans traduction | `docs/en/README.md` | - | fait |
+
+Vérifications faites (30/11/2026, Windows, Python 3.12.10) :
+- liens : 133 liens relatifs de `README.md` et `docs/**` (fichiers et ancres) contrôlés par script, 0 erreur ; liens externes listés, seuls `github.com/amex-32/sonar` (dépôt, branches `windows`, `mac`, `linux`, workflow `tests.yml`) et `ollama.com/download` ont répondu (HTTP 200) ;
+- commandes : `python --version`, `git --version`, `bash -n` sur `install.sh`, `Installer.command`, `launcher/sonar.sh`, `launcher/Sonar.command`, import de `tkinter` et `reportlab`, `launcher/test_install.py` ; options `-Only` (install.ps1) et `--only` / `-o` (install.sh) relues dans les scripts. Aucun installateur n'a été exécuté.
+
+Limites : seul Windows est vérifié en local. Les guides Linux et macOS décrivent ce que font les scripts ; `install.sh` n'a jamais été exécuté sur Linux ni sur macOS pour cette phase, et son comportement sur un Python « géré par le système » (erreur pip `externally-managed-environment` sur Debian / Ubuntu récents) est signalé sans avoir été reproduit. Les messages exacts de SmartScreen, de Gatekeeper et du pare-feu varient selon les versions et n'ont pas été reproduits. Les commandes `winget`, `brew`, `apt` et le script d'installation d'Ollama n'ont pas été exécutés. Les captures sont celles de Windows. Aucun fichier de licence dans le dépôt : le README le dit sans en choisir une. Le badge « Tests » est le badge officiel de GitHub : il reflète l'état réel de la CI, y compris tant que son premier passage n'est pas confirmé.
 
 ### Phase 17 : tests, optimisation et distribution
 

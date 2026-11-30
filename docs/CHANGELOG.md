@@ -2,6 +2,12 @@
 
 ## Non publié
 
+### Phase 18 : documentation
+- README refondu : sommaire, statut de chaque fonctionnalité, catégories et outils, investigations, graphe, rapports, IA locale ou externe, confidentialité, compatibilité, installation, mise à jour, licence (pas encore de licence), contributions, badge de statut du workflow « Tests ».
+- Nouveaux guides : `docs/installation/windows.md`, `linux.md`, `macos.md`, `docs/QUICKSTART.md`, `docs/FAQ.md` ; `docs/installation/local-ai.md` enrichi (hors ligne ou Internet, matériel, disque, changement, suppression, désactivation, dépannage).
+- Captures d'écran réelles à données fictives dans `docs/images/` ; préparation de la documentation anglaise (`docs/en/README.md`).
+- Liens relatifs et commandes citées vérifiés ; Linux et macOS non vérifiés à la main.
+
 ### Phase 17 : tests et distribution
 - `launcher/run_tests.py` lance tous les tests (`--integration` pour ceux qui touchent au réseau ou à un vrai Ollama, facultatifs) ; intégration continue sur Windows, Linux et macOS (`.github/workflows/tests.yml`).
 - Nouveaux tests : installateurs (sans exécution), migrations v0 / v1 et ancien export, archives de distribution, intégration Ollama / DNS facultative.

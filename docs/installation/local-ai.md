@@ -1,6 +1,99 @@
 # IA locale (Ollama)
 
+Statut : **Facultatif**. L'assistant IA est désactivé par défaut ; Sonar fonctionne normalement sans. La page « IA locale » et le catalogue sont **disponibles** sous Windows (vérifié, avec un faux serveur Ollama dans les tests et à la main pour l'interface). Sous Linux et macOS : testés par la CI uniquement, installation d'Ollama par Sonar non vérifiée.
+
 L'assistant de Sonar peut utiliser un modèle qui tourne sur votre ordinateur, avec [Ollama](https://ollama.com). Rien ne quitte alors votre PC.
+
+![Page IA locale de Sonar](../images/local-ai.png)
+
+*Capture avec des données fictives (matériel et dossier d'exemple).*
+
+## Qu'est-ce qu'une IA locale
+
+Un modèle d'IA est un gros fichier (de 2 à 17 Go dans le catalogue de Sonar). Une IA « locale » exécute ce fichier sur votre propre machine : vos questions et les données de l'investigation ne sont envoyées à aucun service. Une IA « externe » (API Anthropic ou compatible OpenAI) envoie ces données au fournisseur, qui les traite sur ses serveurs.
+
+| | IA locale (Ollama) | API externe |
+|---|---|---|
+| Où tourne le modèle | sur votre PC | chez le fournisseur |
+| Données envoyées | aucune hors du PC | texte de l'investigation (montré et confirmé avant chaque envoi) |
+| Clé API | non | oui |
+| Coût | gratuit à l'usage (électricité, espace disque) | selon le fournisseur |
+| Qualité / vitesse | dépend de votre matériel, modèles plus petits | modèles plus puissants, rapides |
+| Internet | seulement pour installer et télécharger le modèle | nécessaire à chaque réponse |
+
+## Pourquoi Ollama
+
+Ollama est un programme gratuit qui télécharge et exécute des modèles ouverts, avec une interface locale simple (`http://localhost:11434`) que Sonar sait piloter : détection, téléchargement avec progression et reprise, test, libération de la mémoire. Sonar ne contient aucun modèle lui-même.
+
+## Pourquoi aucune clé API
+
+Le service Ollama tourne sur votre PC et ne vous identifie pas auprès d'un tiers : il n'y a ni compte ni clé à fournir. Une clé API n'est demandée que pour les fournisseurs externes (Paramètres, champ « Assistant : clé API »).
+
+## Hors ligne ou avec Internet
+
+Le **premier téléchargement** (Ollama, puis le modèle) demande Internet. Ensuite, le modèle fonctionne localement.
+
+| Fonction | Hors ligne (une fois le modèle téléchargé) | Demande Internet |
+|---|---|---|
+| Assistant IA avec modèle local, suggestions, discussion | oui | |
+| Investigations, chronologie, graphe, rapports, tableau de bord | oui | |
+| Corrélations automatiques | oui | |
+| Numéro de téléphone (enrichissement) | oui, analyse hors ligne | |
+| Outils OSINT (Sherlock, Holehe, etc.) | | oui : ils interrogent des sites |
+| Enrichissement (DNS, RDAP, crt.sh, Wayback, Nominatim, HIBP, Shodan...) | | oui |
+| Installation d'Ollama, téléchargement d'un modèle | | oui |
+| Assistant avec API externe | | oui |
+
+
+## Quel matériel
+
+Sonar lit la RAM, le processeur, le GPU et l'espace disque, et ne conseille qu'un modèle qui tient dans la mémoire estimée. C'est une estimation : un modèle plus gros peut fonctionner, lentement.
+
+| Niveau | RAM conseillée | Usage |
+|---|---|---|
+| LITE | 4 à 8 Go | PC modeste, réponses courtes |
+| STANDARD | 8 à 16 Go | équilibré, `qwen3:8b` conseillé |
+| ADVANCED | 16 Go et plus, GPU avec beaucoup de VRAM | analyses plus poussées |
+
+Un GPU accélère nettement les réponses. Sans GPU détecté, un modèle STANDARD tourne sur le processeur, plus lentement. Sur Mac, la mémoire est partagée avec le GPU.
+
+## Combien d'espace disque
+
+Prévoir la taille de téléchargement du catalogue ci-dessus, plus environ 20 % de marge (Sonar bloque le téléchargement si l'espace libre est insuffisant). Exemple : `qwen3:8b` = 5,2 Go, donc environ 6,3 Go libres. Plusieurs modèles s'additionnent. Le dossier peut être déplacé sur un autre disque (voir « Dossier des modèles »).
+
+## Choisir un modèle
+
+1. Ouvrir la page « IA locale » et regarder le modèle marqué ★ (conseillé pour votre matériel).
+2. En cas de doute, prendre `qwen3:8b` si votre machine a 8 Go de RAM libre ou plus, sinon un modèle LITE.
+3. Lire la licence (bouton « Licence ») avant un usage commercial.
+4. Si les réponses sont trop lentes ou si la mémoire manque, passer au niveau inférieur.
+
+## Changer de modèle
+
+Page « IA locale » : sélectionner un autre modèle, **Télécharger** s'il est absent, puis **Utiliser**. Ou page Paramètres, champ « Assistant : modèle ». Le modèle précédent reste sur le disque.
+
+## Supprimer un modèle
+
+Page « IA locale » : sélectionner le modèle installé, **Supprimer**, confirmer. L'espace disque est libéré. En ligne de commande, la commande officielle est `ollama rm <modèle>`.
+
+## Désactiver l'IA
+
+- Page « Assistant IA » : choisir « Sans IA », ou Paramètres : champ « Assistant : fournisseur » vide.
+- **Libérer la mémoire** (page « IA locale ») décharge le modèle tout de suite sans désactiver l'assistant.
+- Désinstaller Ollama relève du système (paramètres de Windows, `~/Applications` sur macOS, service sur Linux). Sonar ne le désinstalle pas.
+
+## Résoudre les problèmes courants
+
+| Problème | Piste |
+|---|---|
+| « Ollama non détecté » | bouton **Installer Ollama**, ou installer depuis <https://ollama.com/download>, puis **Actualiser** |
+| Service arrêté | **Démarrer le service**, puis **Actualiser** |
+| Téléchargement interrompu | relancer : il reprend là où il s'était arrêté ; vérifier la connexion et l'espace disque |
+| Modèle trop lourd / mémoire insuffisante | choisir un modèle LITE ; activer le mode économie |
+| Réponses lentes | modèle plus petit ; fermer d'autres applications ; vérifier le GPU |
+| GPU non détecté | mettre à jour le pilote ; Sonar affiche « aucun détecté » et continue sur le processeur |
+
+Plus de détails : [FAQ](../FAQ.md#ollama-nest-pas-détecté).
 
 ## Premier lancement
 

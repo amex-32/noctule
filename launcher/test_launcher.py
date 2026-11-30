@@ -88,7 +88,7 @@ for name in ('stem', 'Robin (IA)', 'Katana (dorks)'):
 # chaque outil : catégorie et dossier existants, exemple valide, aperçu rempli
 for t in ol.TOOLS:
     assert t['cat'] in ol.CATEGORIES, t['name']
-    if t.get('folder'):
+    if t.get('folder') and os.path.isdir(ol.TOOLS_DIR):  # Tools/ absent du dépôt (CI)
         assert os.path.isdir(ol.tool_folder(t)), f"dossier manquant : {t['name']}"
     kinds = ol.tool_inputs(t)
     if kinds:
