@@ -1,0 +1,200 @@
+"""Test de la page Outils (outils intégrés + plugins) : faux app, Tk caché, dossiers temporaires, aucun réseau."""
+import json
+import logging
+import os
+import queue
+import sys
+import tempfile
+import tkinter as tk
+import tkinter.font as tkfont
+from tkinter import messagebox
+
+import intel
+import osint_launcher as ol
+import plugins as pl
+import theme
+
+root = tk.Tk()
+root.withdraw()
+
+
+class FakeApp:
+    log = logging.getLogger('test')
+    L = ol
+    q = queue.Queue()
+
+    def __init__(self):
+        self.fonts = {k: tkfont.Font(root=root, size=10) for k in ('base', 'title', 'h2', 'mono', 'big')}
+        self.category = None
+
+    def ui(self, f, *a):
+        self.q.put((f, a))
+
+    def pump(self):
+        while not self.q.empty():
+            f, a = self.q.get()
+            f(*a)
+
+    def secrets(self):
+        return []
+
+    def search_category(self, cat):
+        self.category = cat
+
+
+app = FakeApp()
+root.fonts = app.fonts
+theme.apply(root)
+asked, shown = [], []
+messagebox.askyesno = lambda *a, **k: asked.append(a) or True
+messagebox.showinfo = lambda *a, **k: shown.append(a)
+messagebox.showerror = lambda *a, **k: shown.append(a)
+intel.settings.get = lambda *a, **k: ''  # ne lit pas config.ini
+dialogs = []
+theme.text_dialog = lambda root_, title, intro, text, ok='Envoyer', cancel='Annuler': dialogs.append((title, text, ok)) or bool(ok)
+
+M = {'id': 'demo', 'name': 'Demo', 'description': 'Test', 'category': 'Email', 'version': '1.0', 'input': 'email',
+     'folder': 'demo', 'cmd': ['python', 'run.py', '{target}'], 'install': {'pip': 'demo==1.0'},
+     'terms': 'Conditions de test.'}
+n_tools = len(ol.TOOLS)
+with tempfile.TemporaryDirectory() as tmp:
+    pdir, tdir = os.path.join(tmp, 'plugins'), os.path.join(tmp, 'Tools')
+    os.makedirs(pdir)
+    os.makedirs(tdir)
+    with open(os.path.join(pdir, 'demo.json'), 'w', encoding='utf-8') as f:
+        json.dump(M, f)
+    with open(os.path.join(pdir, 'casse.json'), 'w') as f:
+        f.write('{')
+    page = intel.ToolsPage(root, app, pdir, tdir)
+    page.pack()
+    page.fill()
+    root.update()
+    builtin = [t for t in ol.TOOLS if not t.get('all')]
+    assert len(page.rows) == len(builtin) + 2, len(page.rows)
+    assert page.tree.set('demo', 'source') == 'plugin' and page.tree.set('demo', 'etat') == 'non approuvé'
+    assert page.tree.set('casse', 'etat') == 'invalide' and page.tree.set('Holehe', 'source') == 'intégré'
+
+    def off(w):
+        return w.instate(['disabled'])
+
+    def on(w):
+        return not w.instate(['disabled'])
+
+    def select(iid):
+        page.tree.selection_set(iid)
+        root.update()
+
+    # boutons : approbation d'abord, installation seulement ensuite
+    select('demo')
+    assert on(page.btn['approve']) and off(page.btn['install'])
+    select('casse')
+    assert off(page.btn['approve'])
+    page.last_run()
+    assert 'Erreurs du manifeste' in dialogs[-1][1]
+    select('demo')
+    page.approve()
+    assert dialogs[-1][2] == 'Approuver' and 'Conditions de test.' in dialogs[-1][1] and 'python run.py {target}' in dialogs[-1][1]
+    assert page.tree.set('demo', 'etat') == 'absent'  # approuvé, pip : paquet pas installé
+    select('demo')
+    assert on(page.btn['install']) and on(page.btn['update'])
+    assert pl.load_state(pdir)['demo']['enabled'] is True
+
+    # désactiver / activer
+    page.toggle()
+    assert page.tree.set('demo', 'etat') == 'désactivé' and page.btn['toggle']['text'] == 'Activer'
+    page.toggle()
+    assert page.tree.set('demo', 'etat') == 'absent'
+    select('Holehe')
+    page.toggle()
+    assert page.tree.set('Holehe', 'etat') == 'désactivé'
+    page.toggle()
+    assert pl.load_state(pdir)['Holehe']['enabled'] is True
+
+    # installation : la commande exacte est demandée, exécutée sans shell, sortie dans la zone de texte
+    select('demo')
+    saved = pl.install_plan
+    pl.install_plan = lambda m, t, py: ([sys.executable, '-c', 'print("sortie-test")'], tmp)
+    try:
+        page.install()
+        while page.proc is not None:  # fil de l'installation
+            app.pump()
+            root.update()
+        app.pump()
+    finally:
+        pl.install_plan = saved
+    assert 'sortie-test' in page.out.get('1.0', 'end') and 'Terminé (code 0)' in page.out.get('1.0', 'end')
+    assert sys.executable in asked[-1][1] and 'sortie-test' in asked[-1][1]
+    assert off(page.cancel_btn)
+
+    # dernière exécution affichée
+    pl.record_run('demo', 2, '', ['boum'], pdir)
+    page.fill()
+    assert '(code 2)' in page.tree.set('demo', 'derniere')
+    select('demo')
+    page.last_run()
+    assert 'boum' in dialogs[-1][1]
+
+    # ajout depuis un fichier : non approuvé ; id existant = confirmation de remplacement
+    src = os.path.join(tmp, 'autre.json')
+    with open(src, 'w', encoding='utf-8') as f:
+        json.dump(dict(M, id='deux', name='Deux'), f)
+    page.add_file(src)
+    assert page.tree.set('deux', 'etat') == 'non approuvé'
+    n_asked = len(asked)
+    page.add_file(src)
+    assert len(asked) == n_asked + 1 and 'existe déjà' in asked[-1][1]
+    with open(src, 'w') as f:
+        f.write('[]')
+    page.add_file(src)
+    assert shown[-1][0] == 'Ajouter un plugin'
+
+    # catalogue : fenêtre, ajout non approuvé, adresse distante vide = message, rien de téléchargé
+    import shutil
+    shutil.copy(os.path.join(pl.PLUGINS_DIR, pl.CATALOG_NAME), pdir)  # catalogue livré, copié dans le dossier de test
+    top = page.open_catalog()
+    root.update()
+    assert page.cat_entries and page.cat_entries[0]['example']
+    page.add_entry(page.cat_entries[0])
+    assert page.tree.set('socialscan', 'etat') == 'non approuvé'
+    assert 'socialscan' not in pl.load_state(pdir)
+    top.destroy()
+
+    # recherche de catégorie, console des outils intégrés inchangée
+    select('Holehe')
+    page.use()
+    assert app.category == 'Email'
+    assert not os.path.exists(os.path.join(tmp, 'Tools', 'demo'))  # rien installé
+
+    # revue sécurité : plugin avec l'id d'un outil intégré (avant : iid en double, page cassée)
+    with open(os.path.join(pdir, 'ngrok.json'), 'w', encoding='utf-8') as f:
+        json.dump(dict(M, id='ngrok', name='Faux ngrok'), f)
+    page.fill()
+    assert page.tree.set('ngrok', 'source') == 'intégré' and page.tree.set('plugin:ngrok', 'etat') == 'invalide'
+    os.remove(os.path.join(pdir, 'ngrok.json'))
+    # état relu hostile : last_run de mauvais type (avant : TypeError / AttributeError)
+    pl.save_state({'demo': {'last_run': {'date': 5, 'rc': 1}}, 'Holehe': {'last_run': 'x', 'last_error': 3}}, pdir)
+    page.fill()
+    select('Holehe')
+    page.last_run()
+    assert 'Code retour : -' in dialogs[-1][1]
+    # erreur inattendue au lancement : la page reprend la main (avant : boutons bloqués)
+    select('demo')
+    pl.save_state({'demo': {'approved_sha256': pl.sha256_file(os.path.join(pdir, 'demo.json'))}}, pdir)
+    saved = pl.install_plan
+    pl.install_plan = lambda m, t, py: ([sys.executable, '-c', 'pass'], 5)  # cwd invalide : TypeError
+    try:
+        page.install()
+        for _ in range(200):
+            app.pump()
+            root.update()
+            if page.proc is None:
+                break
+            import time
+            time.sleep(0.01)
+    finally:
+        pl.install_plan = saved
+    assert page.proc is None and 'Impossible de lancer' in page.out.get('1.0', 'end')
+    page.destroy()
+assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
+root.destroy()
+print('test_tools_page OK')

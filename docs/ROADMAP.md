@@ -49,13 +49,26 @@ Statuts : fait (testé), en cours, à faire.
 |---|---|---|
 | 10 | IA locale (Ollama) : détection, installation guidée, catalogue, téléchargement, ressources | fait |
 | 11 | Intelligence augmentée : analyse d'investigation, corrélations, analyse par lots, suggestions validées, chat avec sources | fait |
-| 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | à faire |
+| 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | fait |
 | 13 | Enrichissement avancé | à faire |
 | 14 | Graphe avancé | à faire |
 | 15 | Rapports professionnels | à faire |
 | 16 | Tableau de bord et ergonomie | à faire |
 | 17 | Tests multi-systèmes et distribution | à faire |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 12 : gestionnaire de plugins
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Manifeste JSON par plugin (`plugins/<id>.json`) : nom, description, catégorie, version, saisies, commande, délai, sorties, dépendances, installation, conditions, source, licence | `plugins.py` | `test_plugins.py` | fait |
+| Validation stricte (clés, tailles, chemins, interpréteurs refusés, pip à version fixe, git limité à github / gitlab / codeberg) | `plugins.py` | `test_plugins.py` | fait |
+| Approbation par empreinte sha256 : manifeste modifié = à réapprouver ; rien ne s'exécute ni ne s'installe sans approbation | `plugins.py`, `intel.py` | `test_plugins.py`, `test_tools_page.py` | fait |
+| Vérifier les dépendances, installer, mettre à jour (commande exacte confirmée), activer / désactiver (aussi les outils intégrés) | `plugins.py`, `intel.py` | tests | fait |
+| Catalogue local (`plugins/catalog.json`) et distant (https, hôtes autorisés, sur clic) ; ajout d'un plugin depuis un fichier | `plugins.py`, `intel.py` | tests | fait |
+| Dernière exécution et dernière erreur (masquée) par outil | `osint_launcher.py` | `test_tools_page.py` | fait |
+
+Les 44 outils intégrés restent déclarés dans le code. Revue de sécurité : 8 corrections (types invalides, récursion, ids réservés, `.bat`/`.cmd` refusés, caractères invisibles, mise à jour git depuis l'adresse validée, robustesse de la page). Limites : `git clone` / `pip install` jamais lancés pour de vrai en test ; catalogue distant non testé en réseau ; page testée avec un faux `app`.
 
 ### Phase 11 : intelligence augmentée
 
