@@ -14,13 +14,13 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, bin = binaire de la release, zip = paquet ZIP de la release, none = clone seul
+# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, pipfree = requirements sans versions figées, bin = binaire de la release, zip = paquet ZIP de la release, none = clone seul
 TOOLS='blackbird|p1ngul1n0/blackbird|pip Eyes|N0rz3/Eyes|pip GitSint|N0rz3/GitSint|pip Zehef|N0rz3/Zehef|pip
 h8mail|khast3x/h8mail|pip holehe|megadose/holehe|pip toutatis|megadose/toutatis|pip
 instagrapi|subzeroid/instagrapi|pip maigret|soxoj/maigret|pip socid-extractor|soxoj/socid-extractor|pip
 sherlock|sherlock-project/sherlock|pip robofinder|Spix0r/robofinder|pip stem|torproject/stem|pip
 torrequest|erdiaker/torrequest|pip twint|twintproject/twint|pip user-scanner|kaifcodec/user-scanner|pip
-yesitsme|0x0be/yesitsme|pip nmap|nmap/nmap|none Consensus|OSINT-Experts-Society/Consensus-OSINT|zip
+yesitsme|0x0be/yesitsme|pipfreenmap|nmap/nmap|none Consensus|OSINT-Experts-Society/Consensus-OSINT|zip
 phoneinfoga|sundowndev/phoneinfoga|bin xurlfind3r|hueristiq/xurlfind3r|bin
 DarkWeb/OnionSearch|megadose/OnionSearch|pip DarkWeb/darkdump|josh0xA/darkdump|pip
 DarkWeb/TorCrawl|MikeMeliz/TorCrawl.py|pip DarkWeb/TorBot|DedSecInside/TorBot|pip
@@ -85,9 +85,13 @@ for line in $TOOLS; do
     if [ ! -e "$dest" ]; then
         git clone --depth 1 "https://github.com/$repo" "$dest" || { FAILED="$FAILED $folder"; continue; }
     fi
-    if [ "$deps" = pip ]; then
+    if [ "$deps" = pipfree ]; then
+        # versions figées trop vieilles (ex. httpx 0.17 casse tous les outils sous Python 3.13) : on installe sans les versions
+        sed 's/[[:space:]]*[=<>~!;#].*//' "$dest/requirements.txt" | grep . | xargs python3 -m pip install -q -U || FAILED="$FAILED $folder"
+    elif [ "$deps" = pip ]; then
         if [ -f "$dest/requirements.txt" ]; then (cd "$dest" && python3 -m pip install -q -r requirements.txt) || FAILED="$FAILED $folder"
-        elif [ -f "$dest/pyproject.toml" ] || [ -f "$dest/setup.py" ]; then (cd "$dest" && python3 -m pip install -q -e .) || FAILED="$FAILED $folder"
+        # pas de -e : une install éditable met la racine du dépôt dans le path (le utils/ de maigret cachait celui de Blackbird)
+        elif [ -f "$dest/pyproject.toml" ] || [ -f "$dest/setup.py" ]; then (cd "$dest" && python3 -m pip install -q .) || FAILED="$FAILED $folder"
         fi
     elif [ "$deps" = bin ]; then
         [ -f "$dest/bin/$name" ] && continue
