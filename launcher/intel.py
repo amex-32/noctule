@@ -15,6 +15,7 @@ import analysis
 import assistant
 import enrich
 import local_ai
+import mdview
 import plugins
 import security
 import settings
@@ -697,6 +698,7 @@ class AssistantPage(ttk.Frame):
         self.status.pack(side='left', padx=10)
         frame, self.out = theme.scrolled(p, tk.Text, wrap='word', height=12, state='disabled',
                                          font=self.app.fonts['base'])
+        mdview.setup(self.out, self.app.fonts, theme.C)
         frame.pack(fill='both', expand=True)
 
     def _build_sug(self, p):
@@ -878,10 +880,7 @@ class AssistantPage(ttk.Frame):
         self.clear()
 
     def _show(self, text):
-        self.out.configure(state='normal')
-        self.out.delete('1.0', 'end')
-        self.out.insert('1.0', text)
-        self.out.configure(state='disabled')
+        mdview.render(self.out, text)
 
     def _confirm_external(self, cfg, preview, intro=None):
         """Montre le texte exact et demande confirmation si le service est externe ; True si on peut envoyer."""

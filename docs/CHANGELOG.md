@@ -2,8 +2,13 @@
 
 ## Non publié
 
+## v3.1.0 (2026-12-01)
+
 ### Mises à jour
 - Mise à jour intégrée (`launcher/updater.py`) : vérification au démarrage avec accord demandé une fois, bouton « Vérifier maintenant » dans Paramètres ; installation sur confirmation par `git pull --ff-only` ou par l'archive officielle (hôtes GitHub seulement, chemins vérifiés, `config.ini`, `Data/`, `Reports/`, `Tools/` jamais touchés, sauvegarde dans `Data/updates/`). Test `test_updater.py`.
+
+### Assistant
+- Les réponses de l'IA s'affichent mises en forme (titres, gras, italique, code, listes, citations) au lieu du Markdown brut (`###`, `**`, `- `). Module `launcher/mdview.py`, test `test_mdview.py`.
 
 ## v3.0.0 (2026-12-01)
 
