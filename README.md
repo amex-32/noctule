@@ -136,6 +136,10 @@ La page « IA locale » détecte le matériel, conseille un modèle, installe Ol
 
 ## Confidentialité et sécurité
 
+> **Tout est local.** Sonar et ses outils s'installent et tournent sur votre ordinateur. L'application ne demande **aucun compte, aucune connexion et aucun accès** (ni contacts, ni caméra, ni micro, ni localisation ; elle n'écrit que dans son dossier et là où vous choisissez d'exporter). Vos investigations, résultats, rapports et clés **restent sur votre ordinateur** : rien n'est envoyé à l'auteur ni à un serveur Sonar, il n'y en a pas.
+>
+> Seule sortie réseau : les outils OSINT interrogent les sites publics avec la cible que vous saisissez (par exemple GitSint demande à GitHub si un compte existe pour un email). Ces requêtes ne publient rien. L'assistant IA externe, facultatif, n'envoie rien sans vous montrer le texte et demander confirmation.
+
 - Données d'enquête dans `Data/` et `Reports/`, locaux, jamais versionnés ni distribués ; aucun serveur, aucune télémétrie.
 - Clés API dans `launcher/config.ini` (local, exclu du dépôt), jamais dans la base ni à l'écran ; toute valeur de `config.ini` est masquée dans la sortie des outils, les rapports, les exports, le journal et les envois à l'IA.
 - Commandes lancées en liste d'arguments, jamais par un shell ; arguments commençant par `-` refusés ; noms de dossiers assainis.
