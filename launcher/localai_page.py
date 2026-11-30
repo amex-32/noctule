@@ -110,6 +110,19 @@ class LocalAIPage(ttk.Frame):
         self.eco = tk.BooleanVar(value=self.ka.get() == '0')
         ttk.Checkbutton(ka, text=tr('Mode économie (libère la mémoire tout de suite)'), variable=self.eco,
                         command=self.toggle_eco).pack(side='left', padx=12)
+        hm = ttk.Frame(self)
+        hm.pack(fill='x', padx=16, pady=(0, 4))
+        self.home = settings.get('ai', 'home')
+        self.prev = []  # anciens dossiers de modèles de cette session (source possible d'un déplacement)
+        ttk.Label(hm, text=tr("Dossier de l'IA locale :")).pack(side='left')
+        self.home_txt = ttk.Label(hm, text=self.home or tr('(non choisi)'), style='Muted.TLabel')
+        self.home_txt.pack(side='left', padx=6)
+        ttk.Button(hm, text=tr('Choisir…'), command=self.choose_home).pack(side='left')
+        self.move_btn = ttk.Button(hm, text=tr('Déplacer les modèles ici'), command=self.move_here)
+        self.move_btn.pack(side='left', padx=6)
+        if not local_ai.WIN:
+            ttk.Label(hm, text=tr("Sur ce système, l'emplacement du programme Ollama n'est pas modifiable (seuls les modèles le sont)."),
+                      style='Muted.TLabel').pack(side='left', padx=6)
         md = ttk.Frame(self)
         md.pack(fill='x', padx=16, pady=(0, 14))
         self.mdir = settings.get('ai', 'models_dir')
@@ -121,7 +134,7 @@ class LocalAIPage(ttk.Frame):
         self._buttons()
 
     def _models(self):
-        return local_ai.models_dir(self.mdir)
+        return local_ai.models_dir(self.mdir, self.home)
 
     # --- données
     def refresh(self):
@@ -164,7 +177,7 @@ class LocalAIPage(ttk.Frame):
         except local_ai.OllamaError:
             base = local_ai.DEFAULT_BASE
         try:
-            st['bin'] = local_ai.find_binary()
+            st['bin'] = local_ai.find_binary(self.home)
             st['ver'] = local_ai.version(base)
             if st['ver']:
                 st['installed'] = local_ai.installed(base)
@@ -260,6 +273,7 @@ class LocalAIPage(ttk.Frame):
         self.install_btn.configure(state=on(free and not st['bin']))
         self.start_btn.configure(state=on(free and st['bin'] and not st['ver']))
         self.refresh_btn.configure(state=on(free))
+        self.move_btn.configure(state=on(free and local_ai.migration_source(self._models(), self.prev)))
 
     def _say(self, msg):
         if _alive(self):
@@ -320,10 +334,14 @@ class LocalAIPage(ttk.Frame):
 
     # --- Ollama
     def install(self):
-        if local_ai.find_binary():
-            return self.refresh()  # jamais d'installation par-dessus l'existant
+        found = local_ai.find_binary(self.home)
+        if found:  # jamais d'installation par-dessus l'existant
+            self._say(tr("Ollama est déjà installé : {v}. Rien n'est réinstallé.", v=found))
+            return self.refresh()
         plan = local_ai.install_plan()
         extra = tr('\n\nCommande : {v}', v=plan['command']) if plan.get('command') else ''
+        if plan['kind'] == 'installer' and self.home:
+            extra += tr("\n\nDossier d'installation : {v}", v=os.path.join(self.home, 'Ollama'))
         if not messagebox.askyesno(tr('Installer Ollama'), tr('{v}\n\nSource : {v2}{extra}\n\nContinuer ?', v=plan['text'], v2=plan['url'], extra=extra)):
             return
         if plan['kind'] == 'script':
@@ -336,7 +354,7 @@ class LocalAIPage(ttk.Frame):
             return
         self._say(tr("Téléchargement de l'installateur officiel…"))
         ev = threading.Event()
-        self._run(lambda: local_ai.install(self._progress, ev), lambda r, e: self._say(e or r), ev)
+        self._run(lambda: local_ai.install(self._progress, ev, self.home), lambda r, e: self._say(e or r), ev)
 
     def start_service(self):
         b = self.state['bin']
@@ -345,7 +363,7 @@ class LocalAIPage(ttk.Frame):
         self._say(tr('Démarrage du service…'))
 
         def work():
-            local_ai.start(b, self.mdir)
+            local_ai.start(b, self._models() if self.mdir or self.home else '')
             for _ in range(20):  # attend jusqu'à ~10 s
                 if local_ai.version(self.base):
                     return tr('Service démarré.')
@@ -437,9 +455,59 @@ class LocalAIPage(ttk.Frame):
         except (ValueError, OSError) as e:
             self.app.log.error('models_dir : %s', e)
             return messagebox.showerror(tr('Dossier des modèles'), tr("Impossible d'enregistrer le réglage."))
+        self.prev.append(self._models())
         self.mdir = path
+        self._applied(tr('Dossier des modèles : {path}. Les modèles déjà téléchargés restent dans l’ancien dossier.', path=path))
+
+    def choose_home(self):
+        if self.busy:
+            return
+        path = filedialog.askdirectory(parent=self, title=tr("Dossier de l'IA locale"),
+                                       initialdir=self.home or os.path.dirname(self._models()), mustexist=False)
+        if path:
+            self.set_home(path)
+
+    def set_home(self, path):
+        try:
+            path = local_ai.check_models_dir(path)
+            # models_dir explicite : gardé s'il contient déjà des modèles (ou si le dossier choisi en contient directement),
+            # sinon vidé pour que les modèles aillent dans <dossier>/models
+            keep = next((d for d in (self.mdir, path) if local_ai.has_models(d)), '')
+            settings.put('ai', 'home', path)
+            settings.put('ai', 'models_dir', keep)
+        except local_ai.OllamaError as e:
+            return messagebox.showerror(tr("Dossier de l'IA locale"), str(e))
+        except (ValueError, OSError) as e:
+            self.app.log.error('home : %s', e)
+            return messagebox.showerror(tr("Dossier de l'IA locale"), tr("Impossible d'enregistrer le réglage."))
+        self.prev.append(self._models())
+        self.home, self.mdir = path, keep
+        self.home_txt.configure(text=path)
+        msg = tr("Dossier de l'IA locale : {path}. Modèles dans {v}.", path=path, v=self._models())
+        if local_ai.migration_source(self._models(), self.prev):
+            msg += tr(' Des modèles existent ailleurs : « Déplacer les modèles ici » les rapatrie.')
+        self._applied(msg)
+
+    def move_here(self):
+        dst = self._models()
+        src = local_ai.migration_source(dst, self.prev)
+        if self.busy or not src:
+            return
+        if local_ai.version(self.base):
+            return messagebox.showwarning(tr('Déplacer les modèles'), tr("Ollama tourne : quittez-le (icône près de l'horloge), puis réessayez."))
+        size = sum(s for _, s in local_ai.model_files(src))
+        if not messagebox.askyesno(tr('Déplacer les modèles'), tr("Source : {v}\nDestination : {v2}\nTaille : {v3}\n\nLes fichiers sont déplacés, jamais écrasés. Sur un autre disque, chaque fichier est copié et vérifié avant d'être supprimé de la source. Continuer ?", v=src, v2=dst, v3=local_ai.human(size))):
+            return
+        self._say(tr('Déplacement des modèles…'))
+        ev = threading.Event()
+
+        def done(r, e):
+            self._say(e or tr('{n} fichier(s) déplacé(s) vers {v}. Cliquez sur « Démarrer le service ».', n=r['moved'], v=dst))
+        self._run(lambda: local_ai.move_models(src, dst, self._progress, ev), done, ev)
+
+    def _applied(self, msg):
+        path = self._models()
         self.mdir_txt.configure(text=path)
-        msg = tr('Dossier des modèles : {path}. Les modèles déjà téléchargés restent dans l’ancien dossier.', path=path)
         if local_ai.WIN and messagebox.askyesno(tr('Dossier des modèles'), (
                 tr("Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\n"
                 "Ollama l'utilisera même lancé hors de Sonar (au démarrage de Windows). Pas besoin des droits "
