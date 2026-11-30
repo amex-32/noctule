@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 PROVIDERS = {
     'anthropic': ('Anthropic', 'https://api.anthropic.com', 'claude-sonnet-5-5'),
     'openai': ('OpenAI (compatible)', 'https://api.openai.com/v1', 'gpt-4.1-mini'),
-    'local': ('Local (Ollama)', 'http://localhost:11434/v1', 'llama3.1'),
+    'local': ('Local (Ollama)', 'http://localhost:11434', 'qwen3:8b'),
 }
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 120
@@ -113,7 +113,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def _real_post(url, headers, body):
     req = urllib.request.Request(url, data=body, headers=headers, method='POST')
-    with urllib.request.build_opener(_NoRedirect).open(req, timeout=TIMEOUT) as r:
+    handlers = [_NoRedirect]
+    if (urlparse(url).hostname or '').lower() in ('localhost', '127.0.0.1', '::1'):
+        handlers.append(urllib.request.ProxyHandler({}))  # données d'enquête locales : jamais via un proxy
+    with urllib.request.build_opener(*handlers).open(req, timeout=TIMEOUT) as r:
         return r.read()
 
 
@@ -150,6 +153,10 @@ def ask(cfg, question, data=None, post=None):
         headers.update({'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION})
         body = {'model': model, 'max_tokens': 4096, 'system': SYSTEM_PROMPT,
                 'messages': [{'role': 'user', 'content': text}]}
+    elif name == 'local':  # API native d'Ollama ; une ancienne adresse en /v1 reste acceptée
+        url = (base[:-3] if base.endswith('/v1') else base) + '/api/chat'
+        body = {'model': model, 'stream': False, 'keep_alive': (cfg.get('keep_alive') or '').strip() or '5m',
+                'messages': [{'role': 'system', 'content': SYSTEM_PROMPT}, {'role': 'user', 'content': text}]}
     else:
         url = base + '/chat/completions'
         if key:
@@ -170,6 +177,8 @@ def ask(cfg, question, data=None, post=None):
         j = json.loads(raw.decode('utf-8'))
         if name == 'anthropic':
             out = ''.join(b.get('text', '') for b in j['content'] if b.get('type') == 'text')
+        elif name == 'local':
+            out = j['message']['content']
         else:
             out = j['choices'][0]['message']['content']
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
