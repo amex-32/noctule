@@ -142,7 +142,7 @@ La page « IA locale » détecte le matériel, conseille un modèle, installe Ol
 
 > **Tout est local.** Sonar et ses outils s'installent et tournent sur votre ordinateur. L'application ne demande **aucun compte, aucune connexion et aucun accès** (ni contacts, ni caméra, ni micro, ni localisation ; elle n'écrit que dans son dossier et là où vous choisissez d'exporter). Vos investigations, résultats, rapports et clés **restent sur votre ordinateur** : rien n'est envoyé à l'auteur ni à un serveur Sonar, il n'y en a pas.
 >
-> Seule sortie réseau : les outils OSINT interrogent les sites publics avec la cible que vous saisissez (par exemple GitSint demande à GitHub si un compte existe pour un email). Ces requêtes ne publient rien. L'assistant IA externe, facultatif, n'envoie rien sans vous montrer le texte et demander confirmation.
+> Seule sortie réseau : les outils OSINT interrogent les sites publics avec la cible que vous saisissez (par exemple GitSint demande à GitHub si un compte existe pour un email). Ces requêtes ne publient rien. La vérification des mises à jour (facultative, demandée au premier lancement) lit seulement le numéro de version sur GitHub. L'assistant IA externe, facultatif, n'envoie rien sans vous montrer le texte et demander confirmation.
 
 - Données d'enquête dans `Data/` et `Reports/`, locaux, jamais versionnés ni distribués ; aucun serveur, aucune télémétrie.
 - Clés API dans `launcher/config.ini` (local, exclu du dépôt), jamais dans la base ni à l'écran ; toute valeur de `config.ini` est masquée dans la sortie des outils, les rapports, les exports, le journal et les envois à l'IA.
@@ -308,7 +308,9 @@ Ajouter un outil sans modifier le code : [docs/plugins.md](docs/plugins.md).
 
 ## Mise à jour
 
-Aucun mécanisme automatique. Sauvegarder `Data/` et `Reports/`, puis `git pull` (ou extraire la nouvelle archive par-dessus), relancer l'installateur (les outils présents sont sautés) et redémarrer Sonar : les migrations de la base s'appliquent seules. `launcher/config.ini`, `Data/` et `Reports/` ne sont jamais écrasés. Détail : [FAQ](docs/FAQ.md#comment-mettre-sonar-à-jour). Désinstallation : [FAQ](docs/FAQ.md#comment-désinstaller-sonar).
+Mise à jour intégrée : au premier lancement, Sonar demande s'il peut vérifier les nouvelles versions au démarrage (il lit seulement le numéro de la dernière release sur GitHub ; aucune donnée d'enquête n'est envoyée). Si une version est disponible, il propose de l'installer ; rien n'est installé sans votre accord. Bouton « Vérifier maintenant » et réglage dans **Paramètres → Mises à jour**. Copie Git : `git pull --ff-only` (refusé si vous avez modifié des fichiers). Copie issue d'une archive : l'archive officielle de votre système est téléchargée depuis GitHub, vérifiée puis copiée par-dessus ; les fichiers remplacés sont sauvegardés dans `Data/updates/`. Redémarrez ensuite Sonar.
+
+À la main : sauvegarder `Data/` et `Reports/`, puis `git pull` (ou extraire la nouvelle archive par-dessus), relancer l'installateur (les outils présents sont sautés) et redémarrer Sonar : les migrations de la base s'appliquent seules. `launcher/config.ini`, `Data/` et `Reports/` ne sont jamais écrasés. Détail : [FAQ](docs/FAQ.md#comment-mettre-sonar-à-jour). Désinstallation : [FAQ](docs/FAQ.md#comment-désinstaller-sonar).
 
 ## Dépannage
 
