@@ -129,7 +129,11 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
             rm -rf "$app"
             # chemin complet de python3 : lancée depuis le Finder, l'app n'a pas le PATH du terminal ; erreurs dans launcher/sonar.log
             osacompile -o "$app" -e "do shell script \"cd \" & quoted form of \"$ROOT/launcher\" & \" && \" & quoted form of \"$(command -v python3)\" & \" osint_launcher.py > sonar.log 2>&1 &\""
+            # l'icône du catalogue Assets.car (CFBundleIconName) passe avant applet.icns : on la retire
+            rm -f "$app/Contents/Resources/Assets.car"
+            /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "$app/Contents/Info.plist" 2>/dev/null
             cp "$ROOT/launcher/icon.icns" "$app/Contents/Resources/applet.icns"
+            codesign --force --deep -s - "$app" 2>/dev/null   # re-signe après modification du bundle
             touch "$app"
         else
             mkdir -p "$desk" && cp "$apps/sonar.desktop" "$desk/" && chmod +x "$desk/sonar.desktop"

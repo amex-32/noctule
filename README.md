@@ -14,7 +14,12 @@ Interface Tkinter pour Windows, Linux et macOS : on choisit un outil OSINT, on s
 - Entrée « ★ Tous les outils » : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés.
 - Démarrage automatique de Tor pour les outils dark web (proxy SOCKS sur le port 9050).
 - Bouton « Installer les dépendances » (pip) pour l'outil sélectionné, et bouton Consensus.
-- Le `sessionid` Instagram est lu dans `launcher/config.ini` et n'apparaît jamais à l'écran ni dans les rapports.
+- Le `sessionid` Instagram est lu dans `launcher/config.ini` et n'apparaît jamais à l'écran ni dans les rapports : toute valeur de `config.ini` est masquée dans la sortie des outils, les rapports et le journal.
+- Investigations : chaque cible a son investigation, enregistrée dans `Data/sonar.db` (SQLite local) avec la chronologie des opérations, les résultats dédupliqués et leurs outils sources, et les rapports. À la première recherche sur une cible, Sonar demande de confirmer le cadre légal ; la réponse est enregistrée.
+- « Arrêter » coupe l'outil et tous ses sous-processus. Un outil bloqué est arrêté après 30 minutes.
+- Journal de l'application : `Data/logs/sonar.log`.
+
+Audit et feuille de route : [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Outils intégrés
 
@@ -137,7 +142,7 @@ macOS : double-clic sur `launcher/Sonar.command`. Linux : « Sonar » dans le me
 
 ## Rapports
 
-Dans `Reports/<cible>/` (un dossier par cible), fichiers horodatés `AAAA-MM-JJ_HH-MM-SS_<outil>.pdf`. Les sorties très longues ont aussi un `.txt` complet. Ce dossier est local et exclu du dépôt.
+Dans `Reports/<cible>/` (un dossier par cible), fichiers horodatés `AAAA-MM-JJ_HH-MM-SS_<outil>.pdf`. Les sorties très longues ont aussi un `.txt` complet. `Reports/` et `Data/` sont locaux et exclus du dépôt.
 
 ## Tests
 
