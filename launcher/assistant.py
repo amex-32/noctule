@@ -183,6 +183,8 @@ def ask(cfg, question, data=None, post=None, history=None):
     try:
         raw = (post or _real_post)(url, headers, json.dumps(body).encode('utf-8'))
     except urllib.error.HTTPError as e:
+        if name == 'local' and e.code == 404:  # Ollama : modèle absent du dossier qu'il lit
+            raise AssistantError(tr("Modèle « {model} » absent d'Ollama. Téléchargez-le dans la page IA locale, ou vérifiez le dossier des modèles (OLLAMA_MODELS) puis redémarrez Ollama.", model=model)) from None
         raise AssistantError(_http_message(e, key)) from None
     except urllib.error.URLError:
         host = urlparse(base).hostname or base
