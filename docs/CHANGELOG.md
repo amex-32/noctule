@@ -2,6 +2,12 @@
 
 ## Non publié
 
+### Phase 17 : tests et distribution
+- `launcher/run_tests.py` lance tous les tests (`--integration` pour ceux qui touchent au réseau ou à un vrai Ollama, facultatifs) ; intégration continue sur Windows, Linux et macOS (`.github/workflows/tests.yml`).
+- Nouveaux tests : installateurs (sans exécution), migrations v0 / v1 et ancien export, archives de distribution, intégration Ollama / DNS facultative.
+- `VERSION` et `launcher/build_release.py` : archives `dist/sonar-<version>-<système>.zip` sans `config.ini`, `Data/`, `Reports/` ni `Tools/` ; workflow `release.yml` sur tag `v*` (artefacts, aucune release).
+- Documentation technique : `docs/architecture.md` (modules, base, sécurité, tests, build, mise à jour, désinstallation).
+
 ### Phase 16 : tableau de bord et ergonomie
 - Tableau de bord : nombre d'investigations, résultats, entités, outils disponibles et en échec ; histogramme des résultats sur 14 jours ; dernières investigations (double-clic) et opérations ; état de l'assistant IA et modèle local actif (détecté en arrière-plan) ; liste cliquable des outils en échec.
 - Notifications : bandeau non bloquant en bas de la fenêtre (fin d'outil, rapport généré, enrichissement terminé) et historique des 50 dernières (bouton « Notifications »).
