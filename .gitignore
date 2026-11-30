@@ -8,3 +8,5 @@ Tools/
 *.pyc
 .env
 launcher/sonar.log
+# Base des investigations et journal (données d'enquête)
+Data/
