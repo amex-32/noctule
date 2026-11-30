@@ -2,6 +2,7 @@
 import ipaddress
 import json
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -11,6 +12,11 @@ _DOM = r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}'
 RE_DOMAIN = re.compile(r'^(?=.{1,253}$)' + _DOM + r'$')
 RE_EMAIL = re.compile(r'^[A-Za-z0-9._%+-]{1,64}@(?=.{1,253}$)' + _DOM + r'$', re.I)
 RE_CTRL = re.compile(r'[\x00-\x1f\x7f]')
+# contrôle C0/C1 + caractères invisibles / bidi (usurpation d'affichage)
+RE_HIDDEN = re.compile('[\x00-\x1f\x7f-\x9f​-‏ -‮⁠-⁩﻿]')
+RE_USER = re.compile(r'^[A-Za-z0-9._-]{2,40}$')
+RE_PHONE = re.compile(r'^(?:\+|00)(\d{8,15})$')
+_PHONE_SEP = re.compile(r'[\s.()-]')
 
 
 class EnrichError(Exception):
@@ -19,6 +25,8 @@ class EnrichError(Exception):
 
 def _is_ip(t):
     try:
+        if '%' in t:  # identifiant de zone IPv6 : refusé
+            return False
         ipaddress.ip_address(t)
         return True
     except ValueError:
@@ -31,12 +39,16 @@ def kind_of(target):
         return 'email'
     if _is_ip(t):
         return 'ip'
+    if len(t) <= 60 and RE_PHONE.match(_PHONE_SEP.sub('', t)):
+        return 'phone'
     if RE_DOMAIN.match(t.lower().rstrip('.')):
         return 'domain'
     if re.match(r'^https?://[^\s\x00-\x1f]{1,2000}$', t, re.I):
         h = urllib.parse.urlparse(t).hostname or ''
         if _is_ip(h) or RE_DOMAIN.match(h):
             return 'url'
+    if RE_USER.match(t):
+        return 'username'
     return 'address'
 
 
@@ -68,6 +80,8 @@ def _get(fetch, url, headers, service, empty404=False):
     except urllib.error.HTTPError as e:
         if e.code == 404 and empty404:
             return None
+        if e.code == 403 and service == 'api.github.com':  # sans clé : 403 = limite de débit
+            raise EnrichError('Limite de requêtes GitHub atteinte, réessaie plus tard') from None
         if e.code in (401, 403):
             raise EnrichError('Clé API refusée') from None
         if e.code == 429:
@@ -242,6 +256,227 @@ def nominatim(target, key, fetch):
                r.get('display_name', '')) for r in d or [] if 'lat' in r and 'lon' in r]
 
 
+def _clean(v, n=200):
+    """Donnée collectée : jamais d'instruction, on borne et on retire les caractères de contrôle."""
+    return RE_HIDDEN.sub(' ', str(v or '')).strip()[:n]
+
+
+def _doh(name, rtype, fetch):
+    """Réponses DoH Cloudflare du type demandé (liste de dicts {data, TTL})."""
+    code = {'A': 1, 'NS': 2, 'PTR': 12, 'MX': 15, 'TXT': 16, 'AAAA': 28}[rtype]
+    url = f'https://cloudflare-dns.com/dns-query?name={_q(name)}&type={rtype}'
+    d = _json(fetch, url, {'accept': 'application/dns-json'}, 'cloudflare-dns.com')
+    return [a for a in (d if isinstance(d, dict) else {}).get('Answer') or []
+            if isinstance(a, dict) and a.get('type') == code]
+
+
+def _txt(a):
+    return re.sub(r'"\s*"', '', str(a.get('data', ''))).strip().strip('"')
+
+
+# --- Email : DNS du domaine ---
+DISPOSABLE = frozenset((
+    'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'grr.la', 'sharklasers.com', '10minutemail.com',
+    'yopmail.com', 'tempmail.com', 'temp-mail.org', 'trashmail.com', 'throwawaymail.com', 'getnada.com',
+    'maildrop.cc', 'dispostable.com', 'fakeinbox.com', 'mailnesia.com', 'mintemail.com', 'mohmal.com',
+    'emailondeck.com', 'spamgourmet.com', 'moakt.com', 'burnermail.io'))
+
+
+def email_dns(target, key, fetch):
+    dom = target.rsplit('@', 1)[1].lower()
+    src, out = 'DNS (Cloudflare DoH)', [_f('domaine', dom, 'domaine de', 'vérifié', "dérivé de l'adresse")]
+    for a in _doh(dom, 'MX', fetch):
+        out.append(_f('mx', _clean(str(a.get('data', '')).split(' ', 1)[-1]).rstrip('.'), 'serveur mail',
+                      'vérifié', src, f'MX de {dom}'))
+    spf = [_txt(a) for a in _doh(dom, 'TXT', fetch) if _txt(a).lower().startswith('v=spf1')]
+    dmarc = [_txt(a) for a in _doh('_dmarc.' + dom, 'TXT', fetch) if _txt(a).upper().startswith('V=DMARC1')]
+    for label, vals in (('SPF', spf), ('DMARC', dmarc)):
+        for v in vals:
+            out.append(_f('txt', _clean(v, 500), f'politique {label}', 'vérifié', src, label))
+        if not vals:
+            out.append(_f('txt', f'{label} absent', 'configuration mail', 'possible', src, f'aucun {label} pour {dom}'))
+    if any(dom == d or dom.endswith('.' + d) for d in DISPOSABLE):
+        out.append(_f('alerte', 'domaine jetable', 'type de domaine', 'possible', 'liste locale',
+                      f'{dom} figure parmi les domaines jetables connus'))
+    return out
+
+
+# --- Username : GitHub ---
+def github(target, key, fetch):
+    if not re.fullmatch(r'[A-Za-z0-9-]{1,39}', target):  # identifiants GitHub : pas de requête sinon
+        return []
+    d = _json(fetch, f'https://api.github.com/users/{_q(target)}', {'accept': 'application/vnd.github+json'},
+              'api.github.com', empty404=True)
+    if not isinstance(d, dict):
+        return []
+    s = 'GitHub'
+    out = [_f('profil', f'https://github.com/{_q(target)}', 'profil GitHub', 'possible', s)]
+    for field, kind, rel in (('name', 'nom', 'nom affiché'), ('blog', 'url', 'site déclaré'),
+                             ('location', 'adresse', 'localisation déclarée'),
+                             ('company', 'organisation', 'entreprise déclarée'),
+                             ('created_at', 'date', 'compte créé le')):
+        v = _clean(d.get(field))
+        if field == 'created_at':
+            v = v[:10]
+        if field == 'blog' and v and not v.lower().startswith(('http://', 'https://')):
+            v = 'https://' + v
+        if v:
+            out.append(_f(kind, v, rel, 'possible', s, f'champ « {field} », déclaré par la personne'))
+    return out
+
+
+# --- Téléphone : hors ligne ---
+_CC = {
+    '1': 'États-Unis / Canada (+1)', '7': 'Russie / Kazakhstan', '20': 'Égypte', '27': 'Afrique du Sud',
+    '30': 'Grèce', '31': 'Pays-Bas', '32': 'Belgique', '33': 'France', '34': 'Espagne', '36': 'Hongrie',
+    '39': 'Italie', '40': 'Roumanie', '41': 'Suisse', '43': 'Autriche', '44': 'Royaume-Uni', '45': 'Danemark',
+    '46': 'Suède', '47': 'Norvège', '48': 'Pologne', '49': 'Allemagne', '51': 'Pérou', '52': 'Mexique',
+    '54': 'Argentine', '55': 'Brésil', '56': 'Chili', '57': 'Colombie', '58': 'Venezuela', '60': 'Malaisie',
+    '61': 'Australie', '62': 'Indonésie', '63': 'Philippines', '64': 'Nouvelle-Zélande', '65': 'Singapour',
+    '66': 'Thaïlande', '81': 'Japon', '82': 'Corée du Sud', '84': 'Viêt Nam', '86': 'Chine', '90': 'Turquie',
+    '91': 'Inde', '92': 'Pakistan', '98': 'Iran', '212': 'Maroc', '213': 'Algérie', '216': 'Tunisie',
+    '218': 'Libye', '221': 'Sénégal', '225': "Côte d'Ivoire", '233': 'Ghana', '234': 'Nigéria',
+    '237': 'Cameroun', '243': 'RD Congo', '251': 'Éthiopie', '254': 'Kenya', '351': 'Portugal',
+    '352': 'Luxembourg', '353': 'Irlande', '354': 'Islande', '358': 'Finlande', '359': 'Bulgarie',
+    '380': 'Ukraine', '385': 'Croatie', '420': 'Tchéquie', '421': 'Slovaquie', '961': 'Liban',
+    '962': 'Jordanie', '966': 'Arabie saoudite', '971': 'Émirats arabes unis', '972': 'Israël'}
+
+
+def phone(target, key, fetch):
+    e164 = '+' + RE_PHONE.match(_PHONE_SEP.sub('', target)).group(1)
+    s, out = 'analyse locale', [_f('téléphone', e164, 'format international (E.164)', 'vérifié', 'analyse locale',
+                                   'normalisé hors ligne')]
+    for n in (1, 2, 3):
+        c = _CC.get(e164[1:1 + n])
+        if c:
+            out.append(_f('pays', c, 'indicatif pays', 'possible', s,
+                          f'indicatif +{e164[1:1 + n]} ; type de ligne (mobile / fixe) et opérateur non '
+                          'disponibles hors ligne ; un numéro peut avoir été porté vers un autre pays'))
+            break
+    return out
+
+
+# --- IP : PTR et ASN ---
+def ptr(target, key, fetch):
+    name = ipaddress.ip_address(target).reverse_pointer
+    return [_f('domaine', _clean(a.get('data')).rstrip('.').lower(), 'nom inverse (PTR)', 'vérifié',
+               'DNS (Cloudflare DoH)', f'PTR, TTL {a.get("TTL", "?")}') for a in _doh(name, 'PTR', fetch)]
+
+
+def asn(target, key, fetch):
+    ip = ipaddress.ip_address(target)
+    rp = ip.reverse_pointer
+    q = rp[:-len('.in-addr.arpa')] + '.origin.asn.cymru.com' if ip.version == 4 \
+        else rp[:-len('.ip6.arpa')] + '.origin6.asn.cymru.com'
+    s, out = 'Team Cymru (DNS)', []
+    for a in _doh(q, 'TXT', fetch)[:1]:
+        p = [x.strip() for x in _txt(a).split('|')]
+        num = (p[0].split() or [''])[0]
+        if len(p) < 3 or not num.isdigit():
+            continue
+        out.append(_f('asn', 'AS' + num, "appartient à l'AS", 'vérifié', s))
+        out.append(_f('préfixe', _clean(p[1], 60), 'annoncé dans le préfixe', 'vérifié', s))
+        if p[2]:
+            out.append(_f('pays', _clean(p[2], 10), "pays d'enregistrement de l'AS", 'possible', s))
+        for b in _doh(f'AS{num}.asn.cymru.com', 'TXT', fetch)[:1]:
+            nm = [x.strip() for x in _txt(b).split('|')]
+            if len(nm) >= 5 and nm[4]:
+                out.append(_f('organisation', _clean(nm[4]), "nom de l'AS", 'vérifié', s, 'AS' + num))
+    return out
+
+
+# --- Domaine : technologies web ---
+class _SameHost(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        a = urllib.parse.urlparse(req.full_url).hostname or ''
+        b = urllib.parse.urlparse(newurl).hostname or ''
+        u = urllib.parse.urlparse(newurl)
+        if u.scheme not in ('http', 'https') or u.port is not None or \
+                a.removeprefix('www.') != b.removeprefix('www.'):  # shortcut: www.x == x, autre hôte refusé
+            raise EnrichError('Redirection vers un autre hôte refusée')
+        _public(b)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _public(host):
+    """Refuse un hôte qui résout vers une IP non publique (localhost, LAN, lien local...) : pas de SSRF."""
+    try:
+        ips = {i[4][0].split('%')[0] for i in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)}
+    except (OSError, UnicodeError):
+        raise EnrichError('Domaine introuvable') from None
+    # shortcut: vérif avant connexion, le rebinding DNS reste possible ; épingler l'IP si besoin
+    if not ips or not all(ipaddress.ip_address(i).is_global for i in ips):
+        raise EnrichError('Le domaine résout vers une adresse privée ou locale : requête refusée')
+
+
+def _page_fetch(url, headers):
+    """GET borné (200 Ko) ; renvoie (en-têtes en minuscules, corps)."""
+    _public(urllib.parse.urlparse(url).hostname or '')
+    req = urllib.request.Request(url, headers={'User-Agent': UA, **headers})
+    with urllib.request.build_opener(_SameHost).open(req, timeout=20) as r:
+        return {k.lower(): v for k, v in r.headers.items()}, r.read(200_000)
+
+
+def webtech(target, key, fetch):
+    r = _get(fetch or _page_fetch, f'https://{target}/', {}, target)
+    hdr, body = r if isinstance(r, tuple) else ({}, r)
+    hdr = {str(k).lower(): v for k, v in hdr.items()}
+    out = []
+    for h, rel in (('server', 'serveur web'), ('x-powered-by', 'propulsé par')):
+        if hdr.get(h):
+            out.append(_f('technologie', _clean(hdr[h], 100), rel, 'possible', 'en-tête HTTP', h))
+    html = bytes(body or b'')[:200_000].decode('utf-8', 'replace')
+    for tag in re.findall(r'<meta\s[^>]{0,500}>', html, re.I)[:200]:
+        n = re.search(r'name\s*=\s*["\']generator["\']', tag, re.I)
+        c = re.search(r'content\s*=\s*"([^"]{1,200})"|content\s*=\s*\'([^\']{1,200})\'', tag, re.I)
+        if n and c:
+            out.append(_f('technologie', _clean(c.group(1) or c.group(2), 100), 'générateur du site', 'possible',
+                          'balise meta', 'meta generator'))
+    return out
+
+
+def service_of(name, target=None):
+    """Service affiché dans la confirmation ; pour webtech : le domaine cible lui-même."""
+    if name == 'webtech' and target:
+        try:
+            return _norm(target)[0]
+        except EnrichError:
+            pass
+    return MODULES[name]['service']
+
+
+def derive(findings, target):
+    """Liens évidents entre catégories (email->domaine, url->hôte). Renvoie les nouveaux findings, sans doublon."""
+    have = {(f['kind'], f['value']) for f in findings}
+    out = []
+
+    def add(kind, value, rel):
+        if (kind, value) not in have and value:
+            have.add((kind, value))
+            out.append(_f(kind, value, rel, 'vérifié', 'dérivé'))
+
+    try:
+        t, k = _norm(target)
+    except EnrichError:
+        t, k = '', ''
+    if k == 'email':
+        add('domaine', t.rsplit('@', 1)[1].lower(), 'domaine de')
+    urls = ([t] if k == 'url' else []) + [f['value'] for f in findings
+                                          if f['kind'] == 'url' and f['source'] != 'Wayback Machine']
+    for u in urls:
+        try:
+            h = urllib.parse.urlparse(u).hostname or ''
+        except ValueError:
+            continue
+        add('ip' if _is_ip(h) else 'domaine', h.lower(), "hôte de l'URL")
+    return out
+
+
+def ips_for_asn(findings, limit=3):
+    """IP trouvées (DNS A/AAAA) que l'utilisateur peut ensuite passer aux modules ptr / asn."""
+    return [f['value'] for f in findings if f['kind'] == 'ip' and _is_ip(f['value'])][:limit]
+
+
 MODULES = {
     'dns': {'label': 'DNS (A, AAAA, MX, NS, TXT)', 'inputs': ('domain',), 'key': None,
             'service': 'cloudflare-dns.com', 'fn': dns},
@@ -255,8 +490,20 @@ MODULES = {
              'service': 'haveibeenpwned.com', 'fn': hibp},
     'shodan': {'label': 'Shodan (ports exposés connus, sans scan)', 'inputs': ('ip',), 'key': ('shodan', 'api_key'),
                'service': 'api.shodan.io', 'fn': shodan},
-    'nominatim': {'label': 'Adresse -> coordonnées (OpenStreetMap)', 'inputs': ('address',), 'key': None,
+    'nominatim': {'label': 'Adresse -> coordonnées (OpenStreetMap)', 'inputs': ('address', 'username'), 'key': None,
                   'service': 'nominatim.openstreetmap.org', 'fn': nominatim},
+    'email_dns': {'label': "DNS du domaine de l'email (MX, SPF, DMARC, jetable)", 'inputs': ('email',),
+                  'key': None, 'service': 'cloudflare-dns.com', 'fn': email_dns},
+    'github': {'label': 'Profil GitHub public', 'inputs': ('username',), 'key': None,
+               'service': 'api.github.com', 'fn': github},
+    'phone': {'label': 'Numéro : format et pays (hors ligne)', 'inputs': ('phone',), 'key': None,
+              'service': 'aucun (hors ligne)', 'fn': phone},
+    'ptr': {'label': 'DNS inverse (PTR)', 'inputs': ('ip',), 'key': None,
+            'service': 'cloudflare-dns.com', 'fn': ptr},
+    'asn': {'label': 'ASN, préfixe et pays (Team Cymru via DNS)', 'inputs': ('ip',), 'key': None,
+            'service': 'cloudflare-dns.com', 'fn': asn},
+    'webtech': {'label': 'Technologies web (GET sur le site)', 'inputs': ('domain',), 'key': None,
+                'service': 'le domaine cible', 'fn': webtech},
 }
 
 
