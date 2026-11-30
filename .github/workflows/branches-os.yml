@@ -1,4 +1,5 @@
-# À chaque push sur main : recrée les branches windows, mac et linux, sans les fichiers des autres systèmes.
+# À chaque push sur main : met à jour les branches windows, mac et linux, sans les fichiers des autres systèmes.
+# Un commit est ajouté à la suite de chaque branche (jamais de réécriture) : un simple « git pull » suffit chez l'utilisateur.
 name: Branches par système
 on:
   push:
@@ -10,17 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: |
           git config user.name amex-32
           git config user.email amex-32@users.noreply.github.com
           for os in windows mac linux; do
-            git checkout -q -B "$os" origin/main
+            if git rev-parse -q --verify "origin/$os" >/dev/null; then git checkout -q -B "$os" "origin/$os"; else git checkout -q -B "$os" origin/main; fi
+            # contenu exact de main, puis on retire ce qui ne sert pas à ce système
+            git rm -q -r --cached . && git clean -q -fdx && git checkout -q origin/main -- .
             case "$os" in
               windows) git rm -q -- launcher/icon.icns install.sh Installer.command launcher/sonar.sh launcher/Sonar.command ;;
               mac)     git rm -q -- launcher/icon.ico install.ps1 Installer.cmd launcher/Sonar.bat launcher/sonar.sh ;;
               linux)   git rm -q -- launcher/icon.ico launcher/icon.icns install.ps1 Installer.cmd launcher/Sonar.bat Installer.command launcher/Sonar.command ;;
             esac
             git rm -q -r -- .github
-            git commit -q -m "Version $os (générée depuis main)"
-            git push -q -f origin "$os"
+            git diff --cached --quiet || git commit -q -m "Version $os : $(git log -1 --format=%s origin/main)"
+            git push -q origin "$os"
           done
