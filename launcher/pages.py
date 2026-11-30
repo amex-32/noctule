@@ -1,5 +1,6 @@
 """Pages de l'interface : tableau de bord, investigations, rapports, paramètres (contrat : docs/ui-contract.md)."""
 import os
+import subprocess
 import threading
 import time
 import tkinter as tk
@@ -11,6 +12,7 @@ import analysis
 import assistant
 import dashboard
 import exports
+import imports
 import local_ai
 import plugins
 import security
@@ -84,6 +86,17 @@ class DashboardPage(_Page):
         ttk.Button(bar, text=tr('Investigations'), command=lambda: app.show('investigations')).pack(side='left', padx=6)
         ttk.Button(bar, text=tr('Graphe'), command=lambda: app.show('graph')).pack(side='left', padx=6)
         ttk.Button(bar, text=tr('Guide de démarrage'), command=self._guide).pack(side='left', padx=6)
+        ext = ttk.Frame(self)
+        ext.pack(anchor='w', pady=(0, 4))
+        ttk.Label(ext, text=tr('Outils externes'), style='H2.TLabel').pack(side='left', padx=(0, 8))
+        ttk.Button(ext, text=tr('Consensus'), command=self._consensus).pack(side='left', padx=(0, 6))
+        self.foca_btn = ttk.Button(ext, text=tr('FOCA'), command=self._foca)
+        self.foca_btn.pack(side='left', padx=6)
+        if os.name != 'nt':
+            self.foca_btn.configure(state='disabled')
+            ttk.Label(ext, text=tr('Windows uniquement'), style='Muted.TLabel').pack(side='left')
+        ttk.Label(ext, text=tr("Les rapports HTML de Consensus sont dans Reports/ : importez-les depuis une investigation."),
+                  style='Muted.TLabel').pack(side='left', padx=8)
         mid = ttk.Frame(self)
         mid.pack(fill='x', pady=(6, 0))
         mid.columnconfigure(0, weight=3, uniform='m')
@@ -136,6 +149,25 @@ class DashboardPage(_Page):
 
     def _guide(self):
         getattr(self.app, 'show_guide', lambda: None)()
+
+    def _consensus(self):
+        self.app.open_consensus()
+
+    def _foca(self):
+        """Lance FOCA s'il est installé ; sinon explique et ouvre la page officielle (rien n'est téléchargé)."""
+        tools = getattr(getattr(self.app, 'L', None), 'TOOLS_DIR', '')
+        exe = imports.find_foca(tools, settings.get('foca', 'path'))
+        if exe:
+            try:
+                subprocess.Popen([exe], cwd=os.path.dirname(exe))
+            except OSError as e:
+                messagebox.showerror(tr('FOCA'), dashboard.clean(e, 300), parent=self.winfo_toplevel())
+            return
+        messagebox.showinfo(tr('FOCA'), tr(
+            "FOCA (GPL-3.0, Windows uniquement) n'est pas installé. Prérequis : .NET Framework 4.7.1 et SQL Server. "
+            "La page officielle des versions va s'ouvrir : téléchargez et installez-le vous-même, puis indiquez "
+            "FOCA.exe dans Paramètres ([foca] path) ou placez-le sous Tools/FOCA."), parent=self.winfo_toplevel())
+        webbrowser.open(imports.FOCA_RELEASES)
 
     def refresh(self):
         L = self.app.L
@@ -232,6 +264,7 @@ class InvestigationsPage(_Page):
         self.arch_btn = ttk.Button(acts, text=tr('Archiver'), command=self._toggle_arch)
         self.arch_btn.pack(side='left', padx=6)
         ttk.Button(acts, text=tr('Exporter (JSON)'), command=self._export).pack(side='left')
+        ttk.Button(acts, text=tr('Importer un résultat…'), command=self._import_result).pack(side='left', padx=6)
         ttk.Button(acts, text=tr('Supprimer'), style='Danger.TButton', command=self._delete).pack(side='left', padx=6)
         nb = ttk.Notebook(self.detail)
         nb.pack(fill='both', expand=True)
@@ -335,6 +368,46 @@ class InvestigationsPage(_Page):
             self.app.db.update(inv['id'], **changed)
             self.app.set_active(inv['id'])
             self.refresh()
+
+    def _import_result(self, path=None, source=None):
+        """Importe un fichier (Consensus, FOCA...) comme résultats « import » : donnée pour l'analyse, jamais exécutée."""
+        inv = _active(self.app)
+        if not inv:
+            return
+        path = path or filedialog.askopenfilename(
+            parent=self.winfo_toplevel(), title=tr('Importer un résultat'),
+            filetypes=[(tr('Résultats'), ' '.join('*' + e for e in imports.EXTS))])
+        if not path:
+            return
+        source = source or self._ask_source()
+        if not source:
+            return
+        try:
+            lines = imports.extract(path)
+        except (OSError, ValueError) as e:
+            messagebox.showerror(tr('Importer un résultat'), dashboard.clean(e, 300), parent=self.winfo_toplevel())
+            return
+        tool = {'Consensus': 'Consensus', 'FOCA': 'FOCA'}.get(source, 'Import')
+        self.app.db.add_results(inv['id'], tool, lines, kind='import')
+        self.app.db.event(inv['id'], 'import', tool,
+                          dashboard.clean(tr('{n} ligne(s) importée(s) depuis {f}', n=len(lines), f=os.path.basename(path)), 200))
+        self.refresh()
+
+    def _ask_source(self):
+        top = tk.Toplevel(self.winfo_toplevel())
+        top.title(tr('Source'))
+        top.transient(self.winfo_toplevel())
+        var, out = tk.StringVar(value='Consensus'), []
+        for s, label in (('Consensus', 'Consensus'), ('FOCA', 'FOCA'), ('Autre', tr('Autre'))):
+            ttk.Radiobutton(top, text=label, value=s, variable=var).pack(anchor='w', padx=14, pady=2)
+
+        def ok():
+            out.append(var.get())
+            top.destroy()
+        ttk.Button(top, text=tr('Importer'), command=ok).pack(pady=8)
+        top.grab_set()
+        self.wait_window(top)
+        return out[0] if out else None
 
     def _toggle_arch(self):
         inv = _active(self.app)
