@@ -6,6 +6,7 @@
 - « Dossier de l'IA locale » : tout dans un seul dossier (modèles dans `models`, Ollama dans `Ollama`) ; nouveau réglage `[ai] home`.
 - « Déplacer les modèles ici » : rapatrie les modèles existants sans écrasement.
 - Assistant : menu des investigations et menu des modèles installés.
+- Page « IA locale » : avertissement si le dossier des modèles de l'application Ollama (Windows, « Model location ») diffère de celui de Sonar ; cause fréquente du 404.
 - Textes gris d'aide dans les champs vides (assistant, enrichissement, graphe, investigations).
 - Graphe : bouton « Suggestions IA » ; l'IA propose entités et liens, rien n'est ajouté sans revue et confirmation.
 
