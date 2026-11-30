@@ -257,6 +257,15 @@ with tempfile.TemporaryDirectory() as d:
     assert page.sel == e2
     page.fit()
     page.relayout()
+    # bouton Suggestions IA : délègue à l'onglet Suggestions de l'assistant
+    class _Asst:
+        nb = type('NB', (), {'select': lambda s, t: calls.append(('tab', t))})()
+        t_sug = 'sug'
+        def ai_suggest(self): calls.append('ai')
+    calls, app.pages = [], {'assistant': _Asst()}
+    app.show = lambda n: calls.append(('show', n))
+    page.ai_suggest()
+    assert calls == [('show', 'assistant'), ('tab', 'sug'), 'ai'], calls
     # --- phase 14 : filtres, clusters, panneau lien, validation IA, export, comparaison
     from tkinter import filedialog, messagebox
     asked = []

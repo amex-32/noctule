@@ -114,3 +114,62 @@ def text_dialog(root, title, intro, text, ok='Envoyer', cancel='Annuler'):
     top.grab_set()
     root.wait_window(top)
     return answer['v']
+
+
+def hint(widget, text):
+    """Texte d'aide grisé (exemple) dans un Entry, Combobox éditable ou Text vide et sans focus.
+    Étiquette superposée : la valeur du champ n'est jamais modifiée. `text` : chaîne ou fonction sans argument.
+    La couleur est lue dans C à chaque affichage ; vérifier avec `bool(widget._hint.place_info())`."""
+    is_text = isinstance(widget, tk.Text)
+    bg = widget.cget('background') if is_text else C['field']
+    font_ = widget.cget('font') if is_text else getattr(widget.winfo_toplevel(), 'fonts', {}).get('base', 'TkDefaultFont')
+    lbl = tk.Label(widget, bg=bg, fg=C['muted'], font=font_, anchor='nw' if is_text else 'w', justify='left',
+                   cursor='xterm', borderwidth=0, padx=0, pady=0)
+    widget._hint = lbl
+    state = {'focus': False}
+
+    def empty():
+        return not (widget.get('1.0', 'end-1c') if is_text else widget.get())
+
+    def update(*_):
+        try:
+            if empty() and not state['focus']:
+                lbl.configure(text=text() if callable(text) else text, fg=C['muted'], bg=bg)
+                if is_text:
+                    lbl.configure(wraplength=max(widget.winfo_width() - 12, 60))
+                    lbl.place(x=5, y=3, relwidth=1, width=-10)
+                else:
+                    lbl.place(x=6, rely=0.5, anchor='w', relwidth=1, width=-30)
+            else:
+                lbl.place_forget()
+        except tk.TclError:  # widget détruit
+            pass
+
+    def focus(on):
+        state['focus'] = on
+        update()
+    widget.bind('<FocusIn>', lambda e: focus(True), add='+')
+    widget.bind('<FocusOut>', lambda e: focus(False), add='+')
+    widget.bind('<KeyRelease>', update, add='+')
+    widget.bind('<ButtonRelease-1>', update, add='+')
+    widget.bind('<<ComboboxSelected>>', update, add='+')
+    widget.bind('<Configure>', update, add='+')
+    lbl.bind('<Button-1>', lambda e: widget.focus_set())
+    if is_text:  # insertions et effacements programmatiques
+        def modified(_e=None):
+            if widget.edit_modified():
+                widget.edit_modified(False)
+                update()
+        widget.bind('<<Modified>>', modified, add='+')
+    else:
+        try:
+            var = widget.cget('textvariable')
+            if var:
+                widget.tk.globalgetvar(var)  # existe
+                widget.tk.call('trace', 'add', 'variable', var, 'write', widget.register(lambda *a: widget.after_idle(update)))  # Entry se met à jour après nous
+        except tk.TclError:
+            pass
+    lbl.refresh = update
+    widget.after_idle(update)
+    update()
+    return lbl

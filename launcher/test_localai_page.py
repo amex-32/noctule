@@ -47,7 +47,7 @@ INFO = {'os': 'Windows', 'arch': 'AMD64', 'cpu': 'Test CPU', 'cores': 8, 'ram_to
         'disk_free': 500 * 1024 ** 3}
 hardware.detect = lambda *a, **k: INFO
 local_ai.version = lambda *a, **k: '0.0-test'
-local_ai.find_binary = lambda: 'C:/ollama/ollama.exe'
+local_ai.find_binary = lambda *a: 'C:/ollama/ollama.exe'
 local_ai.installed = lambda *a, **k: [
     {'name': 'qwen3:8b', 'size': 5 * 1024 ** 3, 'modified': '', 'details': {}},
     {'name': 'monmodele:1b', 'size': 1024 ** 3, 'modified': '', 'details': {}}]
@@ -93,6 +93,21 @@ with tempfile.TemporaryDirectory() as d:
     open(f, 'w').close()
     page.set_models(f)
     assert 'dossier' in saved['err'] and page.mdir == target
+# dossier de l'IA locale : models_dir vidé s'il est vide, <dossier>/models utilisé ; models_dir avec modèles gardé
+with tempfile.TemporaryDirectory() as d:
+    saved.clear()
+    page.mdir = os.path.join(d, 'vide')
+    os.makedirs(page.mdir)
+    home = os.path.join(d, 'ia')
+    page.set_home(home)
+    assert saved[('ai', 'home')] == home and saved[('ai', 'models_dir')] == ''
+    assert page._models() == os.path.join(home, 'models') and page.home_txt['text'] == home
+    old = os.path.join(d, 'ancien')
+    os.makedirs(os.path.join(old, 'manifests', 'x'))
+    open(os.path.join(old, 'manifests', 'x', 'm'), 'w').close()
+    page.mdir = old
+    page.set_home(home)
+    assert saved[('ai', 'models_dir')] == old and page._models() == old  # compatibilité : modèles existants gardés
 page.destroy()
 root.destroy()
 print('test_localai_page OK')

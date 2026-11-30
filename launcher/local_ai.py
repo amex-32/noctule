@@ -162,13 +162,15 @@ def pull(base, model, progress=None, cancel=None, timeout=60):
 
 
 # --- installation et démarrage
-def find_binary():
-    """Chemin de l'exécutable ollama s'il est installé, sinon None."""
+def find_binary(home=''):
+    """Chemin de l'exécutable ollama s'il est installé, sinon None. home : dossier de l'IA locale (Windows : <home>\\Ollama)."""
     exe = shutil.which('ollama')
     if exe:
         return exe
     cands = []
     if WIN:
+        if home:
+            cands.append(os.path.join(home, 'Ollama', 'ollama.exe'))
         cands.append(os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'Ollama', 'ollama.exe'))
     elif MAC:
         for root in ('/Applications', os.path.expanduser('~/Applications')):
@@ -278,27 +280,30 @@ def verify_mac(app):
     return ok.returncode == 0 and gk.returncode == 0
 
 
-def install(progress=None, cancel=None):
+def install(progress=None, cancel=None, home=''):
     """Windows / macOS : télécharge, vérifie et lance l'installation officielle. Ne remplace jamais
-    une installation existante. Renvoie un message ; lève OllamaError en cas de problème."""
-    if find_binary():
+    une installation existante. Renvoie un message ; lève OllamaError en cas de problème.
+    home : sous Windows, Ollama est installé dans <home>\\Ollama."""
+    if find_binary(home):
         raise OllamaError(tr('Ollama est déjà installé : rien à faire.'))
     plan = install_plan()
     if plan['kind'] not in ('installer', 'app'):
         raise OllamaError(tr('Installation automatique indisponible sur ce système.'))
     work = tempfile.mkdtemp(prefix='sonar-ollama-')
     try:
-        return _install(plan, work, progress, cancel)
+        return _install(plan, work, progress, cancel, home)
     finally:  # shortcut: l'installateur Windows en cours est verrouillé et reste dans %TEMP% ; tout le reste est supprimé
         shutil.rmtree(work, ignore_errors=True)
 
 
-def _install(plan, work, progress, cancel):
+def _install(plan, work, progress, cancel, home=''):
     if plan['kind'] == 'installer':
         exe = download(plan['url'], os.path.join(work, 'OllamaSetup.exe'), progress, cancel)
         if not verify_windows(exe):
             raise OllamaError(tr("Signature de l'installateur invalide : installation annulée."))
-        subprocess.Popen([exe])
+        # /DIR="chemin" : option officielle de l'installateur Windows (https://docs.ollama.com/windows,
+        # « Install location »). Chaîne brute : l'installateur attend /DIR="..." tel quel.
+        subprocess.Popen(f'"{exe}" /DIR="{os.path.join(home, "Ollama")}"' if home else [exe])
         return tr("Installateur lancé : suivez ses étapes, puis cliquez sur « Actualiser ».")
     if plan['kind'] == 'app':
         z = download(plan['url'], os.path.join(work, 'Ollama-darwin.zip'), progress, cancel)
@@ -321,9 +326,109 @@ def _install(plan, work, progress, cancel):
     raise OllamaError(tr('Installation automatique indisponible sur ce système.'))
 
 
-def models_dir(chosen=''):
-    """Dossier des modèles : choix de l'utilisateur, sinon variable OLLAMA_MODELS, sinon ~/.ollama/models."""
-    return chosen or os.environ.get('OLLAMA_MODELS') or os.path.join(os.path.expanduser('~'), '.ollama', 'models')
+def models_dir(chosen='', home=''):
+    """Dossier des modèles : choix explicite (models_dir, prioritaire : compatibilité), sinon <home>\\models,
+    sinon variable OLLAMA_MODELS, sinon ~/.ollama/models."""
+    return (chosen or (os.path.join(home, 'models') if home else '') or os.environ.get('OLLAMA_MODELS')
+            or os.path.join(os.path.expanduser('~'), '.ollama', 'models'))
+
+
+def model_files(root):
+    """[(chemin relatif, taille)] des fichiers de blobs/ et manifests/ sous root."""
+    out = []
+    for sub in ('blobs', 'manifests'):  # blobs d'abord : un manifeste n'arrive qu'avec ses blobs
+        for d, _, names in os.walk(os.path.join(root, sub)):
+            out += [(os.path.relpath(os.path.join(d, n), root), os.path.getsize(os.path.join(d, n))) for n in names]
+    return out
+
+
+def has_models(path):
+    return bool(path) and any(n for _, _, n in os.walk(os.path.join(path, 'manifests')))
+
+
+def migration_source(dst, previous=()):
+    """Ancien dossier contenant des modèles à déplacer vers dst (vide de modèles), sinon None."""
+    if has_models(dst):
+        return None
+
+    def same(a, b):
+        return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+    for c in (*previous, os.environ.get('OLLAMA_MODELS'), os.path.join(os.path.expanduser('~'), '.ollama', 'models')):
+        if c and not same(c, dst) and has_models(c):
+            return c
+    return None
+
+
+def move_models(src, dst, progress=None, cancel=None):
+    """Déplace blobs/ et manifests/ de src vers dst. Ollama doit être arrêté (vérifié par l'appelant).
+    Jamais d'écrasement : un fichier déjà présent de taille différente annule tout avant de déplacer ;
+    de même taille, il est ignoré (reprise après interruption) et la source reste. Même disque : os.replace ;
+    sinon copie vérifiée (taille) puis suppression de la source, fichier par fichier : en cas d'échec rien n'est perdu.
+    Renvoie {'moved', 'skipped', 'bytes'}."""
+    if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(dst)):
+        raise OllamaError(tr('Source et destination identiques.'))
+    files = model_files(src)
+    if not files:
+        raise OllamaError(tr('Aucun modèle à déplacer.'))
+    for rel, size in files:
+        t = os.path.join(dst, rel)
+        if os.path.exists(t) and os.path.getsize(t) != size:
+            raise OllamaError(tr('Conflit : {v} existe déjà dans la destination. Rien n’a été déplacé.', v=t))
+    total, done, moved, skipped, t0 = sum(s for _, s in files), 0, 0, 0, time.monotonic()
+
+    def tick(n=0):
+        nonlocal done
+        done += n
+        if progress:
+            progress({'status': 'déplacement', 'completed': done, 'total': total,
+                      'speed': done / max(time.monotonic() - t0, 1e-6)})
+    try:
+        for rel, size in files:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled(tr('Déplacement annulé : relancez-le pour continuer.'))
+            s, t = os.path.join(src, rel), os.path.join(dst, rel)
+            os.makedirs(os.path.dirname(t), exist_ok=True)
+            if os.path.exists(t):
+                skipped += 1
+                tick(size)
+                continue
+            try:
+                os.replace(s, t)
+                tick(size)
+            except OSError:  # autre disque : copie vérifiée puis suppression
+                _copy_verified(s, t, size, tick, cancel)
+                os.remove(s)
+            moved += 1
+    except OSError as e:
+        raise OllamaError(tr('Déplacement interrompu : {v}. Les fichiers non déplacés restent dans la source.', v=e)) from None
+    for sub in ('blobs', 'manifests'):  # dossiers vides laissés derrière
+        for d, _, _ in os.walk(os.path.join(src, sub), topdown=False):
+            try:
+                os.rmdir(d)
+            except OSError:
+                pass
+    return {'moved': moved, 'skipped': skipped, 'bytes': total}
+
+
+def _copy_verified(s, t, size, tick, cancel):
+    part = t + '.part'
+    try:
+        with open(s, 'rb') as fi, open(part, 'wb') as fo:
+            while True:
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled(tr('Déplacement annulé : relancez-le pour continuer.'))
+                b = fi.read(1 << 20)
+                if not b:
+                    break
+                fo.write(b)
+                tick(len(b))
+        if os.path.getsize(part) != size:
+            raise OSError(tr('copie incomplète de {v}', v=os.path.basename(s)))
+        os.replace(part, t)
+    except BaseException:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
 
 
 def check_models_dir(path):

@@ -152,6 +152,13 @@ models_dir =        ; vide = dossier par défaut d'Ollama
 
 (The comments are in French in the file: an empty `endpoint` means `http://localhost:11434`, an empty `models_dir` means Ollama's default folder.)
 
+## Local AI folder
+
+"Local AI" page, **Local AI folder → Choose…** (e.g. `D:\Amex\local_ia`): everything goes in this folder.
+- Models in `<folder>\models`, Ollama installed in `<folder>\Ollama` (Windows, if not already installed).
+- Models elsewhere? Quit Ollama, then **Move models here**. Nothing is overwritten; on another disk, each file is copied and checked before the source is deleted.
+- Restart Ollama afterwards. A 404 "model not found" error means Ollama reads another folder.
+
 ## Models folder
 
 By default, Ollama stores models in `~/.ollama/models` (Windows: `C:\Users\<you>\.ollama\models`). For another disk: "Local AI" page, **Models folder → Choose…**.

@@ -150,6 +150,13 @@ keep_alive = 5m
 models_dir =        ; vide = dossier par défaut d'Ollama
 ```
 
+## Dossier de l'IA locale
+
+Page « IA locale », **Dossier de l'IA locale → Choisir…** (ex. `D:\Amex\local_ia`) : tout se range dans ce dossier.
+- Modèles dans `<dossier>\models`, Ollama installé dans `<dossier>\Ollama` (Windows, s'il n'est pas déjà installé).
+- Des modèles existent ailleurs ? Quittez Ollama, puis **Déplacer les modèles ici**. Rien n'est écrasé ; sur un autre disque, chaque fichier est copié et vérifié avant d'être supprimé de la source.
+- Redémarrez Ollama ensuite. Une erreur 404 « model not found » veut dire qu'Ollama lit un autre dossier.
+
 ## Dossier des modèles
 
 Par défaut, Ollama range les modèles dans `~/.ollama/models` (Windows : `C:\Users\<vous>\.ollama\models`). Pour un autre disque : page « IA locale », **Dossier des modèles → Choisir…**.

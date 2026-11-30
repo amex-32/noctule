@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 import analysis
 import assistant
 import enrich
+import local_ai
 import plugins
 import security
 import settings
@@ -53,6 +54,8 @@ class EnrichPage(ttk.Frame):
         self.entry = ttk.Entry(row, textvariable=self.var)
         self.entry.pack(side='left', fill='x', expand=True)
         self.entry.bind('<Return>', lambda e: self.analyse())
+        theme.hint(self.entry, tr("Cible à analyser, ex. : exemple.com, 93.184.216.34, jean@exemple.com, "
+                                  "https://exemple.com/page, jdoe42"))
         ttk.Button(row, text=tr('Analyser'), command=self.analyse).pack(side='left', padx=(8, 0))
         self.box = ttk.Frame(self)
         self.box.pack(fill='x', padx=16)
@@ -656,8 +659,27 @@ class AssistantPage(ttk.Frame):
 
     # --- construction
     def _build_chat(self, p):
+        sel = ttk.Frame(p)
+        sel.pack(fill='x', pady=(8, 0))
+        ttk.Label(sel, text=tr('Investigation')).pack(side='left')
+        self.inv_var, self.inv_ids = tk.StringVar(), {}
+        self.inv_cb = ttk.Combobox(sel, textvariable=self.inv_var, state='readonly', width=34)
+        self.inv_cb.pack(side='left', padx=(6, 16))
+        self.inv_cb.bind('<<ComboboxSelected>>', lambda e: self._pick_inv())
+        ttk.Label(sel, text=tr('Modèle')).pack(side='left')
+        self.model_var = tk.StringVar()
+        self.model_cb = ttk.Combobox(sel, textvariable=self.model_var, width=28)
+        self.model_cb.pack(side='left', padx=6)
+        self.model_cb.bind('<<ComboboxSelected>>', lambda e: self._save_model())
+        self.model_cb.bind('<Return>', lambda e: self._save_model())
+        self.model_note = ttk.Label(p, text='', style='Muted.TLabel', wraplength=760, justify='left')
+        self.model_note.pack(anchor='w')
+        self.need_inv = ttk.Label(p, text=tr('Sélectionnez une investigation pour lancer la discussion'),
+                                  foreground=theme.C['danger'])
         self.q = tk.Text(p, height=5, wrap='word', font=self.app.fonts['base'])
         self.q.pack(fill='x', pady=8)
+        theme.hint(self.q, tr("Posez une question sur l'investigation sélectionnée, ex. : quels comptes semblent "
+                              "liés à cet e-mail ?"))
         self.attach = tk.BooleanVar(value=True)
         self.chk = ttk.Checkbutton(p, text=tr("Joindre les données de l'investigation active"), variable=self.attach)
         self.chk.pack(anchor='w')
@@ -741,15 +763,105 @@ class AssistantPage(ttk.Frame):
             self.info.configure(text=tr("Assistant désactivé. Choisissez comment l'utiliser :"))
             self.choices.pack(fill='x', padx=16, pady=(6, 0), before=self.nb)
         else:
-            label, _, default = assistant.PROVIDERS[cfg['provider']]
-            where = 'externe' if assistant.is_external(cfg) else 'local'
-            self.info.configure(text=tr('Fournisseur : {label} · modèle {v} · {where}', label=label, v=cfg['model'] or default, where=where))
+            self._info(cfg)
             self.choices.pack_forget()
-        has = bool(self.app.active and self.app.db.get(self.app.active))
-        self.chk.configure(state='normal' if has else 'disabled')
+        rows = self.app.db.search('')
+        self.inv_ids = {}
+        for r in rows:  # noms en double : la cible les distingue
+            label = r['name'] if r['name'] not in self.inv_ids else f"{r['name']} ({r['target']})"
+            self.inv_ids[label] = r['id']
+        self.inv_cb.configure(values=list(self.inv_ids))
+        cur = self.app.active if self.app.active and self.app.db.get(self.app.active) else None
+        self.inv_var.set(next((k for k, v in self.inv_ids.items() if v == cur), ''))
         self.inv_tree.delete(*self.inv_tree.get_children())
-        for r in self.app.db.search(''):
+        for r in rows:
             self.inv_tree.insert('', 'end', iid=r['id'], values=(r['name'], r['target']))
+        self._sync()
+        self._load_models(cfg)
+
+    def _info(self, cfg):
+        label, _, default = assistant.PROVIDERS[cfg['provider']]
+        where = 'externe' if assistant.is_external(cfg) else 'local'
+        self.info.configure(text=tr('Fournisseur : {label} · modèle {v} · {where}', label=label, v=cfg['model'] or default, where=where))
+
+    def _has_inv(self):
+        return bool(self.app.active and self.app.db.get(self.app.active))
+
+    def _sync(self):
+        """Investigation choisie : active envoi et analyses ; sinon message explicite."""
+        has = self._has_inv()
+        self.chk.configure(state='normal' if has else 'disabled')
+        for b in (self.send_btn, self.corr_btn, self.ai_btn):
+            b.configure(state='normal' if has and not self.busy else 'disabled')
+        if has:
+            self.need_inv.pack_forget()
+        else:
+            self.need_inv.pack(anchor='w', before=self.q)
+
+    def _pick_inv(self):
+        inv = self.inv_ids.get(self.inv_var.get())
+        if inv:
+            self.app.set_active(inv)  # même mécanisme que le reste de l'application
+            self._sync()  # set_active ne rafraîchit que la page affichée
+
+    # --- choix du modèle
+    ABSENT = tr(' (absent)')
+
+    def _load_models(self, cfg):
+        """Liste des modèles : installés (Ollama, en thread) pour le fournisseur local, défaut + configuré sinon."""
+        if not assistant.enabled(cfg):
+            self.model_cb.configure(state='disabled', values=[])
+            self.model_var.set('')
+            self.model_note.configure(text='')
+            return
+        default = assistant.PROVIDERS[cfg['provider']][2]
+        cur = cfg['model'] or default
+        self.model_cb.configure(state='normal')
+        self.model_var.set(cur)
+        if cfg['provider'] != 'local':
+            self.model_cb.configure(values=list(dict.fromkeys([default, cur])))
+            self.model_note.configure(text='')
+            return
+        self.model_cb.configure(values=[cur])
+        self.model_note.configure(text=tr('Recherche des modèles installés…'))
+
+        def work():
+            try:
+                base = local_ai.base_url(cfg.get('endpoint', ''))
+                names = [m['name'] for m in local_ai.installed(base)]
+                self.app.ui(self._models_ready, cur, names, '')
+            except Exception as e:
+                self.app.ui(self._models_ready, cur, None, security.redact(str(e), self.app.secrets()))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _models_ready(self, cur, names, err):
+        if not _alive(self):
+            return
+        if names is None:  # Ollama injoignable : on garde la valeur courante
+            self.model_note.configure(text=tr('Ollama injoignable : {v}', v=err))
+            return
+        absent = cur not in names
+        self.model_cb.configure(values=names + ([cur + self.ABSENT] if absent else []))
+        if absent:
+            self.model_var.set(cur + self.ABSENT)
+            self.model_note.configure(text=tr("Modèle absent d'Ollama : téléchargez-le dans la page IA locale."))
+        else:
+            self.model_note.configure(text='')
+
+    def _save_model(self):
+        model = self.model_var.get().strip()
+        if model.endswith(self.ABSENT):
+            model = model[:-len(self.ABSENT)].strip()
+        cfg = settings.ai_config()
+        if not model or not assistant.enabled(cfg) or model == cfg['model']:
+            return
+        try:
+            settings.put('ai', 'model', model)
+        except ValueError as exc:
+            messagebox.showerror(tr('Paramètres'), str(exc))
+            return
+        self._info(dict(cfg, model=model))
+        self.status.configure(text=tr('Modèle enregistré'))
 
     # --- discussion
     def clear(self):
@@ -783,7 +895,7 @@ class AssistantPage(ttk.Frame):
         if self.busy:
             return
         question = self.q.get('1.0', 'end').strip()
-        if not question:
+        if not question or not self._has_inv():
             return
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
@@ -819,7 +931,7 @@ class AssistantPage(ttk.Frame):
     def _end(self):
         self.busy = False
         if _alive(self):
-            self.send_btn.configure(state='normal')
+            self._sync()
             self.status.configure(text='')
 
     def _ok(self, cfg, question, res, active, data=None):
