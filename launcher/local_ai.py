@@ -176,15 +176,17 @@ def find_binary():
     return next((c for c in cands if c and os.path.isfile(c)), None)
 
 
-def start(binary):
-    """Démarre le service en arrière-plan (sans console). Ne fait rien s'il répond déjà."""
+def start(binary, models=''):
+    """Démarre le service en arrière-plan (sans console). Ne fait rien s'il répond déjà.
+    models : dossier des modèles choisi (transmis par OLLAMA_MODELS), vide = celui d'Ollama."""
     if version():
         return
+    env = {**os.environ, 'OLLAMA_MODELS': models} if models else None
     app = binary.split('/Contents/')[0] if MAC and '.app/' in binary else None
     if app:
-        subprocess.Popen(['open', '-a', app])
+        subprocess.Popen(['open', '-a', app] + (['--env', f'OLLAMA_MODELS={models}'] if models else []))
         return
-    subprocess.Popen([binary, 'serve'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+    subprocess.Popen([binary, 'serve'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, env=env,
                      stderr=subprocess.DEVNULL, creationflags=NO_WINDOW, start_new_session=not WIN)
 
 
@@ -317,9 +319,38 @@ def _install(plan, work, progress, cancel):
     raise OllamaError('Installation automatique indisponible sur ce système.')
 
 
-def models_dir():
-    """Dossier des modèles (variable OLLAMA_MODELS, sinon ~/.ollama/models)."""
-    return os.environ.get('OLLAMA_MODELS') or os.path.join(os.path.expanduser('~'), '.ollama', 'models')
+def models_dir(chosen=''):
+    """Dossier des modèles : choix de l'utilisateur, sinon variable OLLAMA_MODELS, sinon ~/.ollama/models."""
+    return chosen or os.environ.get('OLLAMA_MODELS') or os.path.join(os.path.expanduser('~'), '.ollama', 'models')
+
+
+def check_models_dir(path):
+    """Valide un dossier choisi pour les modèles et le crée si besoin. Renvoie le chemin absolu."""
+    path = (path or '').strip()
+    if not path:
+        raise OllamaError('Aucun dossier choisi.')
+    path = os.path.abspath(os.path.expanduser(path))
+    if os.path.isfile(path):
+        raise OllamaError('Choisissez un dossier, pas un fichier.')
+    try:
+        os.makedirs(path, exist_ok=True)
+        probe = os.path.join(path, '.sonar-write-test')
+        with open(probe, 'w') as f:
+            f.write('ok')
+        os.remove(probe)
+    except OSError as e:
+        raise OllamaError(f"Dossier inutilisable (droits d'écriture ?) : {e}") from None
+    return path
+
+
+def remember_models_dir(path):
+    """Windows : enregistre OLLAMA_MODELS pour le compte (sans admin) ; Ollama la lit à son prochain démarrage."""
+    if not WIN:
+        raise OllamaError('Disponible seulement sous Windows.')
+    r = subprocess.run(['setx', 'OLLAMA_MODELS', path], capture_output=True, text=True, timeout=15,
+                       creationflags=NO_WINDOW)
+    if r.returncode:
+        raise OllamaError("Impossible d'enregistrer la variable OLLAMA_MODELS.")
 
 
 def free_disk(path=None):

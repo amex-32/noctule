@@ -48,7 +48,7 @@ Statuts : fait (testé), en cours, à faire.
 | Phase | Contenu | Statut |
 |---|---|---|
 | 10 | IA locale (Ollama) : détection, installation guidée, catalogue, téléchargement, ressources | fait |
-| 11 | Intelligence augmentée : analyse d'investigation, corrélations, analyse par lots, suggestions validées, chat avec sources | à faire |
+| 11 | Intelligence augmentée : analyse d'investigation, corrélations, analyse par lots, suggestions validées, chat avec sources | fait |
 | 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | à faire |
 | 13 | Enrichissement avancé | à faire |
 | 14 | Graphe avancé | à faire |
@@ -56,6 +56,20 @@ Statuts : fait (testé), en cours, à faire.
 | 16 | Tableau de bord et ergonomie | à faire |
 | 17 | Tests multi-systèmes et distribution | à faire |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 11 : intelligence augmentée
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Corrélations sans IA : valeur trouvée par plusieurs outils, même pseudo sur plusieurs plateformes, email ↔ pseudo, domaine d'email (hors webmails), pseudos proches | `analysis.py` | `test_analysis.py` | fait |
+| Suggestions IA : JSON strict, types et tailles contrôlés, confiance forcée à « hypothèse », 30 au plus | `analysis.py` | `test_analysis.py` | fait |
+| Validation : rien n'entre dans le graphe sans « Ajouter la sélection » ; jamais « vérifié » | `analysis.py`, `intel.py` | `test_analysis.py`, `test_assistant_page.py` | fait |
+| Analyse par lots (corrélations + synthèse IA facultative), annulable, une confirmation pour tout envoi externe | `analysis.py`, `intel.py` | tests | fait |
+| Discussion avec historique (10 derniers messages) et sources citées `[E<id>]` ; sources inconnues signalées | `assistant.py`, `analysis.py` | `test_assistant.py`, `test_analysis.py` | fait |
+
+Revue sécurité (8 corrections) : ajout au graphe figé avant la confirmation, regex bornées (ReDoS), lot envoyé tel que confirmé, URL malformées tolérées, historique masqué avec les secrets actuels, caractères bidi refusés.
+
+Limites : plateforme d'un profil estimée par les deux derniers éléments du nom d'hôte (`co.uk` mal géré) ; interface testée sans vrai fournisseur d'IA.
 
 ### Phase 10 : IA locale
 

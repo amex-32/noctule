@@ -1,11 +1,12 @@
 """Page « IA locale » : installation guidée d'Ollama, choix et téléchargement d'un modèle (rien d'automatique)."""
 import os
 import re
+import subprocess
 import threading
 import time
 import tkinter as tk
 import webbrowser
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 import hardware
 import local_ai
@@ -108,7 +109,18 @@ class LocalAIPage(ttk.Frame):
         self.eco = tk.BooleanVar(value=self.ka.get() == '0')
         ttk.Checkbutton(ka, text='Mode économie (libère la mémoire tout de suite)', variable=self.eco,
                         command=self.toggle_eco).pack(side='left', padx=12)
+        md = ttk.Frame(self)
+        md.pack(fill='x', padx=16, pady=(0, 14))
+        self.mdir = settings.get('ai', 'models_dir')
+        self.restart_needed = False  # dossier changé alors qu'Ollama tournait déjà
+        ttk.Label(md, text='Dossier des modèles :').pack(side='left')
+        self.mdir_txt = ttk.Label(md, text=self._models(), style='Muted.TLabel')
+        self.mdir_txt.pack(side='left', padx=6)
+        ttk.Button(md, text='Choisir…', command=self.choose_models).pack(side='left')
         self._buttons()
+
+    def _models(self):
+        return local_ai.models_dir(self.mdir)
 
     # --- données
     def refresh(self):
@@ -119,7 +131,7 @@ class LocalAIPage(ttk.Frame):
 
     def _hw_work(self):
         try:
-            info = hardware.detect(local_ai.models_dir())
+            info = hardware.detect(self._models())
         except Exception:
             self.app.log.exception('détection du matériel')
             info = None
@@ -141,7 +153,7 @@ class LocalAIPage(ttk.Frame):
             self.hw_txt.configure(text=(
                 f"{info['os']} {info['arch']} · CPU : {info['cpu']} ({info['cores']} cœurs)\n"
                 f"RAM : {h(info['ram_total'])} au total, {h(info['ram_free'])} libre · GPU : {gpus}\n"
-                f"Disque libre ({local_ai.models_dir()}) : {h(info['disk_free'])}\n{why}"))
+                f"Disque libre ({self._models()}) :{h(info['disk_free'])}\n{why}"))
         self._fill()
         self._steps()
 
@@ -170,6 +182,8 @@ class LocalAIPage(ttk.Frame):
             return
         self.base, self.state = base, st
         b, v = st['bin'], st['ver']
+        if not v:
+            self.restart_needed = False  # service arrêté : le prochain démarrage prendra le bon dossier
         self.ol_txt.configure(text=f"Programme : {b or 'non trouvé'} · Service : "
                                    f"{('version ' + v) if v else 'arrêté'} · {base}"
                                    + (f"\n{st['err']}" if st['err'] else ''))
@@ -333,7 +347,7 @@ class LocalAIPage(ttk.Frame):
         self._say('Démarrage du service…')
 
         def work():
-            local_ai.start(b)
+            local_ai.start(b, self.mdir)
             for _ in range(20):  # attend jusqu'à ~10 s
                 if local_ai.version(self.base):
                     return 'Service démarré.'
@@ -352,7 +366,12 @@ class LocalAIPage(ttk.Frame):
         m = model_catalog.by_tag(tag or '')
         if not m or not self.state['ver'] or self.busy:
             return
-        free = local_ai.free_disk()
+        if self.restart_needed:
+            messagebox.showwarning('Dossier des modèles', (
+                "Ollama tourne encore avec l'ancien dossier. Quittez Ollama (icône près de l'horloge), "
+                "puis cliquez sur « Démarrer le service » avant de télécharger."))
+            return
+        free = local_ai.free_disk(self._models())
         need = m['download_gb'] * GB
         if free is not None and free < need * 1.2:
             messagebox.showwarning('Espace disque', f"Espace insuffisant : {local_ai.human(free)} libres, "
@@ -360,7 +379,7 @@ class LocalAIPage(ttk.Frame):
             return
         if not messagebox.askyesno('Télécharger un modèle', (
                 f"Modèle : {tag}\nTaille : environ {m['download_gb']:.1f} Go\nLicence : {m['license']}\n"
-                f"Lien : {m['license_url']}\nEspace libre : {local_ai.human(free) if free is not None else 'inconnu'}\n\n"
+                f"Lien : {m['license_url']}\nDossier : {self._models()}\nEspace libre :{local_ai.human(free) if free is not None else 'inconnu'}\n\n"
                 "Le téléchargement peut être long ; s'il est interrompu, le relancer le reprend. Continuer ?")):
             return
         self._say('Téléchargement démarré…')
@@ -404,6 +423,43 @@ class LocalAIPage(ttk.Frame):
         tag = self._sel()
         if tag:
             self._run(lambda: local_ai.unload(self.base, tag), lambda r, e: self._say(e or 'Mémoire libérée.'))
+
+    # --- dossier des modèles
+    def choose_models(self):
+        if self.busy:
+            return
+        path = filedialog.askdirectory(parent=self, title='Dossier des modèles', initialdir=self._models(),
+                                       mustexist=False)
+        if path:
+            self.set_models(path)
+
+    def set_models(self, path):
+        try:
+            path = local_ai.check_models_dir(path)
+            settings.put('ai', 'models_dir', path)
+        except local_ai.OllamaError as e:
+            return messagebox.showerror('Dossier des modèles', str(e))
+        except (ValueError, OSError) as e:
+            self.app.log.error('models_dir : %s', e)
+            return messagebox.showerror('Dossier des modèles', "Impossible d'enregistrer le réglage.")
+        self.mdir = path
+        self.mdir_txt.configure(text=path)
+        msg = f'Dossier des modèles : {path}. Les modèles déjà téléchargés restent dans l’ancien dossier.'
+        if local_ai.WIN and messagebox.askyesno('Dossier des modèles', (
+                "Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\n"
+                "Ollama l'utilisera même lancé hors de Sonar (au démarrage de Windows). Pas besoin des droits "
+                "administrateur.")):
+            try:
+                local_ai.remember_models_dir(path)
+                msg += ' Variable OLLAMA_MODELS enregistrée.'
+            except (local_ai.OllamaError, OSError, subprocess.SubprocessError) as e:
+                msg += f' {e}'
+        if self.state['ver']:
+            self.restart_needed = True
+            msg += ' Ollama tourne déjà : quittez-le puis cliquez sur « Démarrer le service ».'
+        self._say(msg)
+        self.hw_started = False  # espace disque du nouveau dossier
+        self.refresh()
 
     # --- keep_alive
     def save_keep(self):
