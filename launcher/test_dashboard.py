@@ -1,0 +1,158 @@
+"""Test du tableau de bord (Phase 16) : fonctions pures, page, notifications, guide, paramètres.
+Tk caché, base temporaire, aucun réseau, config.ini jamais lu ni écrit."""
+import datetime
+import logging
+import os
+import queue
+import sys
+import tempfile
+import tkinter as tk
+import tkinter.font as tkfont
+
+import dashboard
+import osint_launcher as ol
+import pages
+import store
+import theme
+
+# --- fonctions pures
+today = datetime.date(2026, 11, 30)
+h = dashboard.histogram([], today=today)
+assert len(h) == 14 and all(n == 0 for _d, n in h) and h[-1][0] == '2026-11-30' and h[0][0] == '2026-11-17', h
+h = dashboard.histogram([('2026-11-30', 3), ('2026-01-01', 9)], today=today)
+assert h[-1] == ('2026-11-30', 3) and sum(n for _d, n in h) == 3  # hors fenêtre ignoré
+
+txt = dashboard.ai_status({'provider': 'anthropic', 'model': 'm1', 'api_key': 'SECRET-KEY', 'endpoint': 'http://x/SECRET'})
+assert 'SECRET' not in txt and 'm1' in txt and 'Externe' in txt, txt
+assert 'Local' in dashboard.ai_status({'provider': 'local', 'model': 'qwen'})
+assert 'Aucun' in dashboard.ai_status({}) and 'Aucun' in dashboard.ai_status({'provider': ''})
+
+tools = [{'name': 'A', 'cat': 'Email'}, {'name': 'B', 'cat': 'Email'}, {'name': 'P', 'cat': 'Email', 'plugin': 'pid'},
+         {'name': 'Tous', 'cat': 'Email', 'all': ['A']}]
+state = {'A': {'last_error': 'boom\nligne 2'}, 'B': {'enabled': False}, 'pid': {'last_error': ''}}
+with tempfile.TemporaryDirectory() as tmp:
+    store.DB_FILE = os.path.join(tmp, 'sonar.db')  # avant toute création de Store / App
+    db = store.Store(store.DB_FILE)
+    empty = dashboard.dashboard_stats(db, tools, state, today=today)
+    assert empty['actives'] == 0 and empty['outils'] == 2 and empty['echecs'] == [('A', 'boom\nligne 2')], empty
+    assert [n for _d, n in empty['par_jour']] == [0] * 14 and empty['top_outils'] == []
+    inv = db.create('Cible', 'a@b.fr')
+    db.add_results(inv, 'A', ['http://x/1', 'http://x/2'])
+    db.event(inv, 'fin', 'A', 'Code 0')
+    st = dashboard.dashboard_stats(db, tools, state, installed=lambda t: t['name'] != 'P')
+    assert st['actives'] == 1 and st['resultats'] == 2 and st['outils'] == 1, st
+    assert st['par_jour'][-1][1] == 2 and st['top_outils'] == [('A', 1)], st
+
+    root = tk.Tk()
+    root.withdraw()
+
+    class FakeApp:
+        log = logging.getLogger('test')
+        L = ol
+        q = queue.Queue()
+
+        def __init__(self):
+            self.fonts = {k: tkfont.Font(root=root, size=10) for k in ('base', 'title', 'h2', 'mono', 'big')}
+            self.db, self.active, self.shown = db, None, []
+
+        def ui(self, f, *a):
+            self.q.put((f, a))
+
+        def pump(self):
+            while not self.q.empty():
+                f, a = self.q.get()
+                f(*a)
+
+        def show(self, name):
+            self.shown.append(name)
+
+        def set_active(self, inv_id):
+            self.active = inv_id
+
+    fake = FakeApp()
+    root.fonts = fake.fonts
+    theme.apply(root)
+    pages.settings.ai_config = lambda: {'provider': 'local', 'model': 'qwen', 'api_key': 'SECRET-KEY'}
+    pages.settings.get = lambda *a, **k: ''
+    pages.local_ai.version = lambda *a, **k: '0.5'
+    pages.local_ai.running = lambda *a, **k: [{'name': 'qwen:7b'}]
+
+    # --- page tableau de bord
+    page = pages.DashboardPage(root, fake)
+    page.pack()
+    page.refresh()
+    import time
+    for _ in range(50):  # détection Ollama dans un fil
+        time.sleep(0.05)
+        fake.pump()
+        if 'qwen:7b' in page.local_lbl.cget('text'):
+            break
+    root.update()
+    assert page.nums['actives'].cget('text') == '1' and page.nums['resultats'].cget('text') == '2'
+    assert page.nums['echecs'].cget('text') == str(len(dashboard.failed_tools(ol.TOOLS, pages.plugins.load_state())))
+    assert 'Local : qwen' in page.ai_lbl.cget('text') and 'SECRET' not in page.ai_lbl.cget('text')
+    assert 'qwen:7b' in page.local_lbl.cget('text'), page.local_lbl.cget('text')
+    assert len(page.inv_tv.get_children()) == 1 and len(page.tv.get_children()) >= 2
+    page.inv_tv.selection_set(page.inv_tv.get_children()[0])
+    page._open_inv()
+    assert fake.active == inv and fake.shown[-1] == 'investigations'
+    page._tools()
+    assert fake.shown[-1] == 'tools'
+    page._guide()
+    pages._notify(fake, 'sans notify', 'ok')
+
+    # --- paramètres : tous les champs présents, Avancé replié par défaut
+    sp = pages.SettingsPage(root, fake)
+    sp.pack()
+    assert set(sp.vars) == {(f[0], f[1]) for f in pages.settings.FIELDS}
+    root.update()
+    assert not sp.advanced.winfo_manager()
+    sp._toggle()
+    root.update()
+    assert sp.advanced.winfo_manager() == 'pack'
+    sp._toggle()
+    assert not sp.advanced.winfo_manager()
+    for f in pages.settings.FIELDS:
+        if f[3]:  # secrets : champ masqué
+            assert sp.vars[f[0], f[1]].get() == ''
+
+    # --- guide de démarrage
+    closed = []
+    g = dashboard.guide(root, lambda: closed.append(1))
+    titles = []
+    for _ in range(len(dashboard.STEPS)):
+        titles.append([w for w in g.winfo_children() if isinstance(w, tk.Widget)][0].cget('text'))
+        g.update()
+        nxt = [w for w in g.winfo_children()[2].winfo_children() if w.cget('text') in ('Suivant', 'Terminer')][0]
+        nxt.invoke()
+    assert titles[0].startswith('1.') and titles[-1].startswith('3.') and closed == [1], (titles, closed)
+    assert not g.winfo_exists()
+    g = dashboard.guide(root, lambda: closed.append(2))
+    [w for w in g.winfo_children()[2].winfo_children() if w.cget('text') == 'Passer'][0].invoke()
+    assert closed == [1, 2]
+
+    # --- vraie fenêtre : notify, historique, guide (base temporaire, config.ini non touché)
+    puts = []
+    ol.settings.put = lambda *a, **k: puts.append(a)
+    ol.settings.get = lambda *a, **k: ''
+    root.destroy()
+    app = ol.App(onboarding=False)
+    app.withdraw()
+    app.update()
+    for i in range(55):
+        app.notify(f'note {i}', 'ok' if i % 2 else 'error')
+    app.notify('dernière', 'info')
+    app.update()
+    assert len(app.notes) == 50 and app.notes[-1][2] == 'dernière' and app.banner.winfo_manager() == 'place'
+    app.notify('evil‮\x1b[31m\nligne2' + 'x' * 500, 'error')  # sortie d'outil non fiable
+    t = app.notes[-1][2]
+    assert len(t) == 200 and '‮' not in t and '\n' not in t and '\x1b' not in t and t.startswith('evil [31m ligne2'), t
+    assert dashboard.clean('a⁦b\tc', 80) == 'a b c'
+    app.notify('autre')
+    app.show_notifications().destroy()
+    top = app.show_guide()
+    top.update()
+    [w for w in top.winfo_children()[2].winfo_children() if w.cget('text') == 'Passer'][0].invoke()
+    assert puts == [('ui', 'onboarded', '1')], puts
+    app.destroy()
+print('TEST DASHBOARD OK')

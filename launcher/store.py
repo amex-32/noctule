@@ -168,6 +168,17 @@ class Store:
                 'entites': one('SELECT COUNT(*) n FROM entities'),
                 'rapports': one('SELECT COUNT(*) n FROM reports')}
 
+    def results_by_day(self, since):
+        """[(jour 'AAAA-MM-JJ', nombre)] de résultats collectés depuis ce jour (tableau de bord)."""
+        return [(r['d'], r['n']) for r in self._q(
+            'SELECT substr(first_seen, 1, 10) d, COUNT(*) n FROM results WHERE first_seen >= ? GROUP BY d', (since,))]
+
+    def tool_usage(self, limit=5):
+        """[(outil, exécutions terminées)] les plus utilisés."""
+        return [(r['tool'], r['n']) for r in self._q(
+            "SELECT tool, COUNT(*) n FROM events WHERE kind = 'fin' AND tool != '' GROUP BY tool "
+            'ORDER BY n DESC, tool LIMIT ?', (limit,))]
+
     # --- contenu
     def event(self, inv_id, kind, tool='', detail=''):
         self._q('INSERT INTO events (inv_id, ts, kind, tool, detail) VALUES (?,?,?,?,?)',

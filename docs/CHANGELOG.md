@@ -2,6 +2,13 @@
 
 ## Non publié
 
+### Phase 16 : tableau de bord et ergonomie
+- Tableau de bord : nombre d'investigations, résultats, entités, outils disponibles et en échec ; histogramme des résultats sur 14 jours ; dernières investigations (double-clic) et opérations ; état de l'assistant IA et modèle local actif (détecté en arrière-plan) ; liste cliquable des outils en échec.
+- Notifications : bandeau non bloquant en bas de la fenêtre (fin d'outil, rapport généré, enrichissement terminé) et historique des 50 dernières (bouton « Notifications »).
+- Guide de démarrage en 3 étapes au premier lancement, ré-ouvrable depuis le tableau de bord (« Guide de démarrage »).
+- Paramètres : niveau « Essentiel » (assistant IA) visible, niveau « Avancé » replié ; aucun champ retiré, secrets toujours masqués.
+- Nouveau module `dashboard.py`, nouveau test `test_dashboard.py`.
+
 ### Phase 15 : rapports professionnels
 - Rapports PDF / HTML en sections numérotées : couverture, informations, résumé exécutif (sans IA), méthodologie, chronologie, résultats, entités, relations (origine, source, date, confiance, justification), sources, niveaux de confiance, hypothèses, doublons, historique des modifications, limites, conclusion.
 - Trois modèles (complet, synthèse, technique) ; synthèse IA facultative, étiquetée « hypothèse, à vérifier », masquée des secrets, confirmée avant tout envoi externe ; le rapport est généré même si l'IA échoue.
