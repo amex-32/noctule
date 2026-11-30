@@ -42,6 +42,9 @@ class FakeApp:
     def secrets(self):
         return []
 
+    def set_active(self, inv_id):
+        self.active = inv_id
+
     def show(self, name):
         pass
 
@@ -50,6 +53,9 @@ app = FakeApp()
 root.fonts = app.fonts
 theme.apply(root)
 settings.ai_config = lambda: {'provider': ''}  # assistant désactivé
+intel.local_ai.installed = lambda base='': (_ for _ in ()).throw(OSError('hors ligne'))  # jamais de réseau
+settings.put = lambda *a, **k: PUT.append(a)
+PUT = []
 messagebox.askyesno = lambda *a, **k: True
 messagebox.showinfo = lambda *a, **k: None
 
@@ -110,6 +116,74 @@ page.send()
 wait()
 assert captured and 'S3CRET-KEY' not in str(captured), captured
 intel.assistant.ask, settings.ai_config = real_ask, (lambda: {'provider': ''})
+# aide grisée : la valeur reste vide, l'étiquette suit le contenu et le focus
+sv = tk.StringVar()
+ent = tk.Frame(root)
+e = __import__('tkinter.ttk', fromlist=['ttk']).Entry(ent, textvariable=sv)
+e.pack()
+txt = tk.Text(ent, height=3)
+txt.pack()
+ent.pack()
+theme.hint(e, 'ex. : exemple.com')
+theme.hint(txt, 'Posez une question')
+root.update()
+shown = lambda w: bool(w._hint.place_info())
+assert shown(e) and shown(txt) and e.get() == '' and txt.get('1.0', 'end-1c') == ''
+sv.set('abc')
+txt.insert('1.0', 'x')
+root.update()
+assert not shown(e) and not shown(txt) and e.get() == 'abc'
+sv.set('')
+txt.delete('1.0', 'end')
+root.update()
+assert shown(e) and shown(txt) and e.get() == ''
+e.event_generate('<FocusIn>')
+assert not shown(e)
+e.event_generate('<FocusOut>')
+assert shown(e) and e.get() == ''
+ent.destroy()
+# la question de l'assistant porte une aide
+page.q.delete('1.0', 'end')
+root.update()
+assert page.q._hint.cget('text').startswith('Posez une question') and shown(page.q)
+# sélecteur d'investigation : sans investigation, envoi et analyses désactivés + message
+app.active = None
+page.refresh()
+assert str(page.send_btn['state']) == 'disabled' and str(page.corr_btn['state']) == 'disabled'
+assert page.need_inv.winfo_manager() == 'pack' and page.inv_var.get() == ''
+assert list(page.inv_cb['values']) == ['E1']
+page.inv_var.set('E1')
+page._pick_inv()
+assert app.active == inv and str(page.send_btn['state']) == 'normal' and page.need_inv.winfo_manager() == ''
+# modèles : local = liste d'Ollama, modèle configuré absent marqué ; erreur = valeur conservée
+settings.ai_config = lambda: {'provider': 'local', 'model': 'b:2', 'endpoint': ''}
+intel.local_ai.installed = lambda base='': [{'name': 'a:1'}, {'name': 'c:3'}]
+page.refresh()
+wait_ui = lambda: [app.pump() or root.update() or __import__('time').sleep(0.05) for _ in range(10)]
+wait_ui()
+assert list(page.model_cb['values']) == ['a:1', 'c:3', 'b:2' + page.ABSENT], page.model_cb['values']
+assert page.model_var.get() == 'b:2' + page.ABSENT and 'IA locale' in page.model_note.cget('text')
+page.model_var.set('a:1')
+page._save_model()
+assert PUT[-1] == ('ai', 'model', 'a:1'), PUT
+PUT.clear()
+page.model_var.set('b:2' + page.ABSENT)
+page._save_model()
+assert PUT == []  # « b:2 (absent) » = modèle déjà configuré : rien à écrire, le suffixe n'est jamais enregistré
+page.model_var.set('d:4' + page.ABSENT)
+page._save_model()
+assert PUT == [('ai', 'model', 'd:4')]
+intel.local_ai.installed = lambda base='': (_ for _ in ()).throw(OSError('refusé'))
+page.refresh()
+wait_ui()
+assert page.model_var.get() == 'b:2' and 'refusé' in page.model_note.cget('text')
+# externe : défaut + modèle configuré, éditable
+settings.ai_config = lambda: {'provider': 'openai', 'model': 'gpt-x', 'endpoint': ''}
+page.refresh()
+assert list(page.model_cb['values']) == ['gpt-4.1-mini', 'gpt-x'] and page.model_var.get() == 'gpt-x'
+assert str(page.model_cb['state']) == 'normal'
+settings.ai_config = lambda: {'provider': ''}
+page.refresh()
 page.destroy()
 root.destroy()
 tmp.cleanup()

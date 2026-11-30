@@ -14,6 +14,7 @@ import store
 import theme
 from i18n import tr
 
+KIND_EXAMPLES = {'pseudo': 'jdoe42', 'email': 'jean@exemple.com', 'téléphone': '+33 6 12 34 56 78', 'nom': 'Jean Dupont', 'profil': 'https://exemple.com/jdoe42', 'domaine': 'exemple.com', 'ip': '93.184.216.34', 'organisation': 'Exemple SAS', 'adresse': '1 rue de la Paix, Paris', 'autre': 'valeur'}
 KINDS = ('pseudo', 'email', 'téléphone', 'nom', 'profil', 'domaine', 'ip', 'organisation', 'adresse', 'autre')
 DASH = {'vérifié': (), 'possible': (6, 4), 'hypothèse': (2, 4)}
 MARGIN = 40
@@ -202,7 +203,9 @@ class GraphPage(ttk.Frame):
         self.q = tk.StringVar()
         self.q.trace_add('write', lambda *a: self.redraw())
         ttk.Label(bar, text=tr('Recherche')).pack(side='left', padx=(8, 2))
-        ttk.Entry(bar, textvariable=self.q, width=18).pack(side='left')
+        q_entry = ttk.Entry(bar, textvariable=self.q, width=18)
+        q_entry.pack(side='left')
+        theme.hint(q_entry, tr('valeur ou note'))
         bar2 = ttk.Frame(self)
         bar2.pack(fill='x', padx=12, pady=4)
         ttk.Button(bar2, text=tr('Réorganiser'), command=self.relayout).pack(side='left', padx=(0, 4))
@@ -252,6 +255,7 @@ class GraphPage(ttk.Frame):
         ttk.Label(d, textvariable=self.v_src, style='Muted.TLabel', wraplength=230).pack(anchor='w', padx=6)
         self.note = tk.Text(d, height=3, width=24, wrap='word', font=self.small)
         self.note.pack(fill='x', padx=6, pady=2)
+        theme.hint(self.note, tr("Note libre sur cette entité, ex. : où l'information a été trouvée"))
         ttk.Button(d, text=tr('Enregistrer la note'), command=self._save_note).pack(fill='x', padx=6, pady=2)
         self.lb = tk.Listbox(d, height=4, font=self.small, exportselection=False)
         self.lb.pack(fill='x', padx=6, pady=2)
@@ -264,11 +268,15 @@ class GraphPage(ttk.Frame):
         self.a_kind, self.a_value, self.a_conf = tk.StringVar(value='pseudo'), tk.StringVar(), \
             tk.StringVar(value='hypothèse')
         ttk.Combobox(a, textvariable=self.a_kind, values=KINDS).pack(fill='x', padx=6, pady=(4, 2))
-        ttk.Entry(a, textvariable=self.a_value).pack(fill='x', padx=6, pady=2)
+        a_entry = ttk.Entry(a, textvariable=self.a_value)
+        a_entry.pack(fill='x', padx=6, pady=2)
+        theme.hint(a_entry, lambda: tr('ex. : {v}', v=KIND_EXAMPLES.get(self.a_kind.get(), '')))
+        self.a_kind.trace_add('write', lambda *_: a_entry._hint.refresh())
         ttk.Combobox(a, textvariable=self.a_conf, values=store.CONFIDENCE, state='readonly').pack(
             fill='x', padx=6, pady=2)
         self.a_note = tk.Text(a, height=2, width=24, wrap='word', font=self.small)
         self.a_note.pack(fill='x', padx=6, pady=2)
+        theme.hint(self.a_note, tr('Note facultative : contexte, source de la trouvaille'))
         ttk.Button(a, text=tr('Ajouter'), style='Accent.TButton', command=self._add_entity).pack(
             fill='x', padx=6, pady=(2, 6))
         self._fill_side()
@@ -310,6 +318,7 @@ class GraphPage(ttk.Frame):
         ttk.Label(f, text=tr('Justification')).pack(anchor='w', padx=6)
         self.l_reason = tk.Text(f, height=4, width=28, wrap='word', font=self.small)
         self.l_reason.pack(fill='x', padx=6, pady=2)
+        theme.hint(self.l_reason, tr('Pourquoi ces deux éléments sont liés, ex. : même photo de profil'))
         self.btn_lsave = ttk.Button(f, text=tr('Enregistrer le lien'), command=self._save_link)
         self.btn_lsave.pack(fill='x', padx=6, pady=2)
         self.btn_valid = ttk.Button(f, text=tr('Valider (hypothèse IA → possible)'), command=self._validate_link)
@@ -430,10 +439,13 @@ class GraphPage(ttk.Frame):
         ttk.Label(top, text=tr('Relation')).pack(anchor='w', padx=12, pady=(12, 2))
         ent = ttk.Entry(top, textvariable=rel, width=30)
         ent.pack(padx=12)
+        theme.hint(ent, tr('ex. : utilise, appartient à, même personne que'))
         ttk.Label(top, text=tr('Confiance')).pack(anchor='w', padx=12, pady=(8, 2))
         ttk.Combobox(top, textvariable=conf, values=store.CONFIDENCE, state='readonly').pack(fill='x', padx=12)
         ttk.Label(top, text=tr('Justification')).pack(anchor='w', padx=12, pady=(8, 2))
-        ttk.Entry(top, textvariable=why, width=30).pack(padx=12)
+        why_e = ttk.Entry(top, textvariable=why, width=30)
+        why_e.pack(padx=12)
+        theme.hint(why_e, tr('ex. : même e-mail cité sur les deux profils'))
 
         def ok():
             if rel.get().strip():

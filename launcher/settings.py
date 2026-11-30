@@ -17,6 +17,7 @@ FIELDS = [
     ('ai', 'model', 'Assistant : modèle (vide = défaut)', False),
     ('ai', 'endpoint', 'Assistant : adresse du service (vide = défaut)', False),
     ('ai', 'keep_alive', 'IA locale : garder le modèle en mémoire (ex. 5m ; 0 = libérer aussitôt)', False),
+    ('ai', 'home', "IA locale : dossier de l'IA locale (modèles dans models\\, Ollama dans Ollama\\ ; vide = défaut d'Ollama)", False),
     ('ai', 'models_dir', "IA locale : dossier des modèles (vide = défaut d'Ollama)", False),
     ('ai', 'api_key', 'Assistant : clé API', True),
     ('foca', 'path', 'FOCA : chemin de FOCA.exe (vide = Tools/FOCA)', False),
@@ -70,4 +71,4 @@ def put(section_name, key, value, path=None):
 
 
 def ai_config(path=None):
-    return {k: section('ai', path).get(k, '') for k in ('provider', 'model', 'endpoint', 'keep_alive', 'models_dir', 'api_key')}
+    return {k: section('ai', path).get(k, '') for k in ('provider', 'model', 'endpoint', 'keep_alive', 'models_dir', 'home', 'api_key')}

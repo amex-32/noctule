@@ -227,7 +227,9 @@ class InvestigationsPage(_Page):
         # liste
         self.q = tk.StringVar()
         self.arch = tk.BooleanVar()
-        ttk.Entry(left, textvariable=self.q).pack(fill='x')
+        q_entry = ttk.Entry(left, textvariable=self.q)
+        q_entry.pack(fill='x')
+        theme.hint(q_entry, tr('Rechercher : nom, cible, notes, résultat…'))
         self.q.trace_add('write', lambda *_: self._load())
         ttk.Checkbutton(left, text=tr('Archivées'), variable=self.arch, command=self._load).pack(anchor='w', pady=4)
         frame, self.tv = _tree(left, [('name', tr('Nom'), 130), ('target', tr('Cible'), 110), ('upd', tr('Mise à jour'), 110)],
@@ -248,16 +250,22 @@ class InvestigationsPage(_Page):
         grid = ttk.Frame(self.detail)
         grid.pack(fill='x')
         grid.columnconfigure(1, weight=1)
-        for r, (label, var) in enumerate(((tr('Nom'), self.name), (tr('Description'), self.desc), (tr('Cible'), None),
-                                          (tr("Cadre d'autorisation"), self.scope))):
+        for r, (label, var, ex) in enumerate(((tr('Nom'), self.name, tr('Nom court, ex. : Dossier Dupont')),
+                                              (tr('Description'), self.desc, tr("Contexte de l'enquête en une phrase")),
+                                              (tr('Cible'), None, ''),
+                                              (tr("Cadre d'autorisation"), self.scope,
+                                               tr('ex. : source publique, mandat du client, consentement écrit')))):
             ttk.Label(grid, text=label).grid(row=r, column=0, sticky='w', pady=2, padx=(0, 8))
             if var is None:
                 ttk.Label(grid, textvariable=self.target).grid(row=r, column=1, sticky='w')
             else:
-                ttk.Entry(grid, textvariable=var).grid(row=r, column=1, sticky='ew', pady=2)
+                e = ttk.Entry(grid, textvariable=var)
+                e.grid(row=r, column=1, sticky='ew', pady=2)
+                theme.hint(e, ex)
         ttk.Label(self.detail, text=tr('Notes')).pack(anchor='w', pady=(6, 0))
         self.notes = tk.Text(self.detail, height=4, wrap='word', font=app.fonts['base'])
         self.notes.pack(fill='x')
+        theme.hint(self.notes, tr('Vos observations, pistes à suivre, décisions…'))
         acts = ttk.Frame(self.detail)
         acts.pack(fill='x', pady=6)
         ttk.Button(acts, text=tr('Enregistrer'), style='Accent.TButton', command=self._save).pack(side='left')
@@ -459,11 +467,16 @@ class InvestigationsPage(_Page):
         top.transient(self.winfo_toplevel())
         top.columnconfigure(1, weight=1)
         vars_ = {}
-        for r, (key, label) in enumerate((('name', tr('Nom')), ('target', tr('Cible')), ('description', tr('Description')),
-                                          ('scope', tr("Cadre d'autorisation")))):
+        for r, (key, label, ex) in enumerate((
+                ('name', tr('Nom'), tr('Nom court, ex. : Dossier Dupont')),
+                ('target', tr('Cible'), tr('ex. : jean@exemple.com, exemple.com, 93.184.216.34, jdoe42, Jean Dupont')),
+                ('description', tr('Description'), tr("Contexte de l'enquête en une phrase")),
+                ('scope', tr("Cadre d'autorisation"), tr('ex. : source publique, mandat du client, consentement écrit')))):
             ttk.Label(top, text=label).grid(row=r, column=0, sticky='w', padx=10, pady=4)
             vars_[key] = tk.StringVar()
-            ttk.Entry(top, textvariable=vars_[key], width=48).grid(row=r, column=1, padx=10, pady=4, sticky='ew')
+            e = ttk.Entry(top, textvariable=vars_[key], width=48)
+            e.grid(row=r, column=1, padx=10, pady=4, sticky='ew')
+            theme.hint(e, ex)
         ttk.Label(top, text=tr("Le cadre (mandat, consentement, source publique…) est obligatoire."),
                   style='Muted.TLabel').grid(row=4, column=0, columnspan=2, padx=10, sticky='w')
 

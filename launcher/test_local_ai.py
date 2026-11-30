@@ -210,4 +210,87 @@ assert {m['tier'] for m in mc.CATALOG} == set(mc.TIERS)
 for m in mc.CATALOG:
     assert m['tag'] and m['license'] and m['license_url'].startswith('https://') and m['download_gb'] > 0
 assert mc.by_tag(mc.DEFAULT_TAG)['tier'] == 'STANDARD'
+# dossier de l'IA locale : models_dir explicite prioritaire, sinon <home>/models
+assert la.models_dir('', 'D:/ia') == os.path.join('D:/ia', 'models')
+assert la.models_dir('D:/m', 'D:/ia') == 'D:/m'
+assert la.models_dir('', '').endswith(os.path.join('.ollama', 'models'))
+
+
+def mk(root, files):
+    for rel, data in files.items():
+        p = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'wb') as f:
+            f.write(data)
+
+
+F = {os.path.join('manifests', 'r', 'm', 'x', 'latest'): b'{}', os.path.join('blobs', 'sha256-a'): b'a' * 100,
+     os.path.join('blobs', 'sha256-b'): b'b' * 50}
+with tempfile.TemporaryDirectory() as d:
+    src, dst = os.path.join(d, 's'), os.path.join(d, 'd')
+    mk(src, F)
+    assert la.has_models(src) and not la.has_models(dst) and la.migration_source(dst, [src]) == src
+    assert sum(s for _, s in la.model_files(src)) == 152
+    prog = []
+    r = la.move_models(src, dst, prog.append)
+    assert r == {'moved': 3, 'skipped': 0, 'bytes': 152}, r
+    assert prog and prog[-1]['completed'] == 152
+    for rel, data in F.items():
+        assert open(os.path.join(dst, rel), 'rb').read() == data
+    assert not la.model_files(src) and la.migration_source(dst, [src]) is None
+    # conflit (taille différente) : refus avant tout déplacement, source intacte, destination intacte
+    s2 = os.path.join(d, 's2')
+    mk(s2, F)
+    mk(os.path.join(d, 'd2'), {os.path.join('blobs', 'sha256-b'): b'zz'})
+    try:
+        la.move_models(s2, os.path.join(d, 'd2'))
+        raise AssertionError
+    except la.OllamaError:
+        pass
+    assert len(la.model_files(s2)) == 3 and open(os.path.join(d, 'd2', 'blobs', 'sha256-b'), 'rb').read() == b'zz'
+    assert not os.path.exists(os.path.join(d, 'd2', 'blobs', 'sha256-a'))
+    # même taille déjà présente (reprise) : ignorée, source gardée
+    mk(os.path.join(d, 'd3'), {os.path.join('blobs', 'sha256-b'): b'c' * 50})
+    r = la.move_models(s2, os.path.join(d, 'd3'))
+    assert r['skipped'] == 1 and r['moved'] == 2 and os.path.exists(os.path.join(s2, 'blobs', 'sha256-b'))
+    # autre disque simulé (os.replace échoue) : copie vérifiée puis suppression de la source
+    s4 = os.path.join(d, 's4')
+    mk(s4, F)
+    real = la.os.replace
+    la.os.replace = lambda a, b: (_ for _ in ()).throw(OSError('cross')) if not a.endswith('.part') else real(a, b)
+    try:
+        assert la.move_models(s4, os.path.join(d, 'd4'))['moved'] == 3
+        assert not la.model_files(s4) and open(os.path.join(d, 'd4', 'blobs', 'sha256-a'), 'rb').read() == b'a' * 100
+        # échec en cours de copie : la source garde le fichier, pas de .part laissé
+        s5 = os.path.join(d, 's5')
+        mk(s5, F)
+        real_size = la.os.path.getsize
+        la.os.path.getsize = lambda p: 1 if p.endswith('.part') else real_size(p)
+        try:
+            la.move_models(s5, os.path.join(d, 'd5'))
+            raise AssertionError
+        except la.OllamaError:
+            pass
+        finally:
+            la.os.path.getsize = real_size
+        assert len(la.model_files(s5)) == 3
+        assert not [n for _, _, ns in os.walk(os.path.join(d, 'd5')) for n in ns if n.endswith('.part')]
+    finally:
+        la.os.replace = real
+    # annulation : Cancelled, rien perdu
+    ev = threading.Event()
+    ev.set()
+    s6 = os.path.join(d, 's6')
+    mk(s6, F)
+    try:
+        la.move_models(s6, os.path.join(d, 'd6'), cancel=ev)
+        raise AssertionError
+    except la.Cancelled:
+        pass
+    assert len(la.model_files(s6)) == 3
+    try:
+        la.move_models(s6, s6)
+        raise AssertionError
+    except la.OllamaError:
+        pass
 print('test_local_ai OK')

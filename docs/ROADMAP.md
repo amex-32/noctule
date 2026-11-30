@@ -57,6 +57,19 @@ Statuts : fait (testé), en cours, à faire.
 | 17 | Tests multi-systèmes et distribution | fait (CI verte sous Windows, Linux et macOS) |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | fait (liens et commandes vérifiés ; Linux et macOS non vérifiés à la main) |
 
+### IA locale : dossier unique, textes guides, menus de l'assistant
+
+| Sous-étape | Fichiers | Tests | Statut |
+|---|---|---|---|
+| « Dossier de l'IA locale » : un seul dossier choisi (ex. `D:\Amex\local_ia`) ; modèles dans `<dossier>\models`, Ollama installé dans `<dossier>\Ollama` (option officielle `/DIR` de l'installateur Windows) ; réglage `[ai] home` | `launcher/local_ai.py`, `launcher/localai_page.py`, `launcher/settings.py` | `test_local_ai.py`, `test_localai_page.py` | fait |
+| « Déplacer les modèles ici » : blobs puis manifestes, jamais d'écrasement, copie vérifiée avant suppression sur un autre disque ; refusé si Ollama tourne | `launcher/local_ai.py`, `launcher/localai_page.py` | `test_local_ai.py` | fait |
+| Assistant : menu des investigations (envoi bloqué sans sélection, message clair) et menu des modèles installés (« absent » marqué) | `launcher/intel.py` | `test_assistant_page.py` | fait |
+| Textes gris d'aide dans les champs vides : assistant, enrichissement, graphe, investigations | `launcher/theme.py`, `launcher/intel.py`, `launcher/graph.py`, `launcher/pages.py` | tests de pages, test de fumée | fait |
+
+Limites : installation avec `/DIR` et déplacement réel entre deux disques non testés (faux fichiers seulement) ; les modèles déjà présents ailleurs ne bougent que sur demande.
+
+Revue de sécurité : aucun problème trouvé. Déplacement sans écrasement ni suppression avant vérification de taille ; chemin `home` validé (accessible en écriture), rangé parmi les réglages non secrets ; texte d'aide jamais écrit dans le champ (pas de faux contenu envoyé).
+
 ### Outils externes : Consensus et FOCA, import pour l'IA
 
 | Sous-étape | Fichiers | Tests | Statut |
