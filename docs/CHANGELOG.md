@@ -2,6 +2,9 @@
 
 ## Non publié
 
+### Mises à jour
+- Mise à jour intégrée (`launcher/updater.py`) : vérification au démarrage avec accord demandé une fois, bouton « Vérifier maintenant » dans Paramètres ; installation sur confirmation par `git pull --ff-only` ou par l'archive officielle (hôtes GitHub seulement, chemins vérifiés, `config.ini`, `Data/`, `Reports/`, `Tools/` jamais touchés, sauvegarde dans `Data/updates/`). Test `test_updater.py`.
+
 ## v3.0.0 (2026-12-01)
 
 ### Dépôt GitHub

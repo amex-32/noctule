@@ -120,7 +120,9 @@ Investigations are in `Data/sonar.db`.
 
 ## How do I update Sonar
 
-No automatic mechanism.
+Built-in updates: on first launch, Sonar asks whether it may check for new versions at startup (it only reads the latest release number on GitHub; no investigation data is sent). If a version is available, it offers to install it; nothing is installed without your consent. **Check now** button and setting in **Settings → Updates**. Git copy: `git pull --ff-only` (refused if you changed files). Archive copy: your system's official archive is downloaded from GitHub, checked, then copied over; replaced files are backed up in `Data/updates/`. Then restart Sonar.
+
+By hand:
 1. Back up (see above).
 2. With Git: `git pull` in the Sonar folder (your system's branch). Without Git: download the new archive and extract it over the old one.
 3. Run the installer again (`Installer.cmd`, `Installer.command` or `./install.sh`): tools already present are skipped.

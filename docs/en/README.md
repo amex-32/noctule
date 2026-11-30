@@ -144,7 +144,7 @@ The "Local AI" page detects your hardware, recommends a model, installs Ollama (
 
 > **Everything is local.** Sonar and its tools are installed and run on your computer. The app asks for **no account, no sign-in and no access** (no contacts, camera, microphone or location; it only writes in its own folder and where you choose to export). Your investigations, results, reports and keys **stay on your computer**: nothing is sent to the author or to a Sonar server; there is none.
 >
-> Only network traffic: OSINT tools query public sites with the target you type (for example GitSint asks GitHub whether an account exists for an email). These queries publish nothing. The optional external AI assistant sends nothing without showing you the text and asking for confirmation.
+> Only network traffic: OSINT tools query public sites with the target you type (for example GitSint asks GitHub whether an account exists for an email). These queries publish nothing. The update check (optional, asked on first launch) only reads the version number on GitHub. The optional external AI assistant sends nothing without showing you the text and asking for confirmation.
 
 - Investigation data lives in `Data/` and `Reports/`, local, never versioned or distributed; no server, no telemetry.
 - API keys are in `launcher/config.ini` (local, excluded from the repository), never in the database or on screen; every `config.ini` value is masked in tool output, reports, exports, the log and what is sent to the AI.
@@ -314,7 +314,9 @@ Adding a tool without changing the code: [plugins.md](plugins.md).
 
 ## Updating
 
-No automatic mechanism. Back up `Data/` and `Reports/`, then `git pull` (or extract the new archive over the old one), run the installer again (tools already present are skipped) and restart Sonar: database migrations apply on their own. `launcher/config.ini`, `Data/` and `Reports/` are never overwritten. Detail: [FAQ](FAQ.md#how-do-i-update-sonar). Uninstalling: [FAQ](FAQ.md#how-do-i-uninstall-sonar).
+Built-in updates: on first launch, Sonar asks whether it may check for new versions at startup (it only reads the latest release number on GitHub; no investigation data is sent). If a version is available, it offers to install it; nothing is installed without your consent. **Check now** button and setting in **Settings → Updates**. Git copy: `git pull --ff-only` (refused if you changed files). Archive copy: your system's official archive is downloaded from GitHub, checked, then copied over; replaced files are backed up in `Data/updates/`. Then restart Sonar.
+
+By hand: back up `Data/` and `Reports/`, then `git pull` (or extract the new archive over the old one), run the installer again (tools already present are skipped) and restart Sonar: database migrations apply on their own. `launcher/config.ini`, `Data/` and `Reports/` are never overwritten. Detail: [FAQ](FAQ.md#how-do-i-update-sonar). Uninstalling: [FAQ](FAQ.md#how-do-i-uninstall-sonar).
 
 ## Troubleshooting
 

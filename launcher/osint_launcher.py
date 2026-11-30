@@ -18,6 +18,7 @@ import threading
 import time
 import tkinter as tk
 import webbrowser
+import zipfile
 from tkinter import ttk, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +31,7 @@ import store  # noqa: E402
 import theme  # noqa: E402
 from i18n import tr  # noqa: E402
 import dashboard  # noqa: E402
+import updater  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
@@ -755,6 +757,7 @@ class App(tk.Tk):
         self.after(100, self.poll)
         if onboarding and not settings.get('ui', 'onboarded'):
             self.after(400, self.show_guide)
+        self.after(2500, self.update_startup)
 
     # --- navigation et services communs aux pages (voir docs/ui-contract.md)
     def show(self, name):
@@ -824,6 +827,62 @@ class App(tk.Tk):
         page = self.pages.get(self.page_name)
         if page is not None and hasattr(page, 'refresh'):
             page.refresh()
+
+    # --- mises à jour (updater.py) : vérifier = un GET sur GitHub, installer = sur clic confirmé
+    def update_startup(self):
+        """Au premier lancement après le guide : demande l'accord une fois ; ensuite vérifie si accepté."""
+        choice = settings.get('update', 'check')
+        if not choice and settings.get('ui', 'onboarded'):
+            choice = '1' if messagebox.askyesno(tr('Mises à jour'), tr(
+                "Vérifier automatiquement les mises à jour au démarrage ?\n\nSonar lit seulement le numéro de la "
+                "dernière version sur GitHub (api.github.com). Aucune donnée d'enquête n'est envoyée. Rien n'est "
+                "installé sans votre accord.\n\nModifiable dans Paramètres.")) else '0'
+            try:
+                settings.put('update', 'check', choice)
+            except (OSError, ValueError):
+                log.exception('Mises à jour : réglage non enregistré')
+        if choice == '1':
+            self.check_update(quiet=True)
+
+    def check_update(self, quiet=False):
+        """quiet : au démarrage, rien n'est affiché si à jour ou si GitHub est injoignable."""
+        def work():
+            try:
+                info = updater.latest()
+                newer = updater.is_newer(info['version'], updater.current())
+            except (ValueError, OSError) as exc:
+                log.warning('Mises à jour : vérification impossible : %s', exc)
+                if not quiet:
+                    self.ui(messagebox.showerror, tr('Mises à jour'), str(exc))
+                return
+            if newer:
+                self.ui(self._offer_update, info)
+            elif not quiet:
+                self.ui(messagebox.showinfo, tr('Mises à jour'), tr('Sonar est à jour (version {v}).', v=updater.current()))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _offer_update(self, info):
+        self.notify(tr('Sonar {v} est disponible.', v=info['version']), 'ok')
+        notes = dashboard.clean(info['notes'].replace('\n', ' '))[:500]
+        how = tr('Méthode : git pull.') if updater.mode() == 'git' else tr(
+            "Méthode : archive officielle ; les fichiers remplacés sont sauvegardés dans Data/updates.")
+        if not messagebox.askyesno(tr('Mises à jour'), tr(
+                "Sonar {v} est disponible (vous avez {cur}).\n\n{notes}\n\n{how}\nVos réglages, investigations et "
+                "rapports ne sont pas touchés.\n\nInstaller maintenant ?", v=info['version'], cur=updater.current(),
+                notes=notes, how=how)):
+            return
+
+        def work():
+            try:
+                msg = updater.install(info)
+            except (ValueError, OSError, zipfile.BadZipFile) as exc:
+                log.warning('Mises à jour : installation impossible : %s', exc)
+                self.ui(messagebox.showerror, tr('Mises à jour'), str(exc))
+                return
+            log.info('Mises à jour : %s', msg)
+            self.ui(messagebox.showinfo, tr('Mises à jour'), msg)
+        self.notify(tr('Installation de la mise à jour…'))
+        threading.Thread(target=work, daemon=True).start()
 
     def ui(self, fn, *args):
         self.events.put(('call', (fn, args)))  # exécuté par poll(), sur le fil Tk

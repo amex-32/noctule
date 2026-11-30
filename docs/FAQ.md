@@ -120,7 +120,9 @@ Les investigations sont dans `Data/sonar.db`.
 
 ## Comment mettre Sonar à jour
 
-Aucun mécanisme automatique.
+Mise à jour intégrée : au premier lancement, Sonar demande s'il peut vérifier les nouvelles versions au démarrage (il lit seulement le numéro de la dernière release sur GitHub ; aucune donnée d'enquête n'est envoyée). Si une version est disponible, il propose de l'installer ; rien n'est installé sans votre accord. Bouton « Vérifier maintenant » et réglage dans **Paramètres → Mises à jour**. Copie Git : `git pull --ff-only` (refusé si vous avez modifié des fichiers). Copie issue d'une archive : l'archive officielle de votre système est téléchargée depuis GitHub, vérifiée puis copiée par-dessus ; les fichiers remplacés sont sauvegardés dans `Data/updates/`. Redémarrez ensuite Sonar.
+
+À la main :
 1. Sauvegarder (voir ci-dessus).
 2. Avec Git : `git pull` dans le dossier de Sonar (branche de votre système). Sans Git : télécharger la nouvelle archive et l'extraire par-dessus.
 3. Relancer l'installateur (`Installer.cmd`, `Installer.command` ou `./install.sh`) : les outils déjà présents sont sautés.

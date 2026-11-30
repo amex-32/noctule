@@ -20,6 +20,7 @@ import settings
 import store
 import i18n
 import theme
+import updater
 from i18n import tr
 
 FORMAT_LABELS = {'pdf': 'PDF', 'html': 'HTML', 'json': 'JSON', 'csv': 'CSV'}
@@ -676,11 +677,25 @@ class SettingsPage(_Page):
         ttk.Button(bar, text=tr('Enregistrer'), style='Accent.TButton', command=self._save).pack(side='left')
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=10)
+        ttk.Label(self, text=tr('Mises à jour'), style='H2.TLabel').pack(anchor='w', pady=(14, 4))
+        row = ttk.Frame(self)
+        row.pack(anchor='w')
+        self.upd = tk.BooleanVar()
+        ttk.Checkbutton(row, text=tr('Vérifier au démarrage (lit seulement la dernière version sur GitHub)'),
+                        variable=self.upd, command=self._upd_toggle).pack(side='left')
+        ttk.Button(row, text=tr('Vérifier maintenant'), command=lambda: app.check_update(quiet=False)).pack(side='left', padx=10)
+        ttk.Label(self, text=tr('Version installée : {v}', v=updater.current()), style='Muted.TLabel').pack(anchor='w')
         ttk.Label(self, text=tr('Journal et données'), style='H2.TLabel').pack(anchor='w', pady=(14, 4))
         row = ttk.Frame(self)
         row.pack(anchor='w')
         ttk.Button(row, text=tr('Ouvrir le dossier Data'), command=lambda: app.L.open_path(store.DATA_DIR)).pack(side='left')
         ttk.Button(row, text=tr('Ouvrir le journal'), command=self._log).pack(side='left', padx=6)
+
+    def _upd_toggle(self):
+        try:
+            settings.put('update', 'check', '1' if self.upd.get() else '0')
+        except ValueError as exc:
+            messagebox.showerror(tr('Paramètres'), str(exc))
 
     def _row(self, grid, r, sec, key, label, secret):
         ttk.Label(grid, text=tr(label)).grid(row=r, column=0, sticky='w', pady=3, padx=(0, 10))
@@ -707,6 +722,7 @@ class SettingsPage(_Page):
             self.adv_btn.configure(text=tr('Avancé : clés API, adresses, dossiers (masquer)'))
 
     def refresh(self):
+        self.upd.set(settings.get('update', 'check') == '1')
         for (sec, key, _label, secret) in settings.FIELDS:
             if secret:
                 self.vars[sec, key].set('')  # jamais la valeur courante
