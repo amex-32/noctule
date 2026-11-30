@@ -179,6 +179,7 @@ class EnrichPage(ttk.Frame):
         if not _alive(self):
             return
         self.status.configure(text=f'Terminé : {added} résultat(s) ajoutés au graphe')
+        getattr(self.app, 'notify', lambda *a: None)(f'Enrichissement terminé : {added} résultat(s)', 'ok')
         self.run_btn.configure(state='normal' if self.mods else 'disabled')
         self.graph_btn.pack(side='left')
 

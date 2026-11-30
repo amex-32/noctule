@@ -9,7 +9,10 @@ from urllib.parse import urlparse
 
 import analysis
 import assistant
+import dashboard
 import exports
+import local_ai
+import plugins
 import security
 import settings
 import store
@@ -49,35 +52,70 @@ class _Page(ttk.Frame):
         ttk.Label(self, text=title, style='Title.TLabel').pack(anchor='w', pady=(0, 10))
 
 
+def _notify(app, text, level='info'):
+    """Notification facultative : les pages de test ont un faux app sans notify."""
+    fn = getattr(app, 'notify', None)
+    if fn:
+        fn(text, level)
+
+
 class DashboardPage(_Page):
+    CARDS = (('actives', 'Investigations'), ('resultats', 'Résultats'), ('entites', 'Entités'),
+             ('outils', 'Outils disponibles'), ('echecs', 'Outils en échec'))
+
     def __init__(self, master, app):
         super().__init__(master, app, 'Tableau de bord')
         cards = ttk.Frame(self)
         cards.pack(fill='x')
         self.nums = {}
-        for i, (key, label) in enumerate((('actives', 'Investigations actives'), ('archivees', 'Archivées'),
-                                          ('resultats', 'Résultats'), ('entites', 'Entités'),
-                                          ('rapports', 'Rapports'))):
-            card = ttk.Frame(cards, style='Panel.TFrame', padding=12)
+        for i, (key, label) in enumerate(self.CARDS):
+            card = ttk.Frame(cards, style='Panel.TFrame', padding=10)
             card.grid(row=0, column=i, padx=(0, 8), sticky='nsew')
             cards.columnconfigure(i, weight=1)
             self.nums[key] = ttk.Label(card, text='0', style='Big.TLabel')
             self.nums[key].pack(anchor='w')
             ttk.Label(card, text=label, style='Panel.TLabel').pack(anchor='w')
-        self.active_lbl = ttk.Label(self, text='', style='H2.TLabel')
-        self.active_lbl.pack(anchor='w', pady=(14, 6))
         bar = ttk.Frame(self)
-        bar.pack(anchor='w')
+        bar.pack(anchor='w', pady=(10, 4))
         ttk.Button(bar, text='Nouvelle recherche', style='Accent.TButton',
                    command=lambda: app.show('search')).pack(side='left', padx=(0, 6))
         ttk.Button(bar, text='Investigations', command=lambda: app.show('investigations')).pack(side='left', padx=6)
         ttk.Button(bar, text='Graphe', command=lambda: app.show('graph')).pack(side='left', padx=6)
-        ttk.Label(self, text='Dernières opérations', style='H2.TLabel').pack(anchor='w', pady=(14, 4))
+        ttk.Button(bar, text='Guide de démarrage', command=self._guide).pack(side='left', padx=6)
+        mid = ttk.Frame(self)
+        mid.pack(fill='x', pady=(6, 0))
+        mid.columnconfigure(0, weight=3, uniform='m')
+        mid.columnconfigure(1, weight=2, uniform='m')
+        left, right = ttk.Frame(mid), ttk.Frame(mid)
+        left.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
+        right.grid(row=0, column=1, sticky='nsew')
+        ttk.Label(left, text='Résultats collectés sur 14 jours', style='H2.TLabel').pack(anchor='w', pady=(0, 3))
+        self.chart = tk.Canvas(left, width=420, height=110, bg=theme.C['panel'])
+        self.chart.pack(fill='x')
+        self.top_lbl = ttk.Label(left, text='', style='Muted.TLabel', wraplength=420, justify='left')
+        self.top_lbl.pack(anchor='w', pady=(3, 0))
+        ttk.Label(left, text='Dernières investigations (double-clic pour ouvrir)', style='H2.TLabel').pack(
+            anchor='w', pady=(8, 3))
+        frame, self.inv_tv = _tree(left, [('name', 'Nom', 160), ('target', 'Cible', 160), ('upd', 'Modifiée', 120)],
+                                   height=4)
+        frame.pack(fill='x')
+        self.inv_tv.bind('<Double-1>', self._open_inv)
+        ttk.Label(right, text='Assistant IA', style='H2.TLabel').pack(anchor='w', pady=(0, 3))
+        self.ai_lbl = ttk.Label(right, text='', wraplength=300, justify='left')
+        self.ai_lbl.pack(anchor='w')
+        self.local_lbl = ttk.Label(right, text='', style='Muted.TLabel', wraplength=300, justify='left')
+        self.local_lbl.pack(anchor='w', pady=(2, 0))
+        ttk.Label(right, text='Outils en échec', style='H2.TLabel').pack(anchor='w', pady=(10, 3))
+        self.fail_lbl = tk.Label(right, text='', anchor='w', justify='left', wraplength=300, cursor='hand2',
+                                 bg=theme.C['bg'], fg=theme.C['link'], font=app.fonts['base'])
+        self.fail_lbl.pack(anchor='w', fill='x')
+        self.fail_lbl.bind('<Button-1>', self._tools)
+        ttk.Label(self, text='Dernières opérations', style='H2.TLabel').pack(anchor='w', pady=(10, 3))
         frame, self.tv = _tree(self, [('ts', 'Date', 140), ('inv', 'Investigation', 180), ('kind', 'Type', 100),
-                                      ('tool', 'Outil', 120), ('detail', 'Détail', 420)])
+                                      ('tool', 'Outil', 120), ('detail', 'Détail', 420)], height=6)
         frame.pack(fill='both', expand=True)
         self.tv.bind('<Double-1>', self._open)
-        self._ids = []
+        self._ids, self._inv_ids, self._detecting = [], [], False
 
     def _open(self, _e=None):
         sel = self.tv.selection()
@@ -85,15 +123,60 @@ class DashboardPage(_Page):
             self.app.set_active(self._ids[self.tv.index(sel[0])])
             self.app.show('investigations')
 
+    def _open_inv(self, _e=None):
+        sel = self.inv_tv.selection()
+        if sel:
+            self.app.set_active(self._inv_ids[self.inv_tv.index(sel[0])])
+            self.app.show('investigations')
+
+    def _tools(self, _e=None):
+        self.app.show('tools')
+
+    def _guide(self):
+        getattr(self.app, 'show_guide', lambda: None)()
+
     def refresh(self):
-        for k, v in self.app.db.stats().items():
-            self.nums[k].configure(text=str(v))
-        inv = _active(self.app)
-        self.active_lbl.configure(text=f"Investigation active : {inv['name']} ({inv['target']})" if inv
-                                  else 'Aucune investigation active')
-        ev = self.app.db.recent_events(15)
+        L = self.app.L
+        st = dashboard.dashboard_stats(
+            self.app.db, L.TOOLS, plugins.load_state(),
+            installed=lambda t: not t.get('folder') or os.path.isdir(L.tool_folder(t)))
+        for k in self.nums:
+            self.nums[k].configure(text=str(len(st[k]) if k == 'echecs' else st[k]))
+        dashboard.draw_histogram(self.chart, st['par_jour'])
+        top = ', '.join(f'{n} ({c})' for n, c in st['top_outils']) or 'aucun pour le moment'
+        self.top_lbl.configure(text='Outils les plus utilisés : ' + top)
+        self.fail_lbl.configure(text='\n'.join(f'{n} : {dashboard.clean(e.splitlines()[-1], 80)}' for n, e in st['echecs'][:5])
+                                + '\n(clic : page Outils)' if st['echecs'] else 'Aucun échec. Tout va bien.',
+                                fg=theme.C['link'] if st['echecs'] else theme.C['muted'])
+        invs = self.app.db.search('')[:5]
+        self._inv_ids = [i['id'] for i in invs]
+        _fill(self.inv_tv, [(i['name'], i['target'], _day(i['updated'])) for i in invs])
+        ev = self.app.db.recent_events(8)
         self._ids = [e['inv_id'] for e in ev]
         _fill(self.tv, [(_day(e['ts']), e['inv_name'], e['kind'], e['tool'], e['detail']) for e in ev])
+        self.ai_lbl.configure(text=dashboard.ai_status(settings.ai_config()))
+        if not self._detecting:
+            self._detecting = True
+            self.local_lbl.configure(text='Modèle local : détection...')
+            threading.Thread(target=self._detect, daemon=True).start()
+
+    def _detect(self):
+        """Ollama local (localhost, délai court) : hors du fil Tk."""
+        try:
+            if local_ai.version():
+                models = [m['name'] for m in local_ai.running()]
+                text = 'Modèle local actif : ' + ', '.join(models) if models else \
+                    'Ollama détecté, aucun modèle chargé en mémoire.'
+            else:
+                text = 'Ollama non détecté (IA locale facultative).'
+        except Exception:  # noqa: BLE001 : la détection ne doit jamais gêner le tableau de bord
+            text = 'Ollama non détecté (IA locale facultative).'
+        self.app.ui(self._detected, text)
+
+    def _detected(self, text):
+        self._detecting = False
+        if self.winfo_exists():
+            self.local_lbl.configure(text=text)
 
 
 class InvestigationsPage(_Page):
@@ -446,6 +529,7 @@ class ReportsPage(_Page):
             app.db.add_report(inv_id, f'Rapport {fmt.upper()}', path)
             app.db.event(inv_id, 'rapport', '', os.path.basename(path))
             self.status.configure(text=f'Rapport enregistré : {os.path.basename(path)}.{note}')
+            _notify(app, f'Rapport généré : {os.path.basename(path)}', 'ok')
             if app.active == inv_id:
                 self.refresh()
             app.L.open_path(path)
@@ -480,40 +564,59 @@ class ReportsPage(_Page):
 
 
 class SettingsPage(_Page):
+    ESSENTIAL = {('ai', 'provider'), ('ai', 'model')}
+
     def __init__(self, master, app):
         super().__init__(master, app, 'Paramètres')
         ttk.Label(self, text="Les clés sont enregistrées dans launcher/config.ini (local, jamais publié, "
                   "jamais dans la base).", style='Muted.TLabel').pack(anchor='w', pady=(0, 8))
-        grid = ttk.Frame(self)
-        grid.pack(fill='x')
-        grid.columnconfigure(1, weight=1)
         self.vars, self.state_lbl = {}, {}
-        for r, (sec, key, label, secret) in enumerate(settings.FIELDS):
-            ttk.Label(grid, text=label).grid(row=r, column=0, sticky='w', pady=3, padx=(0, 10))
-            var = self.vars[sec, key] = tk.StringVar()
-            if (sec, key) == ('ai', 'provider'):
-                w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['', 'anthropic', 'openai', 'local'])
-            else:
-                w = ttk.Entry(grid, textvariable=var, show='•' if secret else '')
-            w.grid(row=r, column=1, sticky='ew', pady=3)
-            if secret:
-                lbl = self.state_lbl[sec, key] = ttk.Label(grid, text='', style='Muted.TLabel', width=14)
-                lbl.grid(row=r, column=2, padx=6)
-                ttk.Button(grid, text='Effacer', command=lambda s=sec, k=key: self._clear(s, k)).grid(row=r, column=3)
+        ttk.Label(self, text='Essentiel : assistant IA (facultatif)', style='H2.TLabel').pack(anchor='w', pady=(0, 2))
+        essential, self.advanced = ttk.Frame(self), ttk.Frame(self)
+        essential.pack(fill='x')
+        for grid, fields in ((essential, [f for f in settings.FIELDS if f[:2] in self.ESSENTIAL]),
+                             (self.advanced, [f for f in settings.FIELDS if f[:2] not in self.ESSENTIAL])):
+            grid.columnconfigure(1, weight=1)
+            for r, (sec, key, label, secret) in enumerate(fields):
+                self._row(grid, r, sec, key, label, secret)
+        ttk.Label(essential, text="anthropic = API Anthropic ; openai = API compatible OpenAI ; local = modèle local "
+                  "(Ollama, http://localhost:11434/v1). Désactivé si vide. Tout envoi vers un service externe "
+                  "est confirmé avant.", style='Muted.TLabel', wraplength=720, justify='left').grid(
+                      row=9, column=0, columnspan=4, sticky='w', pady=(2, 0))
+        self.adv_btn = ttk.Button(self, text='Avancé : clés API, adresses, dossiers (afficher)', command=self._toggle)
+        self.adv_btn.pack(anchor='w', pady=(12, 4))
         bar = ttk.Frame(self)
         bar.pack(anchor='w', pady=10)
         ttk.Button(bar, text='Enregistrer', style='Accent.TButton', command=self._save).pack(side='left')
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=10)
-        ttk.Label(self, text='Assistant IA', style='H2.TLabel').pack(anchor='w', pady=(10, 2))
-        ttk.Label(self, text="anthropic = API Anthropic ; openai = API compatible OpenAI ; local = modèle local "
-                  "(Ollama, http://localhost:11434/v1). Désactivé si vide. Tout envoi vers un service externe "
-                  "est confirmé avant.", style='Muted.TLabel', wraplength=720, justify='left').pack(anchor='w')
         ttk.Label(self, text='Journal et données', style='H2.TLabel').pack(anchor='w', pady=(14, 4))
         row = ttk.Frame(self)
         row.pack(anchor='w')
         ttk.Button(row, text='Ouvrir le dossier Data', command=lambda: app.L.open_path(store.DATA_DIR)).pack(side='left')
         ttk.Button(row, text='Ouvrir le journal', command=self._log).pack(side='left', padx=6)
+
+    def _row(self, grid, r, sec, key, label, secret):
+        ttk.Label(grid, text=label).grid(row=r, column=0, sticky='w', pady=3, padx=(0, 10))
+        var = self.vars[sec, key] = tk.StringVar()
+        if (sec, key) == ('ai', 'provider'):
+            w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['', 'anthropic', 'openai', 'local'])
+        else:
+            w = ttk.Entry(grid, textvariable=var, show='•' if secret else '')
+        w.grid(row=r, column=1, sticky='ew', pady=3)
+        if secret:
+            lbl = self.state_lbl[sec, key] = ttk.Label(grid, text='', style='Muted.TLabel', width=14)
+            lbl.grid(row=r, column=2, padx=6)
+            ttk.Button(grid, text='Effacer', command=lambda s=sec, k=key: self._clear(s, k)).grid(row=r, column=3)
+
+    def _toggle(self):
+        """Niveau « Avancé » replié par défaut ; tous les champs restent accessibles."""
+        if self.advanced.winfo_manager():
+            self.advanced.pack_forget()
+            self.adv_btn.configure(text='Avancé : clés API, adresses, dossiers (afficher)')
+        else:
+            self.advanced.pack(fill='x', after=self.adv_btn)
+            self.adv_btn.configure(text='Avancé : clés API, adresses, dossiers (masquer)')
 
     def refresh(self):
         for (sec, key, _label, secret) in settings.FIELDS:
