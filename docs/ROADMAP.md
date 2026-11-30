@@ -57,6 +57,18 @@ Statuts : fait (testé), en cours, à faire.
 | 17 | Tests multi-systèmes et distribution | fait (CI verte sous Windows, Linux et macOS) |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | fait (liens et commandes vérifiés ; Linux et macOS non vérifiés à la main) |
 
+### Outils externes : Consensus et FOCA, import pour l'IA
+
+| Sous-étape | Fichiers | Tests | Statut |
+|---|---|---|---|
+| Bloc « Outils externes » du tableau de bord : Consensus (déplacé depuis Outils) et FOCA | `launcher/pages.py`, `launcher/osint_launcher.py` | `test_dashboard.py` | fait |
+| FOCA (source officielle ElevenPaths, Windows) : lancé s'il est trouvé (`[foca] path` ou `Tools/FOCA/`), sinon page officielle des versions ; aucun téléchargement ni installation | `launcher/imports.py`, `launcher/settings.py` | `test_imports.py`, `test_dashboard.py` | fait |
+| « Importer un résultat… » dans une investigation : HTML, TXT, CSV, JSON, XML, MD réduits en lignes de texte propres, rangés comme résultats (`kind='import'`) et vus par l'assistant IA | `launcher/imports.py`, `launcher/pages.py` | `test_imports.py`, `test_dashboard.py` | fait |
+
+Limites : FOCA n'a jamais été lancé pour de vrai (lancement simulé) ; il garde ses résultats dans SQL Server, il faut donc les exporter depuis FOCA avant import. Un rapport importé perd sa structure (lignes de texte seulement), 2000 lignes et 2 Mo au plus ; le contexte de l'assistant reste coupé à 12000 caractères. Bouton FOCA désactivé hors Windows, non vérifié à la main.
+
+Revue de sécurité : 1 correction (le chemin `[foca] path` doit finir par `.exe`, jamais un script). Fichier importé lu comme texte seulement, taille bornée, caractères de contrôle retirés ; XML lu par expat 2.7.1 (protégé contre l'expansion d'entités), sans entité externe ; contenu importé traité par l'assistant comme donnée non fiable ; FOCA lancé sans shell.
+
 ### Traduction anglaise
 
 | Sous-étape | Fichiers | Tests | Statut |

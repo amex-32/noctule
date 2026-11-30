@@ -300,7 +300,7 @@ The tools are not included in this repository: they are third-party projects clo
 
 Dark web (folder `Tools/DarkWeb/`): OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana (dorks), Darkus, Robin, VigilantOnion, OnionIngestor, Midnight Sea, Prying Deep, OnionScan, Onion-nmap, Darkfox, Ahmia (site), deepdarkCTI. The repositories are listed in `install.ps1` and `install.sh`. Only OnionSearch, Darkdump, TorCrawl, TorBot and onioff are launched automatically; Katana and Darkus open in a console; the others need manual setup (**experimental**).
 
-Others: ngrok (expose a local port, ngrok account required) and Consensus (https://github.com/OSINT-Experts-Society/Consensus-OSINT, installed from `Tools/Consensus/` with the launcher's Consensus button).
+Others: ngrok (expose a local port, ngrok account required) and Consensus (https://github.com/OSINT-Experts-Society/Consensus-OSINT, installed from `Tools/Consensus/` with the dashboard's Consensus button, "External tools" block). The FOCA button (https://github.com/ElevenPaths/FOCA, GPL-3.0, Windows, .NET 4.7.1 + SQL Server) launches `FOCA.exe` (`[foca] path` setting or `Tools/FOCA/`) or opens the official releases page: nothing is downloaded or installed automatically. Reports from these tools (`Reports/` folder) can be imported into an investigation ("Import a result..."): their text becomes data for the AI assistant, never instructions.
 
 Adding a tool without changing the code: [plugins.md](plugins.md).
 

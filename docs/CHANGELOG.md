@@ -2,6 +2,11 @@
 
 ## Non publié
 
+### Outils externes
+- Bloc « Outils externes » dans le tableau de bord : Consensus (déplacé depuis la page Outils) et FOCA (Windows ; lancé s'il est installé, sinon lien vers sa page officielle).
+- Nouveau réglage avancé `[foca] path`.
+- « Importer un résultat… » dans une investigation : un rapport Consensus ou un export FOCA devient un résultat, visible par l'assistant IA comme donnée.
+
 ### Traduction anglaise
 - Interface en anglais : choix de la langue (fr / en) dans les Réglages, appliqué au redémarrage ; texte français gardé si une traduction manque.
 - Documentation anglaise : `docs/en/` (README, démarrage rapide, FAQ, installation par système, IA locale, plugins).
