@@ -139,7 +139,7 @@ calls = []
 cancel = ol.threading.Event()
 
 
-def fake(tool, raws, on_line=None, on_start=None, cancel=None):
+def fake(tool, raws, on_line=None, on_start=None, cancel=None, on_done=None):
     if tool.get('all'):
         return orig_exec(tool, raws, on_line, on_start, cancel)
     calls.append(tool['name'])
@@ -174,3 +174,112 @@ except ValueError:
     pass
 assert any(n.startswith('★') and t['cat'] == 'Nom / Prénom' for t in ol.TOOLS for n in [t['name']])
 print('OK - recherche par nom')
+
+# --- sécurité : dossier de cible confiné, secrets masqués, arrêt complet, délai maximal
+import security
+for t in ('..', '.', '../x', '...'):
+    d = rr.target_dir(t)
+    assert os.path.dirname(d) == rr.REPORT_DIR and os.path.basename(d) not in ('.', '..'), (t, d)
+for t in ('CON', 'nul.txt', 'com1', 'x. '):
+    assert security.safe_dirname(t) not in ('CON', 'nul.txt', 'com1', 'x. '), t
+assert security.redact('a 123%3aabc b', ['123%3Aabc']) == f'a {security.MASK} b'
+assert security.redact('a 123:abc b', ['123:abc']) == f'a {security.MASK} b'
+assert security.redact('cmd -s 123%3Aabc tok 123:abc', ['123%3Aabc']) == f'cmd -s {security.MASK} tok {security.MASK}'
+cfg_tmp = os.path.join(tempfile.mkdtemp(), 'config.ini')
+with open(cfg_tmp, 'w', encoding='utf-8') as f:
+    f.write('[instagram]\nsessionid = "SECRETCOOKIE42"\n[api]\nshort = ab\n')
+assert security.config_secrets(cfg_tmp) == ['SECRETCOOKIE42']
+
+# l'outil réaffiche le cookie : masqué à l'écran et dans le rapport ; un petit-enfant est arrêté au délai
+orig_cfg, ol.CONFIG_FILE = ol.CONFIG_FILE, cfg_tmp
+orig_dir, rr.REPORT_DIR = rr.REPORT_DIR, tempfile.mkdtemp()
+child = ('import subprocess, sys, time; print("argv SECRETCOOKIE42", flush=True); '
+         'subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]); time.sleep(60)')
+slow = {'name': 'Lent', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': None, 'timeout': 2,
+        'cmd': ['python', '-c', child, '{target}']}
+seen, done, procs = [], [], []
+try:
+    start = time.time()
+    rc, path, _ = ol.execute(slow, 'jdupont92', seen.append, procs.append,
+                             on_done=lambda *a: done.append(a))
+    assert time.time() - start < 30, 'délai maximal non respecté'
+    assert not any('SECRETCOOKIE42' in l for l in seen) and any(security.MASK in l for l in seen), seen
+    assert any('délai maximal' in l for l in seen) and rc != 0 and os.path.isfile(path)
+    assert done and done[0][0] == 'Lent'
+finally:
+    ol.CONFIG_FILE, rr.REPORT_DIR = orig_cfg, orig_dir
+
+# le parent sort mais un petit-enfant garde la sortie ouverte : le délai l'arrête quand même
+orphan = dict(slow, cmd=['python', '-c', 'import subprocess, sys; subprocess.Popen([sys.executable, "-c", '
+                         '"import time; time.sleep(60)"])', '{target}'])
+rr.REPORT_DIR = tempfile.mkdtemp()
+try:
+    start = time.time()
+    ol.execute(orphan, 'jdupont92', seen.append)
+    assert time.time() - start < 30, 'petit-enfant orphelin non arrêté'
+    # « Arrêter » juste après le lancement : le fil de surveillance arrête l'outil
+    stop = ol.threading.Event()
+    start = time.time()
+    ol.execute(dict(slow, timeout=None), 'jdupont92', seen.append, lambda p: stop.set(), cancel=stop)
+    assert time.time() - start < 30, 'Arrêter sans effet'
+finally:
+    rr.REPORT_DIR = orig_dir
+
+# « Arrêter » pendant le démarrage : rien n'est lancé
+stop = ol.threading.Event()
+stop.set()
+rr.REPORT_DIR = tempfile.mkdtemp()
+try:
+    rc, _, _ = ol.execute(slow, 'jdupont92', seen.append, lambda p: (_ for _ in ()).throw(AssertionError('lancé')),
+                          cancel=stop)
+    assert rc == -1
+finally:
+    rr.REPORT_DIR = orig_dir
+
+# journal : secret masqué, trace d'erreur comprise
+log_file = os.path.join(tempfile.mkdtemp(), 'logs', 'sonar.log')
+lg = security.setup_log(log_file, lambda: ['SECRETCOOKIE42'])
+try:
+    raise RuntimeError('échec avec SECRETCOOKIE42')
+except RuntimeError:
+    lg.exception('commande -s %s', 'SECRETCOOKIE42')
+for h in list(lg.handlers):
+    h.close()
+    lg.removeHandler(h)
+with open(log_file, encoding='utf-8') as f:
+    text = f.read()
+assert 'SECRETCOOKIE42' not in text and security.MASK in text and 'RuntimeError' in text, text
+
+# --- investigations (SQLite)
+import store
+db = store.Store(os.path.join(tempfile.mkdtemp(), 'sonar.db'))
+a = db.create('Enquête A', 'jdupont92', categories='Pseudo', scope='autorisé')
+assert db.by_target('jdupont92')['id'] == a
+db.add_results(a, 'Sherlock', ['https://x.com/j', 'https://y.com/j', 'https://x.com/j'])
+db.add_results(a, 'Maigret', ['https://x.com/j'])
+res = {r['value']: r['tools'] for r in db.results(a)}
+assert res == {'https://x.com/j': 'Sherlock, Maigret', 'https://y.com/j': 'Sherlock'}, res
+db.add_report(a, 'Sherlock', os.path.join(store.REPORT_DIR, 'x', 'r.pdf'))
+db.add_report(a, 'Faux', r'\\serveur\partage\virus.exe')  # rejeté à l'import
+db.event(a, 'lancement', 'Sherlock')
+assert [e['kind'] for e in db.events(a)] == ['création', 'lancement'] and db.events(a, tool='Sherlock')
+db.update(a, notes='piste forum')
+assert db.search('forum')[0]['id'] == a and db.search('y.com')[0]['id'] == a and not db.search('rien')
+try:
+    db.update(a, id='x')
+    raise AssertionError('champ interdit accepté')
+except ValueError:
+    pass
+b = db.import_(db.export(a))  # même id existant : nouvel id
+assert b != a and len(db.results(b)) == 2 and len(db.reports(b)) == 1
+db.add_results(b, 'Holehe', ['https://z.com'])
+cmp = db.compare(a, b)
+assert cmp['communs'] == ['https://x.com/j', 'https://y.com/j'] and cmp['seulement_b'] == ['https://z.com']
+db.archive(a)
+assert db.by_target('jdupont92')['id'] == b and db.search('', archived=True)[0]['id'] == a
+db.delete(a)
+assert db.get(a) is None and db.results(a) == []
+con = store.connect(db.path)
+assert con.execute('PRAGMA user_version').fetchone()[0] == len(store.MIGRATIONS)
+con.close()
+print('OK - sécurité et investigations')
