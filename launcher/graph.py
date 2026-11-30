@@ -215,6 +215,7 @@ class GraphPage(ttk.Frame):
         self.btn_cl.pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Exporter'), command=self.export).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Comparer'), command=self.compare).pack(side='left', padx=4)
+        ttk.Button(bar2, text=tr('Suggestions IA'), command=self.ai_suggest).pack(side='left', padx=4)
         self.cl_info = tk.StringVar()
         ttk.Label(bar2, textvariable=self.cl_info, style='Muted.TLabel').pack(side='left', padx=8)
 
@@ -591,6 +592,13 @@ class GraphPage(ttk.Frame):
                 self.pos[i] = (near[0] + rnd.uniform(-90, 90), near[1] + rnd.uniform(-90, 90))
             else:
                 self.pos[i] = (ox + rnd.uniform(MARGIN, w - MARGIN), oy + rnd.uniform(MARGIN, h - MARGIN))
+
+    def ai_suggest(self):
+        """Réutilise l'onglet Suggestions de l'assistant : confirmation d'envoi, puis revue avant tout ajout au graphe."""
+        self.app.show('assistant')
+        page = self.app.pages['assistant']
+        page.nb.select(page.t_sug)
+        page.ai_suggest()
 
     def relayout(self):
         self.pos.clear()
