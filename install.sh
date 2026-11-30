@@ -99,5 +99,18 @@ done
 if [ -z "$ONLY" ] && ! command -v nmap >/dev/null 2>&1; then
     echo "Nmap : brew install nmap tor (macOS)  ou  apt install nmap tor python3-tk (Debian/Ubuntu)"
 fi
+# Linux : entrée « Lancer OSINT » dans le menu des applications (les gestionnaires de fichiers n'exécutent plus les .sh au double-clic)
+if [ "$OS" = linux ] && [ -z "$ONLY" ]; then
+    apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    mkdir -p "$apps" && cat > "$apps/osint-launcher.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Lancer OSINT
+Exec="$ROOT/launcher/lancer-osint.sh"
+Terminal=false
+Categories=Utility;
+EOF
+    echo "Menu des applications : « Lancer OSINT » ajouté."
+fi
 if [ -n "$FAILED" ]; then echo "Échecs :$FAILED" >&2; exit 1; fi
 echo "Installation terminée."

@@ -58,8 +58,18 @@ Autres : ngrok (exposer un port local, compte ngrok requis) et Consensus (https:
 
 Prérequis pour l'installation : Git et Python dans le `PATH`.
 
+Chaque système a sa branche, sans les fichiers des autres (générées automatiquement depuis `main`, qui contient tout) :
+
+| Système | Clone |
+|---|---|
+| Windows | `git clone -b windows https://github.com/amex-32/osint-launcher App` |
+| macOS | `git clone -b mac https://github.com/amex-32/osint-launcher App` |
+| Linux | `git clone -b linux https://github.com/amex-32/osint-launcher App` |
+
+### Windows
+
 ```bat
-git clone https://github.com/amex-32/osint-launcher App
+git clone -b windows https://github.com/amex-32/osint-launcher App
 cd App
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
@@ -74,16 +84,29 @@ copy launcher\config.example.ini launcher\config.ini
 
 Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (supprimer d'abord son dossier pour un nouveau clone).
 
-### Linux / macOS
+### macOS
 
 ```sh
-git clone https://github.com/amex-32/osint-launcher App
+brew install git python python-tk nmap tor
+git clone -b mac https://github.com/amex-32/osint-launcher App
+cp App/launcher/config.example.ini App/launcher/config.ini
+```
+
+Puis double-clic sur `Installer.command` (installe les outils), et ensuite sur `launcher/Lancer OSINT.command` pour lancer l'app. Si macOS bloque le fichier : clic droit → Ouvrir.
+
+### Linux
+
+```sh
+sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
+git clone -b linux https://github.com/amex-32/osint-launcher App
 cd App
 ./install.sh            # ou : ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
 ```
 
-`install.sh` fait la même chose que `install.ps1` (binaires PhoneInfoga et xurlfind3r de la release Linux/macOS, `python3 -m pip`). Si besoin : `chmod +x install.sh launcher/lancer-osint.sh`.
+`install.sh` ajoute « Lancer OSINT » au menu des applications : on lance l'app depuis le menu, comme une app normale. Sinon : `./launcher/lancer-osint.sh`.
+
+`install.sh` fait la même chose que `install.ps1` (binaires PhoneInfoga et xurlfind3r de la release Linux/macOS, `python3 -m pip`).
 
 Non automatisés (Windows) : Nmap (`winget install Insecure.Nmap`), ngrok et Tor Browser. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
 
@@ -109,7 +132,7 @@ Le bouton « Installer les dépendances » du lanceur fait le `pip install` de l
 
 Double-cliquer sur `launcher\Lancer OSINT.bat` (lance `osint_launcher.py` via `pythonw`), choisir un usage et un outil, saisir la cible, cliquer sur « Lancer ».
 
-Linux / macOS : `./launcher/lancer-osint.sh` (ou `python3 launcher/osint_launcher.py`). Les consoles (outils interactifs, installation de dépendances, Consensus) s'ouvrent dans Terminal (macOS) ou x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
+macOS : double-clic sur `launcher/Lancer OSINT.command`. Linux : « Lancer OSINT » dans le menu des applications (ou `./launcher/lancer-osint.sh`). Les consoles (outils interactifs, installation de dépendances, Consensus) s'ouvrent dans Terminal (macOS) ou x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
 
 ## Rapports
 
