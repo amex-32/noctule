@@ -1,0 +1,25 @@
+# Sur un tag vX.Y.Z : construit les archives (windows, mac, linux) et les joint au run comme artefacts.
+# Ne crée aucune release GitHub : à publier à la main après vérification.
+name: Archives de distribution
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [windows, mac, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python launcher/build_release.py ${{ matrix.target }} --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonar-${{ matrix.target }}
+          path: dist/*.zip
+          if-no-files-found: error
