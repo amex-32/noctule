@@ -2,6 +2,9 @@
 
 ## Non publié
 
+### Corrections
+- Assistant IA local : une erreur 404 d'Ollama (modèle absent du dossier qu'il lit) donne un message clair au lieu de « Erreur HTTP 404 ».
+
 ### Outils externes
 - Bloc « Outils externes » dans le tableau de bord : Consensus (déplacé depuis la page Outils) et FOCA (Windows ; lancé s'il est installé, sinon lien vers sa page officielle).
 - Nouveau réglage avancé `[foca] path`.
