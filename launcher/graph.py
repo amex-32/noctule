@@ -321,6 +321,7 @@ class GraphPage(ttk.Frame):
             anchor='w', padx=6)
         self.l_cb = ttk.Combobox(f, textvariable=self.l_conf, values=store.CONFIDENCE, state='readonly')
         self.l_cb.pack(fill='x', padx=6, pady=2)
+        theme.hint(self.l_cb, tr('Fiabilité : vérifié, possible ou hypothèse'))
         ttk.Label(f, text=tr('Justification')).pack(anchor='w', padx=6)
         self.l_reason = tk.Text(f, height=4, width=28, wrap='word', font=self.small)
         self.l_reason.pack(fill='x', padx=6, pady=2)
@@ -332,6 +333,7 @@ class GraphPage(ttk.Frame):
         ttk.Label(f, text=tr('Historique')).pack(anchor='w', padx=6)
         self.l_hist = tk.Text(f, height=6, width=28, wrap='word', font=self.small, state='disabled')
         self.l_hist.pack(fill='both', expand=True, padx=6, pady=(2, 6))
+        theme.hint(self.l_hist, tr('Modifications du lien, avec leur date'))
 
     def _fill_link(self):
         ln = self.lnks.get(self.sel_link)
@@ -342,7 +344,7 @@ class GraphPage(ttk.Frame):
             w.state(['disabled'] if ln is None else ['!disabled'])
         if ln is None:
             self.l_rel.set(tr('Aucun lien sélectionné'))
-            self.l_meta.set('')
+            self.l_meta.set(tr("Choisissez un lien dans l'onglet Entité (liste « Liens de cette entité »)."))
             self.l_conf.set('')
         else:
             hyp = tr(' (hypothèse)') if ln['confidence'] == 'hypothèse' else ''

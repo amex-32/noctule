@@ -232,6 +232,19 @@ try:
 finally:
     rr.REPORT_DIR = orig_dir
 
+# « aucun compte » (GitSint sort en code 1) : un résultat, pas un échec
+none = dict(slow, timeout=None, no_result='has not GitHub account',
+            cmd=['python', '-c', 'import sys; sys.exit("[-] x has not GitHub account.")', '{target}'])
+rr.REPORT_DIR = tempfile.mkdtemp()
+try:
+    out = []
+    rc, _, _ = ol.execute(none, 'jdupont92', out.append)
+    assert rc == 0 and any('pas une erreur' in l for l in out), (rc, out)
+    rc, _, _ = ol.execute(dict(none, cmd=['python', '-c', 'import sys; sys.exit("autre erreur")', '{target}']), 'jdupont92', out.append)
+    assert rc == 1, rc
+finally:
+    rr.REPORT_DIR = orig_dir
+
 # « Arrêter » pendant le démarrage : rien n'est lancé
 stop = ol.threading.Event()
 stop.set()

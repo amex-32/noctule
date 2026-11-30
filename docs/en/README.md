@@ -138,6 +138,10 @@ The "Local AI" page detects your hardware, recommends a model, installs Ollama (
 
 ## Privacy and security
 
+> **Everything is local.** Sonar and its tools are installed and run on your computer. The app asks for **no account, no sign-in and no access** (no contacts, camera, microphone or location; it only writes in its own folder and where you choose to export). Your investigations, results, reports and keys **stay on your computer**: nothing is sent to the author or to a Sonar server; there is none.
+>
+> Only network traffic: OSINT tools query public sites with the target you type (for example GitSint asks GitHub whether an account exists for an email). These queries publish nothing. The optional external AI assistant sends nothing without showing you the text and asking for confirmation.
+
 - Investigation data lives in `Data/` and `Reports/`, local, never versioned or distributed; no server, no telemetry.
 - API keys are in `launcher/config.ini` (local, excluded from the repository), never in the database or on screen; every `config.ini` value is masked in tool output, reports, exports, the log and what is sent to the AI.
 - Commands are run as argument lists, never through a shell; arguments starting with `-` are refused; folder names are sanitized.
