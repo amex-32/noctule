@@ -52,10 +52,24 @@ Statuts : fait (testé), en cours, à faire.
 | 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | fait |
 | 13 | Enrichissement avancé | fait |
 | 14 | Graphe avancé | fait |
-| 15 | Rapports professionnels | à faire |
+| 15 | Rapports professionnels | fait |
 | 16 | Tableau de bord et ergonomie | à faire |
 | 17 | Tests multi-systèmes et distribution | à faire |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 15 : rapports professionnels
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Structure PDF / HTML : couverture (« Document confidentiel »), informations, résumé exécutif sans IA, méthodologie, chronologie, résultats, entités, relations (origine, source, date, confiance, justification), sources (dates de collecte, liens http/https cliquables), niveaux de confiance, hypothèses, doublons, historique des modifications, limites, conclusion | `exports.py` | `test_exports.py` | fait |
+| Modèles `TEMPLATES` : `complet`, `synthese` (couverture, infos, résumé, hypothèses, conclusion), `technique` (sans résumé exécutif) ; `write(..., template, ai_summary)` rétrocompatible | `exports.py` | `test_exports.py` | fait |
+| `duplicates(data)` (casse, espaces, `www.`, slash final) ; CSV : colonnes `origine`, `justification` ajoutées à la fin ; export store : `history` joint à chaque relation (import : ignoré) | `exports.py`, `store.py` | `test_exports.py`, `test_graph.py` | fait |
+| Captures .png / .jpg listées dans les rapports (10 max, 2 Mo, signature vérifiée) : miniature PDF, `data:` base64 en HTML | `exports.py` | `test_exports.py` | fait |
+| Page Rapports : choix du modèle, case « Ajouter une synthèse IA (facultatif) » décochée ; service externe : texte montré et confirmation ; échec ou refus : rapport généré sans synthèse, message affiché | `pages.py` | `smoke_app.py` | fait |
+
+Sécurité : tout texte échappé (HTML, Paragraph reportlab), liens `javascript:` jamais cliquables, secrets masqués y compris dans la synthèse IA, synthèse étiquetée « hypothèse, à vérifier ». Limites : police PDF cp1252 (caractères hors jeu retirés) ; tableaux tronqués (500 événements, 300 liens) ; la page Rapports n'a pas de test automatisé dédié ; aucune mise en page de logo.
+
+Revue de sécurité : 2 corrections (captures lues seulement dans `Reports/`, chemins résolus ; images trop grandes refusées, 40 M pixels max). Vérification visuelle d'un exemple PDF et HTML faite le 30/11/2026. Limites : le texte visible dans une capture n'est pas masqué ; page Rapports couverte seulement par le smoke test.
 
 ### Phase 14 : graphe avancé
 
