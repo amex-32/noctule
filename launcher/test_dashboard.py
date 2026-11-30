@@ -99,7 +99,38 @@ with tempfile.TemporaryDirectory() as tmp:
     page._tools()
     assert fake.shown[-1] == 'tools'
     page._guide()
+    # --- outils externes : bouton Consensus, FOCA introuvable -> page officielle, FOCA trouvé -> Popen sans shell
+    import tempfile
+    from unittest import mock
+    fake.open_consensus = lambda: fake.shown.append('consensus')
+    page._consensus()
+    assert fake.shown[-1] == 'consensus'
+    fake.L = type('L', (), {'TOOLS_DIR': tempfile.mkdtemp()})
+    with mock.patch.object(pages.webbrowser, 'open') as wo, mock.patch.object(pages.messagebox, 'showinfo'),             mock.patch.object(pages.subprocess, 'Popen') as po:
+        page._foca()
+        wo.assert_called_once_with('https://github.com/ElevenPaths/FOCA/releases')
+        assert not po.called
+    os.makedirs(os.path.join(fake.L.TOOLS_DIR, 'FOCA'))
+    exe = os.path.join(fake.L.TOOLS_DIR, 'FOCA', 'FOCA.exe')
+    open(exe, 'w').close()
+    with mock.patch.object(pages.webbrowser, 'open') as wo, mock.patch.object(pages.subprocess, 'Popen') as po:
+        page._foca()
+        po.assert_called_once_with([exe], cwd=os.path.dirname(exe))
+        assert not wo.called
+    del fake.L
     pages._notify(fake, 'sans notify', 'ok')
+
+    # --- import d'un résultat externe dans l'investigation active
+    ip = pages.InvestigationsPage(root, fake)
+    fake.active = inv
+    f = os.path.join(tempfile.mkdtemp(), 'r.html')
+    open(f, 'w', encoding='utf-8').write('<script>evil()</script><p>trouvaille</p>')
+    ip._import_result(f, 'FOCA')
+    rows = [r for r in db.results(inv) if r['kind'] == 'import']
+    assert [r['value'] for r in rows] == ['trouvaille'] and rows[0]['tools'] == 'FOCA'
+    assert any(e['kind'] == 'import' for e in db.events(inv))
+    import assistant
+    assert 'trouvaille' in assistant.context_text({'results': rows})
 
     # --- paramètres : tous les champs présents, Avancé replié par défaut
     sp = pages.SettingsPage(root, fake)

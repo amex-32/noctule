@@ -721,7 +721,6 @@ class App(tk.Tk):
         self.stop_btn = ttk.Button(btns, text=tr('Arrêter'), command=self.stop, state='disabled')
         self.stop_btn.pack(side='left', padx=6)
         ttk.Button(btns, text=tr('Dossier Reports'), command=self.open_reports).pack(side='left', padx=6)
-        ttk.Button(btns, text=tr('Consensus'), command=self.open_consensus).pack(side='left', padx=6)
         self.install_btn = ttk.Button(btns, text=tr('Installer les dépendances'), command=self.install)
         self.install_btn.pack(side='left', padx=6)
 
