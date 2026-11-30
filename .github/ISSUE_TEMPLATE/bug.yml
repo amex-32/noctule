@@ -1,0 +1,40 @@
+name: Bug
+description: Quelque chose ne marche pas / Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Pas de données personnelles** : masquez emails, noms, pseudos, IP et clés API dans les captures et les journaux.
+        **No personal data**: hide emails, names, usernames, IPs and API keys in screenshots and logs.
+        Faille de sécurité ? Voir / security issue? See SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version (fichier VERSION)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Système / OS
+      options: [Windows, Linux, macOS]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Attendu et obtenu / Expected and actual
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Extrait de Data/logs/sonar.log (relu, sans secret) / Log excerpt (reviewed, no secrets)
+      render: text

@@ -11,11 +11,15 @@
 <p align="center">
   <a href="https://github.com/amex-32/sonar/actions/workflows/tests.yml"><img src="https://github.com/amex-32/sonar/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/amex-32/sonar" alt="Licence"></a>
+  <a href="https://github.com/amex-32/sonar/releases/latest"><img src="https://img.shields.io/github/v/release/amex-32/sonar" alt="Dernière version"></a>
+  <img src="https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Systèmes">
+  <img src="https://img.shields.io/badge/donn%C3%A9es-100%25%20locales-brightgreen" alt="Données 100 % locales">
 </p>
 
 English: [docs/en/README.md](docs/en/README.md)
 
-![Tableau de bord de Sonar (données fictives)](docs/images/dashboard.png)
+![Démo de Sonar : tableau de bord, investigations, graphe, rapports, IA locale (données fictives)](docs/images/demo.gif)
 
 *Captures d'écran réelles avec des données fictives (`example.com`, `example.org`, `203.0.113.x`, `demo_user`).*
 
@@ -326,11 +330,11 @@ Aucun test unitaire n'utilise le réseau externe ni le vrai `config.ini` (l'IA l
 
 ## Licence
 
-Le dépôt ne contient pas encore de fichier de licence : **pas encore de licence** n'est accordée. En l'absence de licence, tous les droits sont réservés à l'auteur par défaut ; contactez-le avant toute réutilisation. Les outils tiers listés ci-dessus ont chacun leur propre licence, consultable dans leur dépôt.
+Sonar est sous licence **MIT** : voir [LICENSE](LICENSE). Vous pouvez l'utiliser, le modifier et le redistribuer en gardant la mention de copyright. Les outils tiers listés ci-dessus ont chacun leur propre licence, consultable dans leur dépôt.
 
 ## Contributions
 
-Il n'y a pas encore de guide de contribution. Pour signaler un problème, utilisez la page « Issues » du dépôt <https://github.com/amex-32/sonar> si elle est activée, avec la version (`VERSION`), le système, et l'extrait pertinent de `Data/logs/sonar.log` après relecture (aucun secret). Avant de proposer du code : lire [docs/architecture.md](docs/architecture.md) et [docs/ui-contract.md](docs/ui-contract.md), lancer `python run_tests.py`, ne jamais committer `config.ini`, `Data/`, `Reports/` ni `Tools/`.
+Guide : [CONTRIBUTING.md](CONTRIBUTING.md). Faille de sécurité : signalement privé, voir [SECURITY.md](SECURITY.md). Questions : [Discussions](https://github.com/amex-32/sonar/discussions). Pour signaler un bug, utilisez les [Issues](https://github.com/amex-32/sonar/issues/new/choose) avec la version (`VERSION`), le système, et l'extrait pertinent de `Data/logs/sonar.log` après relecture (aucun secret). Avant de proposer du code : lire [docs/architecture.md](docs/architecture.md) et [docs/ui-contract.md](docs/ui-contract.md), lancer `python run_tests.py`, ne jamais committer `config.ini`, `Data/`, `Reports/` ni `Tools/`.
 
 ## Avertissement légal
 

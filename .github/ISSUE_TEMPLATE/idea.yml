@@ -1,0 +1,24 @@
+name: Idée / Feature request
+description: Proposer une amélioration / Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin / Need
+      description: Quel problème voulez-vous résoudre ? / What problem do you want to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idée / Idea
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Règles / Rules
+      options:
+        - label: L'idée garde les données en local / The idea keeps data local
+        - label: Usage légal et éthique / Legal and ethical use
