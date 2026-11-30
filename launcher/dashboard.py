@@ -7,22 +7,23 @@ from tkinter import ttk
 
 import plugins
 import theme
+from i18n import tr
 
 DAYS = 14
 
 STEPS = [
-    ('1. Créer une investigation',
-     "Une investigation regroupe tout ce que vous trouvez sur une cible (email, pseudo, domaine...). "
+    (tr('1. Créer une investigation'),
+     tr("Une investigation regroupe tout ce que vous trouvez sur une cible (email, pseudo, domaine...). "
      "Ouvrez « Investigations », puis « Nouvelle » : donnez un nom et la cible. "
-     "N'enquêtez que sur ce que la loi et votre cadre vous permettent."),
-    ('2. Lancer une recherche par catégorie',
-     "Dans le menu de gauche, choisissez Email, Téléphone, Domaine / Web, IP / Réseau ou Dark web. "
+     "N'enquêtez que sur ce que la loi et votre cadre vous permettent.")),
+    (tr('2. Lancer une recherche par catégorie'),
+     tr("Dans le menu de gauche, choisissez Email, Téléphone, Domaine / Web, IP / Réseau ou Dark web. "
      "Sonar propose les outils adaptés : saisissez la cible et cliquez sur « Lancer ». "
-     "Les résultats rejoignent l'investigation active."),
-    ('3. Générer un rapport',
-     "Ouvrez « Rapports », choisissez le format et le modèle, puis générez. "
+     "Les résultats rejoignent l'investigation active.")),
+    (tr('3. Générer un rapport'),
+     tr("Ouvrez « Rapports », choisissez le format et le modèle, puis générez. "
      "Facultatif : l'Assistant IA (Paramètres, section Essentiel) peut résumer l'investigation ; "
-     "Sonar fonctionne très bien sans lui."),
+     "Sonar fonctionne très bien sans lui.")),
 ]
 
 
@@ -70,12 +71,12 @@ def dashboard_stats(db, tools, plugin_state, installed=None, today=None):
 def ai_status(cfg):
     """Texte lisible : aucun / local / externe + modèle. Jamais de clé, ni d'adresse."""
     provider = (cfg or {}).get('provider', '') or ''
-    model = (cfg or {}).get('model', '') or 'modèle par défaut'
+    model = (cfg or {}).get('model', '') or tr('modèle par défaut')
     if not provider:
-        return "Aucun assistant (désactivé). Sonar fonctionne sans IA."
+        return tr("Aucun assistant (désactivé). Sonar fonctionne sans IA.")
     if provider == 'local':
-        return f'Local : {model}'
-    return f'Externe ({provider}) : {model}. Chaque envoi est confirmé avant.'
+        return tr('Local : {model}', model=model)
+    return tr('Externe ({provider}) : {model}. Chaque envoi est confirmé avant.', provider=provider, model=model)
 
 
 def draw_histogram(canvas, data, width=420, height=110):
@@ -92,13 +93,13 @@ def draw_histogram(canvas, data, width=420, height=110):
         if v:
             canvas.create_text(x0 + (slot - 4) / 2, base - h - 7, text=str(v), fill=theme.C['muted'], font=(None, 7))
     canvas.create_text(pad, height - 7, anchor='w', text=data[0][0][5:], fill=theme.C['muted'], font=(None, 7))
-    canvas.create_text(width - pad, height - 7, anchor='e', text="aujourd'hui", fill=theme.C['muted'], font=(None, 7))
+    canvas.create_text(width - pad, height - 7, anchor='e', text=tr("aujourd'hui"), fill=theme.C['muted'], font=(None, 7))
 
 
 def guide(root, on_close=None):
     """Fenêtre « Bienvenue » en 3 étapes (Suivant / Passer). Retourne la fenêtre."""
     top = tk.Toplevel(root)
-    top.title('Bienvenue dans Sonar')
+    top.title(tr('Bienvenue dans Sonar'))
     top.geometry('520x300')
     top.transient(root)
     title = ttk.Label(top, style='Title.TLabel')
@@ -118,8 +119,8 @@ def guide(root, on_close=None):
         head, text = STEPS[state['i']]
         title.configure(text=head)
         body.configure(text=text)
-        nxt.configure(text='Suivant' if state['i'] < len(STEPS) - 1 else 'Terminer')
-        step.configure(text=f"Étape {state['i'] + 1} sur {len(STEPS)}")
+        nxt.configure(text=tr('Suivant') if state['i'] < len(STEPS) - 1 else tr('Terminer'))
+        step.configure(text=tr('Étape {v} sur {v2}', v=state['i'] + 1, v2=len(STEPS)))
 
     def advance():
         if state['i'] < len(STEPS) - 1:
@@ -127,7 +128,7 @@ def guide(root, on_close=None):
             show()
         else:
             close()
-    skip = ttk.Button(bar, text='Passer', command=close)
+    skip = ttk.Button(bar, text=tr('Passer'), command=close)
     skip.pack(side='left')
     step = ttk.Label(bar, style='Muted.TLabel')
     step.pack(side='left', padx=12)

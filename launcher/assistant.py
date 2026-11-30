@@ -4,6 +4,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
+from i18n import tr
+
 # id -> (libellé, endpoint par défaut, modèle par défaut)
 PROVIDERS = {
     'anthropic': ('Anthropic', 'https://api.anthropic.com', 'claude-sonnet-5-5'),
@@ -140,27 +142,27 @@ def _clean(msg, key):
 
 def _http_message(e, key):
     if e.code in (401, 403):
-        return 'Clé API refusée'
+        return tr('Clé API refusée')
     if e.code == 429:
-        return 'Limite de requêtes atteinte'
+        return tr('Limite de requêtes atteinte')
     detail = ''
     try:
         err = json.loads(e.read().decode('utf-8', 'replace')).get('error')
         detail = err.get('message', '') if isinstance(err, dict) else str(err or '')
     except Exception:
         pass
-    return _clean(f"Erreur HTTP {e.code}" + (f" : {detail[:300]}" if detail else ''), key)
+    return _clean(tr('Erreur HTTP {code}', code=e.code) + (f" : {detail[:300]}" if detail else ''), key)
 
 
 def ask(cfg, question, data=None, post=None, history=None):
     if not enabled(cfg):
-        raise AssistantError("Assistant désactivé : choisissez un fournisseur dans les réglages.")
+        raise AssistantError(tr("Assistant désactivé : choisissez un fournisseur dans les réglages."))
     name, key = _name(cfg), (cfg.get('api_key') or '').strip()
     if name in ('anthropic', 'openai') and not key:
-        raise AssistantError("Clé API manquante pour ce fournisseur.")
+        raise AssistantError(tr("Clé API manquante pour ce fournisseur."))
     base, model, text = _endpoint(cfg), _model(cfg), _user_text(question, data)
     if is_external(cfg) and not base.lower().startswith('https://'):
-        raise AssistantError("Service externe : une adresse https est obligatoire.")
+        raise AssistantError(tr("Service externe : une adresse https est obligatoire."))
     headers = {'content-type': 'application/json'}
     hist, now = _history(history), {'role': 'user', 'content': text}
     if name == 'anthropic':
@@ -184,10 +186,10 @@ def ask(cfg, question, data=None, post=None, history=None):
         raise AssistantError(_http_message(e, key)) from None
     except urllib.error.URLError:
         host = urlparse(base).hostname or base
-        hint = ' Ollama est-il lancé ?' if name == 'local' else ''
-        raise AssistantError(f"Service injoignable : {host}.{hint}".replace('..', '.')) from None
+        hint = tr(' Ollama est-il lancé ?') if name == 'local' else ''
+        raise AssistantError(tr('Service injoignable : {host}.{hint}', host=host, hint=hint).replace('..', '.')) from None
     except (TimeoutError, OSError):
-        raise AssistantError("Délai dépassé ou service injoignable.") from None
+        raise AssistantError(tr("Délai dépassé ou service injoignable.")) from None
     try:
         j = json.loads(raw.decode('utf-8'))
         if name == 'anthropic':
@@ -197,5 +199,5 @@ def ask(cfg, question, data=None, post=None, history=None):
         else:
             out = j['choices'][0]['message']['content']
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-        raise AssistantError("Réponse du service illisible.") from None
+        raise AssistantError(tr("Réponse du service illisible.")) from None
     return (out or '').strip()
