@@ -1,14 +1,15 @@
 # Lanceur OSINT
 
-Interface Tkinter pour Windows : on choisit un outil OSINT, on saisit uniquement la cible (email, pseudo, numéro, domaine...), la commande est construite, exécutée, et le rapport PDF est rangé par cible.
+Interface Tkinter pour Windows, Linux et macOS : on choisit un outil OSINT, on saisit uniquement la cible (email, pseudo, numéro, domaine...), la commande est construite, exécutée, et le rapport PDF est rangé par cible.
 
 ## Fonctionnalités
 
-- Interface en 3 colonnes : usage (Email, Pseudo, Réseaux sociaux, Téléphone, Domaine / Web, Réseau, Dark web, Bibliothèques), outil, saisie.
+- Interface en 3 colonnes : usage (Email, Pseudo, Nom / Prénom, Réseaux sociaux, Téléphone, Domaine / Web, Réseau, Dark web, Bibliothèques), outil, saisie.
 - Validation de la saisie (email, pseudo, numéro, IP/domaine, URL...). Un numéro français 06/07 est converti en format international.
 - Aperçu de la commande pendant la saisie (secrets masqués).
 - Sortie en direct dans la fenêtre, bouton « Arrêter ».
 - Rapport PDF par lancement dans `Reports/<cible>/`, horodaté. Si l'outil produit son propre PDF (Blackbird, Maigret, user-scanner), il est conservé.
+- Recherche par nom et prénom : liens de recherche sur le nom exact (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) et pseudos probables (jeandupont, jean.dupont, jdupont...) testés avec Sherlock et Maigret.
 - Liste des comptes / profils trouvés, double-clic pour ouvrir dans le navigateur.
 - Entrée « ★ Tous les outils » : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés.
 - Démarrage automatique de Tor pour les outils dark web (proxy SOCKS sur le port 9050).
@@ -48,9 +49,10 @@ Autres : ngrok (exposer un port local, compte ngrok requis) et Consensus (`Tools
 
 ## Prérequis
 
-- Windows, Python 3.12 (testé) avec Tkinter.
+- Windows, Linux ou macOS, Python 3.12 (testé) avec Tkinter.
 - Tor Browser installé sur le Bureau (`%USERPROFILE%\Desktop\Tor Browser`) ou un proxy Tor sur le port 9050, pour les outils dark web.
 - Nmap et ngrok dans le `PATH` si utilisés.
+- Linux / macOS : `git`, `curl`, `python3` avec Tkinter ; `brew install nmap tor python-tk` (macOS) ou `apt install nmap tor python3-tk python3-pip` (Debian/Ubuntu). Tor : binaire `tor` du `PATH` (ou Tor Browser sur macOS).
 
 ## Installation
 
@@ -71,7 +73,18 @@ copy launcher\config.example.ini launcher\config.ini
 
 Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (supprimer d'abord son dossier pour un nouveau clone).
 
-Non automatisés : Nmap (`winget install Insecure.Nmap`), ngrok, Tor Browser et Consensus. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
+### Linux / macOS
+
+```sh
+git clone https://github.com/amex-32/osint-launcher App
+cd App
+./install.sh            # ou : ./install.sh --only sherlock,holehe
+cp launcher/config.example.ini launcher/config.ini
+```
+
+`install.sh` fait la même chose que `install.ps1` (binaires PhoneInfoga et xurlfind3r de la release Linux/macOS, `python3 -m pip`). Si besoin : `chmod +x install.sh launcher/lancer-osint.sh`.
+
+Non automatisés (Windows) : Nmap (`winget install Insecure.Nmap`), ngrok, Tor Browser et Consensus. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
 
 Éditer `launcher\config.ini` et renseigner le `sessionid` Instagram (compte secondaire conseillé). Ne jamais publier ce fichier.
 
@@ -94,6 +107,8 @@ Le bouton « Installer les dépendances » du lanceur fait le `pip install` de l
 ## Utilisation
 
 Double-cliquer sur `launcher\Lancer OSINT.bat` (lance `osint_launcher.py` via `pythonw`), choisir un usage et un outil, saisir la cible, cliquer sur « Lancer ».
+
+Linux / macOS : `./launcher/lancer-osint.sh` (ou `python3 launcher/osint_launcher.py`). Les consoles (outils interactifs, installation de dépendances, Consensus) s'ouvrent dans Terminal (macOS) ou x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
 
 ## Rapports
 

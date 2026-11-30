@@ -6,6 +6,7 @@ import configparser
 import os
 import queue
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -17,21 +18,30 @@ import webbrowser
 from tkinter import ttk, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import name_search as ns  # noqa: E402
 import report_runner as rr  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
 REPORT_DIR = rr.REPORT_DIR
 CONFIG_FILE = os.path.join(HERE, 'config.ini')
-# Lancé via pythonw (sans console) : les outils doivent tourner avec python.exe
-PYTHON = os.path.join(os.path.dirname(sys.executable), 'python.exe')
-CREATE_NO_WINDOW = 0x08000000
-CREATE_NEW_CONSOLE = 0x00000010
-TOR_EXE = os.path.expandvars(r'%USERPROFILE%\Desktop\Tor Browser\Browser\TorBrowser\Tor\tor.exe')
+WIN = os.name == 'nt'
+EXE = '.exe' if WIN else ''
+# Windows : lancé via pythonw (sans console), les outils doivent tourner avec python.exe
+PYTHON = os.path.join(os.path.dirname(sys.executable), 'python.exe') if WIN else sys.executable
+CREATE_NO_WINDOW = 0x08000000 if WIN else 0
+CREATE_NEW_CONSOLE = 0x00000010 if WIN else 0
+if WIN:
+    TOR_EXE = os.path.expandvars(r'%USERPROFILE%\Desktop\Tor Browser\Browser\TorBrowser\Tor\tor.exe')
+elif sys.platform == 'darwin':
+    TOR_EXE = shutil.which('tor') or '/Applications/Tor Browser.app/Contents/MacOS/Tor/tor'
+else:
+    TOR_EXE = shutil.which('tor') or '/usr/bin/tor'
 TOR_PORT = 9050
 MAX_SCREEN_LINES = 5000
 CONSENSUS_DIR = os.path.join(TOOLS_DIR, 'Consensus')  # paquet d'installation ; l'appli s'installe dans le profil
-CONSENSUS_CMD = os.path.expandvars(r'%USERPROFILE%\.local\share\consensus-app\bin\consensus.cmd')
+CONSENSUS_CMD = os.path.join(os.path.expanduser('~'), '.local', 'share', 'consensus-app', 'bin',
+                             'consensus.cmd' if WIN else 'consensus')
 
 # type de saisie -> (libellé, exemple, regex, aide)
 INPUTS = {
@@ -57,7 +67,7 @@ INPUTS = {
             "Adresse complète avec http:// (.onion ou site classique)."),
 }
 
-CATEGORIES = ['Email', 'Pseudo', 'Réseaux sociaux', 'Téléphone', 'Domaine / Web', 'Réseau',
+CATEGORIES = ['Email', 'Pseudo', 'Nom / Prénom','Réseaux sociaux', 'Téléphone', 'Domaine / Web', 'Réseau',
               'Dark web', 'Bibliothèques']
 
 # Outils sans __main__ : appel de leur fonction main avec les arguments passés après le code
@@ -107,6 +117,16 @@ TOOLS = [
     {'name': 'GitSint (pseudo)', 'cat': 'Pseudo', 'input': 'pseudo', 'folder': 'GitSint',
      'desc': "Infos publiques d'un compte GitHub (pseudo GitHub existant).",
      'cmd': ['python', 'gitsint.py', '-u', '{target}']},
+    {'name': 'Recherche web (nom)', 'cat': 'Nom / Prénom', 'input': 'name', 'folder': None,
+     'desc': "Liens de recherche sur le nom exact (Google, LinkedIn, Facebook, Pages Blanches, Pappers...) "
+             "et pseudos probables.",
+     'cmd': ['python', os.path.join(HERE, 'name_search.py'), '{target}']},
+    {'name': 'Sherlock (pseudos probables)', 'cat': 'Nom / Prénom', 'input': 'name', 'folder': 'sherlock',
+     'desc': "Teste les pseudos tirés du nom (jeandupont, jean.dupont, jdupont...) sur des centaines de sites.",
+     'cmd': ['python', '-m', 'sherlock_project', '{variants}', '--no-color', '--csv', '--folderoutput', '{outdir}']},
+    {'name': 'Maigret (pseudos probables)', 'cat': 'Nom / Prénom', 'input': 'name', 'folder': 'maigret',
+     'desc': "Comme Sherlock, avec plus de détails par profil. Long : un rapport PDF par pseudo.",
+     'cmd': ['python', '-m', 'maigret', '{variants}', '--pdf', '--folderoutput', '{outdir}'], 'native_pdf': True},
     {'name': 'Toutatis', 'cat': 'Réseaux sociaux', 'input': 'pseudo', 'folder': 'toutatis',
      'desc': "Instagram : infos d'un compte (email/téléphone masqués, ID, bio...). "
              "Nécessite le sessionid Instagram dans launcher\\config.ini. "
@@ -121,10 +141,10 @@ TOOLS = [
              '-p', '{target3}', '-t', '10']},
     {'name': 'PhoneInfoga', 'cat': 'Téléphone', 'input': 'phone', 'folder': 'phoneinfoga',
      'desc': "Infos sur le numéro (pays, opérateur, liens de recherche).",
-     'cmd': [os.path.join('bin', 'phoneinfoga.exe'), 'scan', '-n', '{target}']},
+     'cmd': [os.path.join('bin', 'phoneinfoga' + EXE), 'scan', '-n', '{target}']},
     {'name': 'xurlfind3r', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'xurlfind3r',
      'desc': "Liste les URLs connues d'un domaine. Peut être énorme sur un gros site (texte complet à côté du PDF).",
-     'cmd': [os.path.join('bin', 'xurlfind3r.exe'), '-d', '{target}', '-m']},
+     'cmd': [os.path.join('bin', 'xurlfind3r' + EXE), '-d', '{target}', '-m']},
     {'name': 'robofinder', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'robofinder',
      'desc': "Anciens fichiers robots.txt d'un domaine via Archive.org (chemins cachés).",
      'cmd': ['python', '-m', 'robofinder', '-u', 'https://{target}', '-s']},
@@ -247,6 +267,8 @@ def resolve_exe(exe, cwd):
 
 
 def registry_path():
+    if not WIN:
+        return ''
     import winreg
     parts = []
     for root, key in ((winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'),
@@ -290,8 +312,11 @@ def build_command(tool, raws, need_secrets=True):
             part = part.replace(k, ('<sessionid configuré>' if v else '<sessionid manquant>') if hide else v)
         return part
 
-    args = [fill(p, False) for p in tool['cmd']]
-    shown = [fill(p, True) for p in tool['cmd']]
+    cmd = []
+    for p in tool['cmd']:  # {variants} : un argument par pseudo tiré du nom
+        cmd += ns.variants(target) if p == '{variants}' else [p]
+    args = [fill(p, False) for p in cmd]
+    shown = [fill(p, True) for p in cmd]
     args[0] = shown[0] = resolve_exe(args[0], cwd)
     return args, cwd, target, shown
 
@@ -310,7 +335,7 @@ def preview(tool, raws):
         for i, k in enumerate(kinds):
             ph = '{target}' if i == 0 else f'{{target{i + 1}}}'
             shown = [p.replace(ph, f'<{INPUTS[k][0].lower()}>') for p in shown]
-        shown = [p.replace('{outdir}', '<dossier de la cible>').replace('{ig_session}', '<sessionid>')
+        shown = [p.replace('{outdir}', '<dossier de la cible>').replace('{variants}', '<pseudos tirés du nom>').replace('{ig_session}', '<sessionid>')
                  for p in shown]
     shown = [os.path.basename(shown[0])] + shown[1:]
     if shown[0].lower().startswith('python') and len(shown) > 2 and shown[1] == '-c':
@@ -335,7 +360,7 @@ def ensure_tor(on_line):
     if tor_running():
         return True
     if not os.path.isfile(TOR_EXE):
-        on_line(f"Tor introuvable ({TOR_EXE}). Installe Tor Browser ou lance un proxy Tor sur le port 9050.")
+        on_line(f"Tor introuvable ({TOR_EXE}). Installe Tor Browser (ou `tor` : brew / apt install tor) ou lance un proxy Tor sur le port 9050.")
         return False
     on_line('Démarrage de Tor (jusqu\'à 2 minutes)...')
     data_dir = os.path.join(HERE, 'tor-data')
@@ -464,6 +489,31 @@ def install_command(tool):
     if os.path.isfile(os.path.join(folder, 'setup.py')) or os.path.isfile(os.path.join(folder, 'pyproject.toml')):
         return [PYTHON, '-m', 'pip', 'install', '.'], folder
     return None
+
+
+def open_path(path):
+    if WIN:
+        os.startfile(path)
+    else:
+        subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', path])
+
+
+def open_console(args, cwd):
+    """Commande dans une console visible qui reste ouverte à la fin."""
+    if WIN:
+        subprocess.Popen(['cmd', '/k'] + args, cwd=cwd, creationflags=CREATE_NEW_CONSOLE)
+        return
+    script = f'cd {shlex.quote(cwd)} && {shlex.join(args)}; exec "${{SHELL:-sh}}"'
+    if sys.platform == 'darwin':
+        osa = script.replace('\\', '\\\\').replace('"', '\\"')
+        subprocess.Popen(['osascript', '-e', f'tell application "Terminal" to do script "{osa}"',
+                          '-e', 'tell application "Terminal" to activate'])
+        return
+    for term in ('x-terminal-emulator', 'gnome-terminal', 'konsole', 'xterm'):
+        if shutil.which(term):
+            subprocess.Popen([term, '--' if term == 'gnome-terminal' else '-e', 'sh', '-c', script])
+            return
+    raise OSError('Aucun terminal trouvé (x-terminal-emulator, gnome-terminal, konsole, xterm).')
 
 
 class App(tk.Tk):
@@ -627,10 +677,9 @@ class App(tk.Tk):
         if not tool_inputs(tool):
             folder = tool_folder(tool)
             if tool.get('console'):
-                subprocess.Popen(['cmd', '/k'] + [resolve_exe(tool['console'][0], folder)] + tool['console'][1:],
-                                 cwd=folder, creationflags=CREATE_NEW_CONSOLE)
+                open_console([resolve_exe(tool['console'][0], folder)] + tool['console'][1:], folder)
             elif folder:
-                os.startfile(folder)
+                open_path(folder)
             return
         raws = self.raw_values()
         try:
@@ -689,7 +738,7 @@ class App(tk.Tk):
                         self.links_var.set(f'Comptes / profils trouvés ({len(links)}) - double-clic pour ouvrir')
                         self.status.set(f'Terminé (code {rc}). Rapport : {path}')
                         self.write_output(f'\n=== Rapport : {path}')
-                        os.startfile(path)
+                        open_path(path)
                     else:
                         self.status.set('Erreur : ' + value)
                         messagebox.showerror('Erreur', value)
@@ -710,23 +759,23 @@ class App(tk.Tk):
             except ValueError:
                 pass
         folder = rr.target_dir(target) if target else REPORT_DIR
-        os.startfile(folder if os.path.isdir(folder) else REPORT_DIR)
+        open_path(folder if os.path.isdir(folder) else REPORT_DIR)
 
     def open_consensus(self):
         """Ouvre Consensus dans une console ; l'installe d'abord s'il ne l'est pas encore."""
         if os.path.isfile(CONSENSUS_CMD):
             # dossier de travail = Reports : « consensus email x -o rapport.html » y range le rapport
-            subprocess.Popen(['cmd', '/k', CONSENSUS_CMD], cwd=REPORT_DIR, creationflags=CREATE_NEW_CONSOLE)
+            open_console([CONSENSUS_CMD], REPORT_DIR)
         else:
-            subprocess.Popen(['cmd', '/k', os.path.join(CONSENSUS_DIR, 'Install.cmd')], cwd=CONSENSUS_DIR,
-                             creationflags=CREATE_NEW_CONSOLE)
+            open_console([os.path.join(CONSENSUS_DIR, 'Install.cmd')] if WIN
+                         else ['sh', os.path.join(CONSENSUS_DIR, 'install.sh')], CONSENSUS_DIR)
             self.status.set('Installation de Consensus lancée dans une console.')
 
     def install(self):
         cmd = install_command(self.current) if self.current else None
         if cmd:
             args, cwd = cmd
-            subprocess.Popen(['cmd', '/k'] + args, cwd=cwd, creationflags=CREATE_NEW_CONSOLE)
+            open_console(args, cwd)
             self.status.set('Installation lancée dans une fenêtre console.')
 
     def on_close(self):

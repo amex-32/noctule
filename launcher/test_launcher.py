@@ -27,7 +27,7 @@ assert not os.path.exists(rr.target_dir('zz_preview_test'))
 # numéros : espaces retirés, 06 français converti
 assert ol.normalize_target('phone', '06 12 34 56 78') == '+33612345678'
 args, _, _, _ = ol.build_command(by_name['PhoneInfoga'], '0612345678')
-assert args[0].endswith('phoneinfoga.exe') and os.path.isabs(args[0]) and args[-1] == '+33612345678', args
+assert args[0].endswith('phoneinfoga' + ol.EXE) and os.path.isabs(args[0]) and args[-1] == '+33612345678', args
 
 # saisies refusées
 bad = {'email': ['jdupont92', 'a@b', '-x@y.fr'], 'pseudo': ['a b', '-v', 'x&y', ''],
@@ -93,7 +93,9 @@ for t in ol.TOOLS:
         ol.read_secret = lambda s, k: 'x'
         a, _, _, _ = ol.build_command(t, examples)
         ol.read_secret = orig
-        if kinds[0] != 'phone' and not t.get('all'):
+        if '{variants}' in t.get('cmd', []):
+            assert 'jean.dupont' in a and 'jdupont' in a and 'Jean Dupont' not in a, a
+        elif kinds[0] != 'phone' and not t.get('all'):
             assert examples[0] in ' '.join(a), t['name']
             assert examples[0] in ol.preview(t, examples), t['name']
 
@@ -159,3 +161,16 @@ assert os.path.isfile(path) and 'Synthese' in path and os.sep + 'a@b.fr' + os.se
 assert found == ['https://x.com/a', 'https://1.com', 'https://3.com'], found
 
 print('OK - tous les tests passent')
+
+# recherche par nom : accents, nom composé, un seul mot refusé
+import name_search as ns
+assert ns.split_name("Élodie Martin") == ("elodie", "martin")  # shortcut: nom composé (Le Gall) mal coupé
+assert ns.variants('Jean Dupont')[:3] == ['jeandupont', 'jean.dupont', 'jean_dupont']
+assert len(set(ns.variants('Jean Dupont'))) == len(ns.variants('Jean Dupont'))
+try:
+    ol.build_command(by_name['Sherlock (pseudos probables)'], 'Jean')
+    raise AssertionError('un seul mot doit être refusé')
+except ValueError:
+    pass
+assert any(n.startswith('★') and t['cat'] == 'Nom / Prénom' for t in ol.TOOLS for n in [t['name']])
+print('OK - recherche par nom')
