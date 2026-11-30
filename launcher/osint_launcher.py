@@ -335,7 +335,7 @@ def build_command(tool, raws, need_secrets=True):
     target = values[0]
     if tool.get('all'):
         return [], TOOLS_DIR, target, ['Lance à la suite : ' + ', '.join(tool['all'])]
-    cwd = tool_folder(tool) or TOOLS_DIR
+    cwd = tool_folder(tool) or (TOOLS_DIR if os.path.isdir(TOOLS_DIR) else HERE)  # Tools/ absent : installation neuve
     subs = {'{outdir}': rr.target_dir(target)}  # un dossier par cible dans Reports
     for i, v in enumerate(values):
         subs['{target}' if i == 0 else f'{{target{i + 1}}}'] = v
