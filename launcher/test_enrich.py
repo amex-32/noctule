@@ -64,8 +64,8 @@ def err(fn):
 assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('::1') == 'ip'
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
-assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback']
-assert modules_for('a@b.fr') == ['hibp']
+assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'webtech']
+assert modules_for('a@b.fr') == ['hibp', 'email_dns']
 
 r = check('dns', 'example.com', minimum=4)
 assert {x['kind'] for x in r} == {'ip', 'mx', 'ns', 'txt'} and all(x['confidence'] == 'vérifié' for x in r)
@@ -121,4 +121,155 @@ for exc in (http(401), http(429), http(500), urllib.error.URLError('x ' + KEY), 
     assert KEY not in err(lambda e=exc: run('shodan', '1.2.3.4', KEY, raising(e)))
     assert KEY not in err(lambda e=exc: run('hibp', 'a@b.fr', KEY, raising(e)))
 
+# --- phase 13 ---
+import urllib.parse as up
+
+assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' and kind_of('a') == 'address'
+assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
+assert kind_of('+123') == 'address' and kind_of('0612345678') != 'phone' and kind_of('fe80::1%eth0') != 'ip'
+assert modules_for('johndoe') == ['nominatim', 'github'] and modules_for('+33612345678') == ['phone']
+assert modules_for('1.2.3.4') == ['rdap', 'shodan', 'ptr', 'asn']
+assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
+
+DNS13 = {
+    ('example.com', 'MX'): [{'type': 15, 'data': '10 mx1.example.com.', 'TTL': 5}],
+    ('example.com', 'TXT'): [{'type': 16, 'data': '"google-site=x"'},
+                             {'type': 16, 'data': '"v=spf1 include:_s.example.com ~all"'}],
+    ('_dmarc.example.com', 'TXT'): [{'type': 16, 'data': '"v=DMARC1; p=reject"'}],
+    ('4.3.2.1.in-addr.arpa', 'PTR'): [{'type': 12, 'data': 'host.example.com.', 'TTL': 9}],
+    ('4.3.2.1.origin.asn.cymru.com', 'TXT'):
+        [{'type': 16, 'data': '"15169 36040 | 1.2.3.0/24 | US | arin | 2000-01-01"'}],
+    ('AS15169.asn.cymru.com', 'TXT'): [{'type': 16, 'data': '"15169 | US | arin | 2000-03-30 | GOOGLE, US"'}],
+    ('1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.origin6.asn.cymru.com', 'TXT'):
+        [{'type': 16, 'data': '"64496 | 2001:db8::/32 | ZZ | x | 2000-01-01"'}],
+}
+CALLS = []
+
+
+def fake13(url, headers):
+    CALLS.append(url)
+    if 'cloudflare-dns' in url:
+        q = up.parse_qs(up.urlparse(url).query)
+        ans = DNS13.get((q['name'][0], q['type'][0]), [])
+        return json.dumps({'Answer': ans} if ans else {'Status': 3}).encode()
+    if 'api.github.com/users/octocat' in url:
+        return json.dumps({'name': 'The Octocat\x00', 'blog': 'octo.example.com', 'location': 'SF', 'company': '@gh',
+                           'created_at': '2011-01-25T18:44:36Z'}).encode()
+    if 'api.github.com/users/' in url:
+        raise http(404)
+    if url == 'https://example.com/':
+        return ({'Server': 'nginx/1.25', 'X-Powered-By': 'PHP/8.2'},
+                b'<html><meta charset="utf-8"><META content="WordPress 6.4" NAME="generator"><meta name="x" content="y">')
+    raise AssertionError(url)
+
+
+def chk(name, target, minimum=1):
+    r = run(name, target, None, fake13)
+    assert len(r) >= minimum, (name, r)
+    for x in r:
+        assert set(x) == FIELDS and x['confidence'] in ('vérifié', 'possible', 'hypothèse'), x
+    return r
+
+
+r = chk('email_dns', 'Bob@Example.com', 4)
+assert r[0]['kind'] == 'domaine' and r[0]['value'] == 'example.com' and r[0]['relation'] == 'domaine de' \
+    and r[0]['confidence'] == 'vérifié'
+assert [x['value'] for x in r if x['kind'] == 'mx'] == ['mx1.example.com']
+assert any(x['relation'] == 'politique SPF' and x['value'].startswith('v=spf1') for x in r)
+assert any(x['relation'] == 'politique DMARC' and 'p=reject' in x['value'] for x in r)
+assert not any(x['kind'] == 'alerte' for x in r)
+r = chk('email_dns', 'x@mailinator.com', 3)
+assert any(x['kind'] == 'alerte' and x['confidence'] == 'possible' for x in r)
+assert {x['value'] for x in r} >= {'SPF absent', 'DMARC absent'}
+assert any(x['kind'] == 'alerte' for x in chk('email_dns', 'x@sub.yopmail.com', 3))
+
+r = chk('github', 'octocat', 5)
+assert {x['kind'] for x in r} >= {'profil', 'nom', 'url', 'adresse', 'organisation', 'date'}
+assert all(x['confidence'] == 'possible' for x in r)
+assert [x['value'] for x in r if x['kind'] == 'nom'] == ['The Octocat']
+assert [x['value'] for x in r if x['kind'] == 'url'] == ['https://octo.example.com']
+assert [x['value'] for x in r if x['kind'] == 'date'] == ['2011-01-25']
+assert run('github', 'nobody', None, fake13) == []
+n = len(CALLS)
+assert run('github', 'john_doe', None, fake13) == [] and len(CALLS) == n  # jeton invalide pour GitHub : aucune requête
+err(lambda: run('github', '-x', None, fake13))
+err(lambda: run('github', 'a@b.fr', None, fake13))
+
+
+def nonet(u, h):
+    raise AssertionError('réseau !')
+
+
+r = run('phone', '+33 6 12-34.56(78)', None, nonet)
+assert r[0]['value'] == '+33612345678' and r[0]['kind'] == 'téléphone'
+assert r[1]['value'] == 'France' and r[1]['confidence'] == 'possible' and 'type de ligne' in r[1]['detail']
+assert run('phone', '0032 470 12 34 56', None, nonet)[1]['value'] == 'Belgique'
+assert run('phone', '+1 202 555 0100', None, nonet)[1]['value'].startswith('États-Unis')
+assert run('phone', '+212612345678', None, nonet)[1]['value'] == 'Maroc'
+assert len(run('phone', '+999 123 456 78', None, nonet)) == 1  # indicatif inconnu : normalisation seule
+assert enrich.MODULES['phone']['service'] == 'aucun (hors ligne)'
+err(lambda: run('phone', 'example.com', None, nonet))
+
+r = chk('ptr', '1.2.3.4')
+assert r[0]['value'] == 'host.example.com' and r[0]['relation'] == 'nom inverse (PTR)'
+assert run('ptr', '1.2.3.9', None, fake13) == []
+r = chk('asn', '1.2.3.4', 4)
+assert {(x['kind'], x['value']) for x in r} >= {('asn', 'AS15169'), ('préfixe', '1.2.3.0/24'), ('pays', 'US'),
+                                                 ('organisation', 'GOOGLE, US')}
+r = chk('asn', '2001:db8::1', 3)
+assert ('asn', 'AS64496') in {(x['kind'], x['value']) for x in r}
+assert run('asn', '9.9.9.9', None, fake13) == []
+err(lambda: run('asn', 'example.com', None, fake13))
+
+r = chk('webtech', 'example.com', 3)
+assert [(x['relation'], x['value']) for x in r] == [('serveur web', 'nginx/1.25'), ('propulsé par', 'PHP/8.2'),
+                                                    ('générateur du site', 'WordPress 6.4')]
+assert all(x['kind'] == 'technologie' and x['confidence'] == 'possible' for x in r)
+assert run('webtech', 'example.com', None, lambda u, h: b'<html></html>') == []  # sans en-têtes
+assert enrich.service_of('webtech', 'Example.COM') == 'example.com'
+assert enrich.service_of('dns', 'example.com') == 'cloudflare-dns.com'
+err(lambda: run('webtech', 'a@b.fr', None, fake13))
+
+# redirection : même hôte (ou www) acceptée, autre hôte refusée
+import urllib.request as ur
+h = enrich._SameHost()
+rq = ur.Request('https://example.com/')
+assert h.redirect_request(rq, None, 301, 'm', {}, 'https://www.example.com/fr') is not None
+assert 'autre hôte' in err(lambda: h.redirect_request(rq, None, 301, 'm', {}, 'https://evil.test/'))
+err(lambda: h.redirect_request(rq, None, 301, 'm', {}, 'file:///etc/passwd'))
+
+# gros corps : meta bornées, pas de blocage (ReDoS)
+big = b'<meta ' + b'a ' * 100000
+assert run('webtech', 'example.com', None, lambda u, h: ({}, big)) == []
+
+# derive
+fl = [{'kind': 'url', 'value': 'https://blog.example.org/x', 'source': 'GitHub'},
+      {'kind': 'url', 'value': 'https://web.archive.org/web/1/x', 'source': 'Wayback Machine'},
+      {'kind': 'ip', 'value': '93.184.216.34', 'source': 'DNS'}, {'kind': 'ip', 'value': 'pas-une-ip', 'source': 'x'}]
+d = enrich.derive(fl, 'a@b.fr')
+assert [(x['kind'], x['value'], x['relation'], x['confidence']) for x in d] == [
+    ('domaine', 'b.fr', 'domaine de', 'vérifié'), ('domaine', 'blog.example.org', "hôte de l'URL", 'vérifié')]
+assert enrich.derive(d + fl, 'a@b.fr') == []  # pas de doublon
+assert enrich.derive([], 'http://1.2.3.4/p')[0]['kind'] == 'ip' and enrich.derive([], '-x') == []
+assert enrich.ips_for_asn(fl) == ['93.184.216.34']
+
 print('OK - enrichissement')
+
+# --- revue sécurité phase 13 ---
+# SSRF : hôte local refusé avant toute connexion ; redirection avec port explicite refusée
+assert 'privée ou locale' in err(lambda: enrich._page_fetch('https://localhost/', {}))
+assert 'autre hôte' in err(lambda: h.redirect_request(rq, None, 301, 'm', {}, 'https://example.com:8080/'))
+# bidi / C1 / zéro-largeur retirés des valeurs collectées
+assert enrich._clean('ab‮cd​\x85e') == 'ab cd  e'
+# GitHub 403 sans clé = limite de débit, pas « Clé API refusée »
+import urllib.error as ue
+def f403(u, hd):
+    raise ue.HTTPError(u, 403, 'x', {}, None)
+m = err(lambda: run('github', 'octocat', None, f403))
+assert 'Limite' in m and 'Clé' not in m
+# confirmation : phone ne contacte aucun service
+assert enrich.service_of('phone', '+33612345678') == 'aucun (hors ligne)'
+# service_of ne plante pas sur une cible invalide (domaine > 200 caractères)
+assert enrich.service_of('webtech', 'a' * 63 + '.' + 'b' * 63 + '.' + 'c' * 63 + '.' + 'd' * 20 + '.com') == 'le domaine cible'
+
+print('OK - revue phase 13')
