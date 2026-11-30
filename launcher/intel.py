@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
@@ -691,6 +692,7 @@ class AssistantPage(ttk.Frame):
         ttk.Button(bar, text=tr('Nouvelle discussion'), command=self.new_chat).pack(side='left')
         self.notes_btn = ttk.Button(bar, text=tr('Ajouter aux notes'), command=self.to_notes, state='disabled')
         self.notes_btn.pack(side='left', padx=6)
+        self.prog = ttk.Progressbar(bar, mode='indeterminate', length=110)  # visible seulement pendant l'attente
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=10)
         frame, self.out = theme.scrolled(p, tk.Text, wrap='word', height=12, state='disabled',
@@ -915,7 +917,14 @@ class AssistantPage(ttk.Frame):
         self.asked_inv = active
         self.send_btn.configure(state='disabled')
         self.notes_btn.configure(state='disabled')
-        self.status.configure(text=tr('Analyse en cours…'))
+        self.t0, self.model_name = time.monotonic(), assistant._model(cfg)
+        self.prog.pack(side='left', padx=(10, 0), before=self.status)
+        self.prog.start(15)
+        n = len(data.get('entities', [])) + len(data.get('results', [])) if isinstance(data, dict) else 0
+        self._show(tr('Question : {q}\n\n1. Données jointes : {v}\n2. Envoi au modèle {m}… réponse en attente (elle s\'affichera ici d\'un bloc).',
+                      q=question, v=tr('{n} élément(s)', n=n) if data else tr('aucune'), m=self.model_name)
+                   + (tr('\n3. En local, le premier appel charge le modèle en mémoire : de 30 s à plusieurs minutes (arrêt après {v} min).', v=assistant.LOCAL_TIMEOUT // 60) if cfg.get('provider') == 'local' else ''))
+        self._tick()
         threading.Thread(target=self._work, args=(cfg, question, data, active, hist), daemon=True).start()
 
     def _work(self, cfg, question, data, active, hist):
@@ -926,11 +935,22 @@ class AssistantPage(ttk.Frame):
         except assistant.AssistantError as e:
             app.ui(self._fail, security.redact(str(e), app.secrets()))
         except Exception as e:
+            app.log.exception('Assistant : erreur inattendue')
             app.ui(self._fail, security.redact(tr('Erreur inattendue : {e}', e=e), app.secrets()))
+
+    def _tick(self):
+        """Suivi pendant l'attente : temps écoulé."""
+        if not self.busy or not _alive(self) or not self.prog.winfo_manager():
+            return
+        s = int(time.monotonic() - self.t0)
+        self.status.configure(text=tr('Le modèle {m} réfléchit… {s} s', m=self.model_name, s=s))
+        self.after(1000, self._tick)
 
     def _end(self):
         self.busy = False
         if _alive(self):
+            self.prog.stop()
+            self.prog.pack_forget()
             self._sync()
             self.status.configure(text='')
 
@@ -947,6 +967,7 @@ class AssistantPage(ttk.Frame):
             text += tr('\n\nSources citées :\n') + '\n'.join(
                 tr('- [E{i}] {k} : {v} (source : {s})', i=i, k=k, v=v, s=s) if k else tr('- [E{i}] source inconnue', i=i) for i, k, v, s in sources)
         self._show(text)
+        self.status.configure(text=tr('Réponse reçue en {s} s', s=int(time.monotonic() - self.t0)))
         self.notes_btn.configure(state='normal' if active else 'disabled')
         if active:
             try:
@@ -957,6 +978,7 @@ class AssistantPage(ttk.Frame):
     def _fail(self, msg):
         self._end()
         if _alive(self):
+            self._show(tr('Échec : {msg}', msg=msg))
             messagebox.showerror(tr('Assistant IA'), msg)
 
     def to_notes(self):
@@ -984,6 +1006,7 @@ class AssistantPage(ttk.Frame):
             except (assistant.AssistantError, analysis.AnalysisError) as e:
                 self.app.ui(self._op_fail, security.redact(str(e), self.app.secrets()), status)
             except Exception as e:
+                self.app.log.exception('Assistant : erreur inattendue')
                 self.app.ui(self._op_fail, security.redact(tr('Erreur inattendue : {e}', e=e), self.app.secrets()), status)
             else:
                 self.app.ui(self._op_done, done, res, status)

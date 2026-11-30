@@ -9,8 +9,10 @@
 - Page « IA locale » : avertissement si le dossier des modèles de l'application Ollama (Windows, « Model location ») diffère de celui de Sonar ; cause fréquente du 404.
 - Textes gris d'aide dans les champs vides (assistant, enrichissement, graphe, investigations).
 - Graphe : bouton « Suggestions IA » ; l'IA propose entités et liens, rien n'est ajouté sans revue et confirmation.
+- Assistant, discussion : suivi pendant l'attente (barre animée, étapes, temps écoulé, durée de la réponse) ; textes gris dans l'onglet Entité du graphe.
 
 ### Corrections
+- Assistant IA local : délai porté de 2 à 10 min (chargement du modèle et réponse entière) ; le message de dépassement conseille un modèle plus léger. Les erreurs inattendues sont tracées dans le journal.
 - « Déplacer les modèles ici » déplace aussi `manifests-v2` et `metadata` (Ollama récent) ; sans eux, les modèles déplacés n'étaient pas vus.
 - Assistant IA local : une erreur 404 d'Ollama (modèle absent du dossier qu'il lit) donne un message clair au lieu de « Erreur HTTP 404 ».
 

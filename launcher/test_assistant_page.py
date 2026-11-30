@@ -113,8 +113,12 @@ app.secrets = lambda: ['S3CRET-KEY']
 page.history = [{'role': 'user', 'content': 'clé S3CRET-KEY'}, {'role': 'assistant', 'content': 'ok'}]
 page.q.insert('1.0', 'suite')
 page.send()
+assert page.prog.winfo_manager() and 'Question : suite' in page.out.get('1.0', 'end')  # suivi visible tout de suite
 wait()
 assert captured and 'S3CRET-KEY' not in str(captured), captured
+# suivi : barre visible pendant l'attente, puis durée affichée et barre masquée
+root.update()
+assert not page.prog.winfo_manager() and page.status.cget('text').startswith('Réponse reçue en'), page.status.cget('text')
 intel.assistant.ask, settings.ai_config = real_ask, (lambda: {'provider': ''})
 # aide grisée : la valeur reste vide, l'étiquette suit le contenu et le focus
 sv = tk.StringVar()
