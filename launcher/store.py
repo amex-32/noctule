@@ -35,8 +35,26 @@ MIGRATIONS = [
         ts TEXT NOT NULL, tool TEXT NOT NULL, path TEXT NOT NULL);
     CREATE INDEX events_inv ON events(inv_id, ts);
     """,
+    # v2 : graphe d'entités ; confiance = 'vérifié' | 'possible' | 'hypothèse'
+    """
+    CREATE TABLE entities (
+        id INTEGER PRIMARY KEY, inv_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL, value TEXT NOT NULL, confidence TEXT NOT NULL DEFAULT 'possible',
+        source TEXT DEFAULT '', note TEXT DEFAULT '', created TEXT NOT NULL, UNIQUE (inv_id, kind, value));
+    CREATE TABLE links (
+        id INTEGER PRIMARY KEY, inv_id TEXT NOT NULL REFERENCES investigations(id) ON DELETE CASCADE,
+        src INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+        dst INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+        relation TEXT NOT NULL, confidence TEXT NOT NULL DEFAULT 'possible', source TEXT DEFAULT '',
+        created TEXT NOT NULL, UNIQUE (src, dst, relation));
+    """,
 ]
+CONFIDENCE = ('vérifié', 'possible', 'hypothèse')
+RANK = {c: i for i, c in enumerate(CONFIDENCE)}
 FIELDS = ('name', 'description', 'target', 'categories', 'scope', 'notes', 'archived')
+
+
+REPORT_EXT = {'.pdf', '.html', '.json', '.csv', '.txt'}
 
 
 def _in_reports(path):
@@ -123,6 +141,19 @@ class Store:
                        'WHERE r.inv_id = i.id AND r.value LIKE ?)) ORDER BY updated DESC',
                        (int(archived), like, like, like, like, like))
 
+    def recent_events(self, limit=15):
+        """Dernières opérations, toutes investigations confondues (tableau de bord)."""
+        return self._q('SELECT e.*, i.name AS inv_name FROM events e JOIN investigations i ON i.id = e.inv_id '
+                       'ORDER BY e.id DESC LIMIT ?', (limit,))
+
+    def stats(self):
+        one = lambda sql: self._q(sql, one=True)['n']  # noqa: E731
+        return {'actives': one('SELECT COUNT(*) n FROM investigations WHERE archived = 0'),
+                'archivees': one('SELECT COUNT(*) n FROM investigations WHERE archived = 1'),
+                'resultats': one('SELECT COUNT(*) n FROM results'),
+                'entites': one('SELECT COUNT(*) n FROM entities'),
+                'rapports': one('SELECT COUNT(*) n FROM reports')}
+
     # --- contenu
     def event(self, inv_id, kind, tool='', detail=''):
         self._q('INSERT INTO events (inv_id, ts, kind, tool, detail) VALUES (?,?,?,?,?)',
@@ -162,15 +193,74 @@ class Store:
     def reports(self, inv_id):
         return self._q('SELECT * FROM reports WHERE inv_id = ? ORDER BY id', (inv_id,))
 
+    # --- graphe : faits, correspondances possibles, hypothèses
+    def add_entity(self, inv_id, kind, value, confidence='possible', source='', note=''):
+        """Crée l'entité, ou ajoute seulement la source si elle existe (confiance inchangée) ; retourne son id."""
+        if confidence not in RANK:
+            raise ValueError(f'Confiance inconnue : {confidence}')
+        con = connect(self.path)
+        try:
+            with con:
+                row = con.execute('SELECT id, confidence, source FROM entities WHERE inv_id=? AND kind=? AND value=?',
+                                  (inv_id, kind, value)).fetchone()
+                if row is None:
+                    return con.execute('INSERT INTO entities (inv_id, kind, value, confidence, source, note, created) '
+                                       'VALUES (?,?,?,?,?,?,?)',
+                                       (inv_id, kind, value, confidence, source, note, now())).lastrowid
+                sources = row['source'].split(', ') if row['source'] else []
+                if source and source not in sources:
+                    sources.append(source)
+                con.execute('UPDATE entities SET source=? WHERE id=?', (', '.join(sources), row['id']))
+                return row['id']
+        finally:
+            con.close()
+
+    def update_entity(self, ent_id, **fields):
+        bad = set(fields) - {'confidence', 'note', 'value', 'kind'}
+        if bad or fields.get('confidence', 'possible') not in RANK:
+            raise ValueError(f'Champs invalides : {fields}')
+        sets = ', '.join(f'{k} = ?' for k in fields)
+        self._q(f'UPDATE entities SET {sets} WHERE id = ?', (*fields.values(), ent_id))
+
+    def delete_entity(self, ent_id):
+        self._q('DELETE FROM entities WHERE id = ?', (ent_id,))  # ses liens partent avec (cascade)
+
+    def entities(self, inv_id):
+        return self._q('SELECT * FROM entities WHERE inv_id = ? ORDER BY id', (inv_id,))
+
+    def link(self, inv_id, src, dst, relation, confidence='possible', source=''):
+        if confidence not in RANK:
+            raise ValueError(f'Confiance inconnue : {confidence}')
+        if src == dst:
+            return
+        self._q('INSERT OR IGNORE INTO links (inv_id, src, dst, relation, confidence, source, created) '
+                'VALUES (?,?,?,?,?,?,?)', (inv_id, src, dst, relation, confidence, source, now()))
+
+    def delete_link(self, link_id):
+        self._q('DELETE FROM links WHERE id = ?', (link_id,))
+
+    def links(self, inv_id):
+        return self._q('SELECT * FROM links WHERE inv_id = ? ORDER BY id', (inv_id,))
+
+    def add_findings(self, inv_id, target_kind, target, findings):
+        """Enregistre des résultats d'enrichissement {kind, value, relation, confidence, source, detail}."""
+        root = self.add_entity(inv_id, target_kind, target, 'vérifié', 'saisie')
+        for f in findings:
+            eid = self.add_entity(inv_id, f['kind'], f['value'], f['confidence'], f['source'], f.get('detail', ''))
+            self.link(inv_id, root, eid, f['relation'], f['confidence'], f['source'])
+        return len(findings)
+
     # --- échanges
     def export(self, inv_id):
         inv = self.get(inv_id)
         if inv is None:
             raise KeyError(inv_id)
         strip = lambda rows: [{k: v for k, v in r.items() if k not in ('id', 'inv_id')} for r in rows]  # noqa: E731
-        return {'format': 'sonar-investigation', 'version': 1, 'investigation': inv,
+        ents = [{k: v for k, v in e.items() if k != 'inv_id'} for e in self.entities(inv_id)]
+        links = [{k: v for k, v in r.items() if k not in ('id', 'inv_id')} for r in self.links(inv_id)]
+        return {'format': 'sonar-investigation', 'version': 2, 'investigation': inv,
                 'events': strip(self.events(inv_id)), 'results': strip(self.results(inv_id)),
-                'reports': strip(self.reports(inv_id))}
+                'reports': strip(self.reports(inv_id)), 'entities': ents, 'links': links}
 
     def import_(self, data):
         """Importe une investigation exportée ; nouvel identifiant si celui-ci existe déjà. Retourne l'id."""
@@ -196,17 +286,35 @@ class Store:
                                 'VALUES (?,?,?,?,?,?)', (inv_id, r['kind'], r['value'], r['tools'],
                                                          r['first_seen'], r.get('status', 'collecté')))
                 for r in data.get('reports', []):
-                    if not _in_reports(r['path']):
+                    if not _in_reports(r['path']) or os.path.splitext(r['path'])[1].lower() not in REPORT_EXT:
                         continue  # fichier importé : un rapport ne pointe jamais hors de Reports
                     con.execute('INSERT INTO reports (inv_id, ts, tool, path) VALUES (?,?,?,?)',
                                 (inv_id, r['ts'], r['tool'], r['path']))
+                ids = {}  # ancien id d'entité -> nouvel id
+                for e in data.get('entities', []):
+                    conf = e.get('confidence') if e.get('confidence') in RANK else 'hypothèse'
+                    cur = con.execute('INSERT OR IGNORE INTO entities (inv_id, kind, value, confidence, source, note, '
+                                      'created) VALUES (?,?,?,?,?,?,?)',
+                                      (inv_id, e['kind'], e['value'], conf, e.get('source', ''),
+                                       e.get('note', ''), e.get('created') or now()))
+                    ids[e.get('id')] = cur.lastrowid if cur.rowcount else con.execute(
+                        'SELECT id FROM entities WHERE inv_id=? AND kind=? AND value=?',
+                        (inv_id, e['kind'], e['value'])).fetchone()[0]
+                for r in data.get('links', []):
+                    if r.get('src') in ids and r.get('dst') in ids:
+                        conf = r.get('confidence') if r.get('confidence') in RANK else 'hypothèse'
+                        con.execute('INSERT OR IGNORE INTO links (inv_id, src, dst, relation, confidence, source, '
+                                    'created) VALUES (?,?,?,?,?,?,?)',
+                                    (inv_id, ids[r['src']], ids[r['dst']], r['relation'], conf,
+                                     r.get('source', ''), r.get('created') or now()))
         finally:
             con.close()
         return inv_id
 
-    def export_file(self, inv_id, path):
+    def export_file(self, inv_id, path, secrets=()):
+        data = security.redact_all(self.export(inv_id), [s for s in secrets if s])
         with open(path, 'w', encoding='utf-8') as f:
-            json.dump(self.export(inv_id), f, ensure_ascii=False, indent=2)
+            json.dump(data, f, ensure_ascii=False, indent=2)
         security.private(path)
 
     def import_file(self, path):

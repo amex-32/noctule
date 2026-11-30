@@ -1,0 +1,436 @@
+"""Page « Graphe d'entités » : entités et liens d'une investigation sur un Canvas Tk."""
+import math
+import random
+import tkinter as tk
+import webbrowser
+from tkinter import messagebox, ttk
+
+import store
+import theme
+
+KINDS = ('pseudo', 'email', 'téléphone', 'nom', 'profil', 'domaine', 'ip', 'organisation', 'adresse', 'autre')
+DASH = {'vérifié': (), 'possible': (6, 4), 'hypothèse': (2, 4)}
+MARGIN = 40
+
+
+def layout(node_ids, edges, width, height, iterations=120, seed=1):
+    """Fruchterman-Reingold déterministe ; retourne {id: (x, y)} dans la boîte avec marge 40."""
+    ids = list(node_ids)
+    n = len(ids)
+    if n == 0:
+        return {}
+    if n == 1:
+        return {ids[0]: (width / 2, height / 2)}
+    rnd = random.Random(seed)
+    w, h = max(width - 2 * MARGIN, 1), max(height - 2 * MARGIN, 1)
+    pos = [[MARGIN + rnd.random() * w, MARGIN + rnd.random() * h] for _ in ids]
+    idx = {v: i for i, v in enumerate(ids)}
+    es = [(idx[a], idx[b]) for a, b in edges if a in idx and b in idx and a != b]
+    k = math.sqrt(w * h / n)
+    # shortcut: O(n²) par itération ; au-delà de 150 nœuds on réduit les itérations
+    its = iterations if n <= 150 else max(10, iterations * 150 * 150 // (n * n))
+    t = w / 10
+    cx, cy = width / 2, height / 2
+    xmax, ymax = max(width - MARGIN, MARGIN), max(height - MARGIN, MARGIN)
+    k2 = k * k
+    for _ in range(its):
+        dx_ = [0.0] * n
+        dy_ = [0.0] * n
+        for i in range(n):
+            xi, yi = pos[i]
+            for j in range(i + 1, n):
+                dx, dy = xi - pos[j][0], yi - pos[j][1]
+                d2 = dx * dx + dy * dy
+                if d2 < 1e-6:
+                    dx, dy, d2 = 0.01, 0.01, 2e-4
+                f = k2 / d2
+                dx_[i] += dx * f
+                dy_[i] += dy * f
+                dx_[j] -= dx * f
+                dy_[j] -= dy * f
+        for a, b in es:
+            dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
+            f = math.hypot(dx, dy) / k
+            dx_[a] -= dx * f
+            dy_[a] -= dy * f
+            dx_[b] += dx * f
+            dy_[b] += dy * f
+        for i in range(n):
+            gx, gy = dx_[i] - (pos[i][0] - cx) * 0.05, dy_[i] - (pos[i][1] - cy) * 0.05
+            d = math.hypot(gx, gy) or 1.0
+            m = min(d, t) / d
+            pos[i][0] = min(max(pos[i][0] + gx * m, MARGIN), xmax)
+            pos[i][1] = min(max(pos[i][1] + gy * m, MARGIN), ymax)
+        t = max(t * 0.95, 1.0)
+    return {v: (pos[i][0], pos[i][1]) for i, v in enumerate(ids)}
+
+
+class GraphPage(ttk.Frame):
+    def __init__(self, master, app):
+        super().__init__(master)
+        self.app = app
+        self.fonts = app.fonts
+        self.small = (self.fonts['base'][0], 8)
+        self.ents, self.lnks = {}, {}      # id -> ligne
+        self.pos = {}                       # id -> (x, y) en coordonnées canvas
+        self.node_r = {}                    # id -> rayon affiché (px), nœuds visibles
+        self.edge_items = {}                # id lien -> (ligne, texte, src, dst)
+        self.rel_text = []
+        self.zoom = 1.0
+        self.sel = None
+        self.drag = None
+        self.last = (0, 0)
+        self.moved = False
+
+        ttk.Label(self, text="Graphe d'entités", style='Title.TLabel').pack(anchor='w', padx=12, pady=(10, 4))
+        bar = ttk.Frame(self)
+        bar.pack(fill='x', padx=12)
+        self.fc = {}
+        for c in store.CONFIDENCE:
+            self.fc[c] = tk.BooleanVar(value=True)
+            box = ttk.Frame(bar)
+            box.pack(side='left', padx=(0, 8))
+            tk.Label(box, text='●', fg=theme.CONF[c], bg=theme.C['bg']).pack(side='left')
+            ttk.Checkbutton(box, text=c, variable=self.fc[c], command=self.redraw).pack(side='left')
+        self.type_var = tk.StringVar(value='Tous')
+        self.type_cb = ttk.Combobox(bar, textvariable=self.type_var, values=['Tous'], state='readonly', width=14)
+        self.type_cb.pack(side='left', padx=4)
+        self.type_cb.bind('<<ComboboxSelected>>', lambda e: self.redraw())
+        self.q = tk.StringVar()
+        self.q.trace_add('write', lambda *a: self.redraw())
+        ttk.Label(bar, text='Recherche').pack(side='left', padx=(8, 2))
+        ttk.Entry(bar, textvariable=self.q, width=18).pack(side='left')
+        bar2 = ttk.Frame(self)
+        bar2.pack(fill='x', padx=12, pady=4)
+        ttk.Button(bar2, text='Réorganiser', command=self.relayout).pack(side='left', padx=(0, 4))
+        ttk.Button(bar2, text='Ajuster', command=self.fit).pack(side='left', padx=4)
+        ttk.Button(bar2, text='Ajouter les profils trouvés', command=self.add_profiles).pack(side='left', padx=4)
+
+        body = ttk.Frame(self)
+        body.pack(fill='both', expand=True, padx=12)
+        self.side = ttk.Frame(body, width=260)
+        self.side.pack(side='right', fill='y', padx=(8, 0))
+        self.side.pack_propagate(False)
+        self.canvas = tk.Canvas(body, bg=theme.C['bg'], highlightthickness=0, confine=False)
+        self.canvas.pack(side='left', fill='both', expand=True)
+        cv = self.canvas
+        cv.bind('<ButtonPress-1>', self._press)
+        cv.bind('<B1-Motion>', self._motion)
+        cv.bind('<ButtonRelease-1>', self._release)
+        cv.bind('<MouseWheel>', self._wheel)
+        cv.bind('<Button-4>', self._wheel)
+        cv.bind('<Button-5>', self._wheel)
+        self.btn_inv = ttk.Button(cv, text='Ouvrir les investigations', command=lambda: app.show('investigations'))
+        ttk.Label(self, text='Vert : fait vérifié · Orange : correspondance possible · Violet : hypothèse à vérifier',
+                  style='Muted.TLabel').pack(anchor='w', padx=12, pady=6)
+        self._build_side()
+
+    # --- panneau latéral
+    def _build_side(self):
+        d = ttk.LabelFrame(self.side, text='Entité sélectionnée')
+        d.pack(fill='x')
+        self.v_kind, self.v_value, self.v_conf, self.v_src = (tk.StringVar() for _ in range(4))
+        ttk.Label(d, textvariable=self.v_kind, style='H2.TLabel').pack(anchor='w', padx=6, pady=(4, 0))
+        ttk.Entry(d, textvariable=self.v_value, state='readonly').pack(fill='x', padx=6, pady=2)
+        self.cb_conf = ttk.Combobox(d, textvariable=self.v_conf, values=store.CONFIDENCE, state='readonly')
+        self.cb_conf.pack(fill='x', padx=6, pady=2)
+        self.cb_conf.bind('<<ComboboxSelected>>', self._set_conf)
+        ttk.Label(d, textvariable=self.v_src, style='Muted.TLabel', wraplength=230).pack(anchor='w', padx=6)
+        self.note = tk.Text(d, height=3, width=24, wrap='word', font=self.small)
+        self.note.pack(fill='x', padx=6, pady=2)
+        ttk.Button(d, text='Enregistrer la note', command=self._save_note).pack(fill='x', padx=6, pady=2)
+        self.lb = tk.Listbox(d, height=4, font=self.small, exportselection=False)
+        self.lb.pack(fill='x', padx=6, pady=2)
+        ttk.Button(d, text='Supprimer le lien', command=self._del_link).pack(fill='x', padx=6)
+        self.btn_open = ttk.Button(d, text='Ouvrir', command=self._open)
+        self.btn_open.pack(fill='x', padx=6, pady=2)
+        ttk.Button(d, text="Supprimer l'entité", style='Danger.TButton', command=self._del_ent).pack(
+            fill='x', padx=6, pady=(2, 6))
+        a = ttk.LabelFrame(self.side, text='Ajouter une entité')
+        a.pack(fill='x', pady=(8, 0))
+        self.a_kind, self.a_value, self.a_conf = tk.StringVar(value='pseudo'), tk.StringVar(), \
+            tk.StringVar(value='hypothèse')
+        ttk.Combobox(a, textvariable=self.a_kind, values=KINDS).pack(fill='x', padx=6, pady=(4, 2))
+        ttk.Entry(a, textvariable=self.a_value).pack(fill='x', padx=6, pady=2)
+        ttk.Combobox(a, textvariable=self.a_conf, values=store.CONFIDENCE, state='readonly').pack(
+            fill='x', padx=6, pady=2)
+        self.a_note = tk.Text(a, height=2, width=24, wrap='word', font=self.small)
+        self.a_note.pack(fill='x', padx=6, pady=2)
+        ttk.Button(a, text='Ajouter', style='Accent.TButton', command=self._add_entity).pack(
+            fill='x', padx=6, pady=(2, 6))
+        self._fill_side()
+
+    def _fill_side(self):
+        e = self.ents.get(self.sel)
+        self.lb.delete(0, 'end')
+        self.link_rows = []
+        self.note.delete('1.0', 'end')
+        if e is None:
+            for v in (self.v_kind, self.v_value, self.v_conf, self.v_src):
+                v.set('')
+            self.v_kind.set('Aucune sélection')
+            return
+        self.v_kind.set(e['kind'])
+        self.v_value.set(e['value'])
+        self.v_conf.set(e['confidence'])
+        self.v_src.set('Source : ' + (e['source'] or '—'))
+        self.note.insert('1.0', e['note'] or '')
+        for ln in self.lnks.values():
+            if self.sel in (ln['src'], ln['dst']):
+                other = self.ents.get(ln['dst'] if ln['src'] == self.sel else ln['src'])
+                if other:
+                    self.link_rows.append(ln)
+                    self.lb.insert('end', f"{ln['relation']} → {other['value'][:24]} [{ln['confidence']}]")
+        ok = e['value'].startswith(('http://', 'https://'))
+        self.btn_open.state(['!disabled'] if ok else ['disabled'])
+
+    def _set_conf(self, _=None):
+        if self.sel in self.ents:
+            self.app.db.update_entity(self.sel, confidence=self.v_conf.get())
+            self.refresh()
+
+    def _save_note(self):
+        if self.sel in self.ents:
+            self.app.db.update_entity(self.sel, note=self.note.get('1.0', 'end').strip())
+            self.refresh()
+
+    def _del_link(self):
+        cur = self.lb.curselection()
+        if cur:
+            self.app.db.delete_link(self.link_rows[cur[0]]['id'])
+            self.refresh()
+
+    def _open(self):
+        e = self.ents.get(self.sel)
+        if e and e['value'].startswith(('http://', 'https://')):
+            webbrowser.open(e['value'])
+
+    def _del_ent(self):
+        e = self.ents.get(self.sel)
+        if e and messagebox.askyesno('Supprimer', f"Supprimer l'entité « {e['value'][:40]} » et ses liens ?"):
+            self.app.db.delete_entity(self.sel)
+            self.pos.pop(self.sel, None)
+            self.sel = None
+            self.refresh()
+
+    def _add_entity(self):
+        inv, value = self.app.active, self.a_value.get().strip()
+        if not inv or not value:
+            return
+        self.app.db.add_entity(inv, self.a_kind.get().strip() or 'autre', value, self.a_conf.get(), 'manuel',
+                               self.a_note.get('1.0', 'end').strip())
+        self.a_value.set('')
+        self.a_note.delete('1.0', 'end')
+        self.refresh()
+
+    def add_profiles(self):
+        inv_id = self.app.active
+        if not inv_id:
+            return
+        db = self.app.db
+        urls = [r for r in db.results(inv_id) if r['kind'] == 'url']
+        if urls:
+            root = db.add_entity(inv_id, 'cible', db.get(inv_id)['target'], 'vérifié', 'saisie')
+            for r in urls:
+                eid = db.add_entity(inv_id, 'profil', r['value'], 'possible', r['tools'])
+                db.link(inv_id, root, eid, 'compte possible', 'possible', r['tools'])
+        db.event(inv_id, 'graphe', '', f'{len(urls)} profil(s) ajouté(s)')
+        self.refresh()
+
+    def _link_dialog(self, a, b):
+        top = tk.Toplevel(self)
+        top.title('Nouveau lien')
+        top.transient(self.winfo_toplevel())
+        rel, conf = tk.StringVar(), tk.StringVar(value='hypothèse')
+        ttk.Label(top, text='Relation').pack(anchor='w', padx=12, pady=(12, 2))
+        ent = ttk.Entry(top, textvariable=rel, width=30)
+        ent.pack(padx=12)
+        ttk.Label(top, text='Confiance').pack(anchor='w', padx=12, pady=(8, 2))
+        ttk.Combobox(top, textvariable=conf, values=store.CONFIDENCE, state='readonly').pack(fill='x', padx=12)
+
+        def ok():
+            if rel.get().strip():
+                self.app.db.link(self.app.active, a, b, rel.get().strip(), conf.get(), 'manuel')
+                top.destroy()
+                self.refresh()
+        ttk.Button(top, text='Créer', style='Accent.TButton', command=ok).pack(pady=12)
+        top.bind('<Return>', lambda e: ok())
+        top.bind('<Escape>', lambda e: top.destroy())
+        ent.focus_set()
+        top.grab_set()
+
+    # --- données
+    def refresh(self):
+        inv = self.app.active
+        db = self.app.db
+        ents = db.entities(inv) if inv else []
+        self.ents = {e['id']: e for e in ents}
+        self.lnks = {ln['id']: ln for ln in (db.links(inv) if inv else [])}
+        for gone in set(self.pos) - set(self.ents):
+            del self.pos[gone]
+        if self.sel not in self.ents:
+            self.sel = None
+        kinds = sorted({e['kind'] for e in ents})
+        self.type_cb.configure(values=['Tous'] + kinds)
+        if self.type_var.get() not in ['Tous'] + kinds:
+            self.type_var.set('Tous')
+        self._place_new()
+        self._fill_side()
+        self.redraw()
+
+    def _view(self):
+        w, h = self.canvas.winfo_width(), self.canvas.winfo_height()
+        return (w, h) if w > 100 and h > 100 else (800, 600)
+
+    def _place_new(self):
+        new = [i for i in self.ents if i not in self.pos]
+        if not new:
+            return
+        w, h = self._view()
+        ox, oy = self.canvas.canvasx(0), self.canvas.canvasy(0)
+        if not self.pos:
+            edges = [(ln['src'], ln['dst']) for ln in self.lnks.values()]
+            for i, (x, y) in layout(new, edges, w, h).items():
+                self.pos[i] = (ox + x, oy + y)
+            return
+        rnd = random.Random(len(self.pos))
+        for i in new:
+            near = next((self.pos[o] for ln in self.lnks.values() for s, o in ((ln['src'], ln['dst']),
+                         (ln['dst'], ln['src'])) if s == i and o in self.pos), None)
+            if near:
+                self.pos[i] = (near[0] + rnd.uniform(-90, 90), near[1] + rnd.uniform(-90, 90))
+            else:
+                self.pos[i] = (ox + rnd.uniform(MARGIN, w - MARGIN), oy + rnd.uniform(MARGIN, h - MARGIN))
+
+    def relayout(self):
+        self.pos.clear()
+        self.zoom = 1.0
+        self._place_new()
+        self.redraw()
+
+    def fit(self):
+        vis = self._visible()
+        if not vis:
+            return
+        w, h = self._view()
+        ox, oy = self.canvas.canvasx(0), self.canvas.canvasy(0)
+        xs, ys = [self.pos[i][0] for i in vis], [self.pos[i][1] for i in vis]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        s = min((w - 2 * MARGIN) / max(x1 - x0, 1), (h - 2 * MARGIN) / max(y1 - y0, 1), 3.0)
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        for i, (x, y) in list(self.pos.items()):
+            self.pos[i] = (ox + w / 2 + (x - cx) * s, oy + h / 2 + (y - cy) * s)
+        self.zoom = min(max(self.zoom * s, 0.2), 4.0)
+        self.redraw()
+
+    # --- dessin
+    def _visible(self):
+        kind = self.type_var.get()
+        return [i for i, e in self.ents.items()
+                if self.fc[e['confidence']].get() and kind in ('Tous', e['kind'])]
+
+    def redraw(self):
+        cv = self.canvas
+        cv.delete('all')
+        self.node_r, self.edge_items, self.rel_text = {}, {}, []
+        w, h = self._view()
+        cx, cy = cv.canvasx(w / 2), cv.canvasy(h / 2)
+        if not self.app.active:
+            cv.create_text(cx, cy - 20, text='Aucune investigation active', fill=theme.C['muted'],
+                           font=self.fonts['h2'])
+            cv.create_window(cx, cy + 20, window=self.btn_inv)
+            return
+        if not self.ents:
+            cv.create_text(cx, cy, text='Aucune entité : lance un enrichissement ou ajoute les profils trouvés',
+                           fill=theme.C['muted'], font=self.fonts['base'])
+            return
+        vis = set(self._visible())
+        for lid, ln in self.lnks.items():
+            if ln['src'] in vis and ln['dst'] in vis and self.fc[ln['confidence']].get():
+                (x1, y1), (x2, y2) = self.pos[ln['src']], self.pos[ln['dst']]
+                col = theme.CONF[ln['confidence']]
+                line = cv.create_line(x1, y1, x2, y2, fill=col, width=2 if ln['confidence'] == 'vérifié' else 1,
+                                      dash=DASH[ln['confidence']])
+                txt = cv.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=ln['relation'], fill=theme.C['muted'],
+                                     font=self.small, state='hidden' if self.zoom < 0.7 else 'normal')
+                self.rel_text.append(txt)
+                self.edge_items[lid] = (line, txt, ln['src'], ln['dst'])
+        q = self.q.get().strip().lower()
+        for i in vis:
+            e, (x, y) = self.ents[i], self.pos[i]
+            r = (20 if e['kind'] == 'cible' else 14) * self.zoom
+            self.node_r[i] = r
+            tag = f'n{i}'
+            if i == self.sel or (q and q in e['value'].lower()):
+                cv.create_oval(x - r - 6, y - r - 6, x + r + 6, y + r + 6, outline=theme.C['accent'] if i != self.sel
+                               else theme.C['fg'], width=2, tags=(tag,))
+            cv.create_oval(x - r, y - r, x + r, y + r, fill=theme.C['panel'], outline=theme.CONF[e['confidence']],
+                           width=3, tags=(tag, 'node'))
+            val = e['value'] if len(e['value']) <= 32 else e['value'][:31] + '…'
+            cv.create_text(x, y + r + 9, text=val, fill=theme.C['fg'], font=self.small, tags=(tag,))
+            cv.create_text(x, y + r + 21, text=e['kind'], fill=theme.C['muted'], font=self.small, tags=(tag,))
+
+    # --- interaction
+    def _node_at(self, x, y):
+        for i in reversed(list(self.node_r)):
+            px, py = self.pos[i]
+            if math.hypot(x - px, y - py) <= self.node_r[i] + 2:
+                return i
+        return None
+
+    def _select(self, i):
+        self.sel = i
+        self._fill_side()
+        self.redraw()
+
+    def _press(self, ev):
+        x, y = self.canvas.canvasx(ev.x), self.canvas.canvasy(ev.y)
+        n = self._node_at(x, y)
+        self.moved = False
+        if n is None:
+            self.drag = None
+            self.canvas.scan_mark(ev.x, ev.y)
+            return
+        if ev.state & 0x1 and self.sel in self.ents and n != self.sel:  # Maj + clic : créer un lien
+            self._link_dialog(self.sel, n)
+            return
+        self.drag, self.last = n, (x, y)
+        if n != self.sel:
+            self._select(n)
+
+    def _motion(self, ev):
+        self.moved = True
+        if self.drag is None:
+            self.canvas.scan_dragto(ev.x, ev.y, gain=1)
+            return
+        x, y = self.canvas.canvasx(ev.x), self.canvas.canvasy(ev.y)
+        dx, dy = x - self.last[0], y - self.last[1]
+        self.last = (x, y)
+        i = self.drag
+        self.canvas.move(f'n{i}', dx, dy)
+        self.pos[i] = (self.pos[i][0] + dx, self.pos[i][1] + dy)
+        for line, txt, s, d in self.edge_items.values():
+            if i in (s, d):
+                (x1, y1), (x2, y2) = self.pos[s], self.pos[d]
+                self.canvas.coords(line, x1, y1, x2, y2)
+                self.canvas.coords(txt, (x1 + x2) / 2, (y1 + y2) / 2)
+
+    def _release(self, ev):
+        if self.drag is None and not self.moved and self.sel is not None:
+            self._select(None)  # clic sur le fond : désélection
+        self.drag = None
+
+    def _wheel(self, ev):
+        if not self.node_r:
+            return
+        up = ev.num == 4 or (ev.num != 5 and getattr(ev, 'delta', 0) > 0)
+        f = 1.1 if up else 1 / 1.1
+        if not 0.2 <= self.zoom * f <= 4.0:
+            return
+        x, y = self.canvas.canvasx(ev.x), self.canvas.canvasy(ev.y)
+        self.canvas.scale('all', x, y, f, f)
+        self.pos = {i: (x + (px - x) * f, y + (py - y) * f) for i, (px, py) in self.pos.items()}
+        self.node_r = {i: r * f for i, r in self.node_r.items()}
+        self.zoom *= f
+        for t in self.rel_text:
+            self.canvas.itemconfigure(t, state='hidden' if self.zoom < 0.7 else 'normal')

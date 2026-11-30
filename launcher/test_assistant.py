@@ -1,0 +1,119 @@
+import io
+import json
+import urllib.error
+
+import assistant as a
+
+DATA = {
+    'investigation': {'name': 'E1', 'target': 'jdoe', 'scope': 'public', 'notes': 'n'},
+    'results': [{'kind': 'user', 'value': 'jdoe', 'tools': ['sherlock'], 'status': 'ok'}],
+    'entities': [{'id': 1, 'kind': 'user', 'value': 'jdoe', 'confidence': 'haute', 'source': 'sherlock'},
+                 {'id': 2, 'kind': 'mail', 'value': 'j@x.fr', 'confidence': 'basse', 'source': 'h'}],
+    'links': [{'src': 1, 'dst': 2, 'relation': 'utilise', 'confidence': 'basse', 'source': 'h'}],
+    'events': [{'ts': str(i), 'kind': 'run', 'tool': 't', 'detail': 'd'} for i in range(50)],
+}
+
+
+def fake(reply, calls):
+    def post(url, headers, body):
+        calls.append((url, headers, json.loads(body)))
+        return json.dumps(reply).encode()
+    return post
+
+
+def raiser(exc):
+    def post(url, headers, body):
+        raise exc
+    return post
+
+
+def err(cfg, exc):
+    try:
+        a.ask(cfg, 'q', post=raiser(exc))
+    except a.AssistantError as e:
+        return str(e)
+    raise AssertionError('pas d\'erreur')
+
+
+# anthropic
+c = []
+cfg = {'provider': 'anthropic', 'api_key': 'sk-SECRET'}
+r = a.ask(cfg, 'Qui ?', DATA, post=fake({'content': [{'type': 'thinking'}, {'type': 'text', 'text': 'A'}, {'type': 'text', 'text': 'B'}]}, c))
+url, h, b = c[0]
+assert r == 'AB'
+assert url == 'https://api.anthropic.com/v1/messages'
+assert h['x-api-key'] == 'sk-SECRET' and h['anthropic-version'] and h['content-type'] == 'application/json'
+assert b['model'] == 'claude-sonnet-5-5' and b['system'] == a.SYSTEM_PROMPT and b['max_tokens'] > 0
+assert 'jdoe' in b['messages'][0]['content'] and 'Qui ?' in b['messages'][0]['content']
+
+# openai
+c = []
+r = a.ask({'provider': 'openai', 'api_key': 'k'}, 'q', post=fake({'choices': [{'message': {'content': 'ok'}}]}, c))
+url, h, b = c[0]
+assert r == 'ok' and url == 'https://api.openai.com/v1/chat/completions'
+assert h['Authorization'] == 'Bearer k' and b['model'] == 'gpt-4.1-mini'
+assert b['messages'][0] == {'role': 'system', 'content': a.SYSTEM_PROMPT}
+assert b['messages'][1]['content'] == 'q'  # data None = question seule
+
+# local
+c = []
+a.ask({'provider': 'local'}, 'q', post=fake({'choices': [{'message': {'content': 'x'}}]}, c))
+url, h, b = c[0]
+assert url == 'http://localhost:11434/v1/chat/completions' and 'Authorization' not in h and b['model'] == 'llama3.1'
+c = []
+a.ask({'provider': 'openai', 'api_key': 'k', 'endpoint': 'https://h:1/v1/', 'model': 'm'}, 'q', post=fake({'choices': [{'message': {'content': 'x'}}]}, c))
+assert c[0][0] == 'https://h:1/v1/chat/completions' and c[0][2]['model'] == 'm'
+
+# is_external
+assert a.is_external({'provider': 'anthropic'})
+assert a.is_external({'provider': 'openai'})
+assert not a.is_external({'provider': 'local'})
+assert not a.is_external({'provider': 'local', 'endpoint': 'http://127.0.0.1:1234/v1'})
+assert not a.is_external({'provider': 'openai', 'endpoint': 'http://[::1]:8000/v1'})
+assert a.is_external({'provider': 'local', 'endpoint': 'https://api.example.com/v1'})
+
+# erreurs HTTP
+def http(code, body=b''):
+    return urllib.error.HTTPError('u', code, 'm', {}, io.BytesIO(body))
+
+assert 'Clé API refusée' in err(cfg, http(401))
+assert 'Clé API refusée' in err(cfg, http(403))
+assert 'Limite de requêtes atteinte' in err(cfg, http(429))
+m = err(cfg, http(500, json.dumps({'error': {'message': 'boom sk-SECRET'}}).encode()))
+assert '500' in m and 'boom' in m and 'sk-SECRET' not in m
+assert 'injoignable' in err(cfg, urllib.error.URLError('x')) and 'api.anthropic.com' in err(cfg, urllib.error.URLError('x'))
+assert 'Ollama' in err({'provider': 'local'}, urllib.error.URLError('x'))
+assert 'sk-SECRET' not in err(cfg, urllib.error.URLError('sk-SECRET'))
+
+# clé manquante / désactivé
+for bad in ({'provider': 'anthropic'}, {'provider': 'openai', 'api_key': ' '}):
+    try:
+        a.ask(bad, 'q', post=lambda *x: (_ for _ in ()).throw(AssertionError('requête envoyée')))
+        raise AssertionError('attendu')
+    except a.AssistantError:
+        pass
+for off in ({}, {'provider': ''}, None, {'provider': 'zzz'}):
+    assert not a.enabled(off)
+    try:
+        a.ask(off, 'q', post=fake({}, []))
+        raise AssertionError('attendu')
+    except a.AssistantError:
+        pass
+
+# contexte
+t = a.context_text(DATA)
+assert 'jdoe' in t and 'sherlock' in t and '[haute]' in t and 'j@x.fr' in t
+assert 'jdoe --utilise--> j@x.fr' in t
+assert t.count('- ') >= 30 and '\n- 19 run' not in t and '- 49 run' in t  # 30 derniers événements
+big = a.context_text({'investigation': {'notes': 'x' * 50000}}, max_chars=500)
+assert len(big) < 600 and 'tronqué' in big
+assert a.context_text({}) == '' and a.context_text(None) == ''
+assert a.payload_preview(cfg, 'Qui ?', DATA).endswith('Qui ?') and a.payload_preview(cfg, 'q', None) == 'q'
+
+try:
+    a.ask({'provider': 'openai', 'api_key': 'k', 'endpoint': 'http://example.com/v1'}, 'q', post=fake({}, []))
+    raise AssertionError('http externe accepté')
+except a.AssistantError as e:
+    assert 'https' in str(e)
+
+print('OK - assistant')
