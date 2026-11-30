@@ -608,4 +608,5 @@ EN = {
     'ex. : source publique, mandat du client, consentement écrit': 'e.g. public source, client mandate, written consent',
     'ex. : jean@exemple.com, exemple.com, 93.184.216.34, jdoe42, Jean Dupont': 'e.g. john@example.com, example.com, 93.184.216.34, jdoe42, John Smith',
     "IA locale : dossier de l'IA locale (modèles dans models\\, Ollama dans Ollama\\ ; vide = défaut d'Ollama)": 'Local AI: local AI folder (models in models\\, Ollama in Ollama\\; empty = Ollama default)',
+    "Attention : l'application Ollama lit ses modèles dans {v}, pas dans {v2}. Dans Ollama : Settings → Model location → choisissez {v2}, puis redémarrez Ollama.": 'Warning: the Ollama app reads its models from {v}, not from {v2}. In Ollama: Settings → Model location → choose {v2}, then restart Ollama.',
 }

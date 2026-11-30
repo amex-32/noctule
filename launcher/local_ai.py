@@ -333,6 +333,28 @@ def models_dir(chosen='', home=''):
             or os.path.join(os.path.expanduser('~'), '.ollama', 'models'))
 
 
+def app_models_dir(db=''):
+    """Réglage « Model location » de l'application Ollama (Windows), prioritaire sur OLLAMA_MODELS ; '' si absent.
+    Lecture seule : Sonar ne modifie jamais ce fichier."""
+    import sqlite3
+    db = db or os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Ollama', 'db.sqlite')
+    if not os.path.isfile(db):
+        return ''
+    try:
+        con = sqlite3.connect('file:' + urllib.request.pathname2url(db) + '?mode=ro', uri=True, timeout=1)
+        try:
+            row = con.execute('select models from settings limit 1').fetchone()
+        finally:
+            con.close()
+    except sqlite3.Error:  # schéma inconnu (autre version d'Ollama) : pas d'avertissement plutôt qu'une erreur
+        return ''
+    return row[0] if row and isinstance(row[0], str) else ''
+
+
+def same_dir(a, b):
+    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
 MODEL_SUBDIRS = ('blobs', 'manifests', 'manifests-v2', 'metadata')  # Ollama récent ajoute manifests-v2 et metadata
 
 
