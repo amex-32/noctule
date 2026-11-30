@@ -10,3 +10,7 @@ Tools/
 launcher/sonar.log
 # Base des investigations et journal (données d'enquête)
 Data/
+
+# Plugins : état local (approbations, dernières exécutions)
+plugins/state.json
+plugins/*.tmp

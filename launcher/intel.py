@@ -1,17 +1,19 @@
 """Pages Enrichissement passif, Gestionnaire d'outils et Assistant IA."""
 import datetime
+import json
 import os
 import shutil
 import subprocess
 import threading
 import tkinter as tk
 import webbrowser
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 from urllib.parse import urlparse
 
 import analysis
 import assistant
 import enrich
+import plugins
 import security
 import settings
 import theme
@@ -179,13 +181,18 @@ class EnrichPage(ttk.Frame):
 
 
 class ToolsPage(ttk.Frame):
-    def __init__(self, master, app):
+    """Outils intégrés et plugins (manifestes JSON dans App/plugins, voir docs/plugins.md)."""
+    STATES = ['Tous', 'installé', 'absent', 'système', 'non trouvé', 'désactivé', 'non approuvé', 'invalide']
+
+    def __init__(self, master, app, plugins_dir=None, tools_dir=None):
         super().__init__(master)
         self.app = app
-        self.tools = [t for t in app.L.TOOLS if not t.get('all')]
-        self.items = {}  # iid -> outil
+        self.pdir, self.tdir = plugins_dir, tools_dir  # None = dossiers de l'application (tests : dossiers temporaires)
+        self.rows = {}  # iid -> ligne {key, name, cat, tool, rec}
         self.versions = {}  # iid -> version trouvée
         self.versions_started = False
+        self.proc = None  # installation / mise à jour en cours
+        self.cat_entries = []  # catalogue affiché : [{'manifest', 'example'}]
         ttk.Label(self, text="Gestionnaire d'outils", style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
         row = ttk.Frame(self)
         row.pack(fill='x', padx=16, pady=6)
@@ -193,29 +200,71 @@ class ToolsPage(ttk.Frame):
         self.state = tk.StringVar(value='Tous')
         ttk.Combobox(row, textvariable=self.cat, state='readonly', width=18,
                      values=['Toutes'] + list(app.L.CATEGORIES)).pack(side='left')
-        ttk.Combobox(row, textvariable=self.state, state='readonly', width=12,
-                     values=['Tous', 'installé', 'absent', 'système', 'non trouvé']).pack(side='left', padx=6)
+        ttk.Combobox(row, textvariable=self.state, state='readonly', width=12, values=self.STATES).pack(side='left', padx=6)
         self.summary = ttk.Label(row, text='', style='Muted.TLabel')
         self.summary.pack(side='left', padx=10)
         for v in (self.cat, self.state):
             v.trace_add('write', lambda *a: self.fill())
-        cols = ('outil', 'cat', 'etat', 'version', 'lancement')
-        frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=cols, show='headings', height=14)
-        for c, label, w in zip(cols, ('Outil', 'Catégorie', 'État', 'Version', 'Lancement'), (200, 130, 90, 150, 100)):
+        cols = ('outil', 'cat', 'source', 'etat', 'version', 'lancement', 'derniere')
+        frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=cols, show='headings', height=12)
+        for c, label, w in zip(cols, ('Outil', 'Catégorie', 'Source', 'État', 'Version', 'Lancement', 'Dernière exécution'),
+                               (170, 110, 70, 100, 110, 90, 150)):
             self.tree.heading(c, text=label)
             self.tree.column(c, width=w, anchor='w')
         frame.pack(fill='both', expand=True, padx=16)
+        self.tree.bind('<<TreeviewSelect>>', lambda e: self._buttons())
         bar = ttk.Frame(self)
-        bar.pack(fill='x', padx=16, pady=8)
-        ttk.Button(bar, text='Installer les dépendances', command=self.install).pack(side='left')
-        ttk.Button(bar, text='Ouvrir le dossier', command=self.open_folder).pack(side='left', padx=6)
-        ttk.Button(bar, text='Utiliser', command=self.use).pack(side='left')
+        bar.pack(fill='x', padx=16, pady=(8, 0))
+        self.btn = {}
+        for key, label, cmd in (('install', 'Installer', self.install), ('update', 'Mettre à jour', self.update),
+                                ('check', 'Vérifier', self.check), ('toggle', 'Désactiver', self.toggle),
+                                ('approve', 'Approuver', self.approve), ('last', 'Dernière exécution', self.last_run)):
+            self.btn[key] = ttk.Button(bar, text=label, command=cmd)
+            self.btn[key].pack(side='left', padx=(0, 6))
+        bar2 = ttk.Frame(self)
+        bar2.pack(fill='x', padx=16, pady=4)
+        for label, cmd in (('Ajouter un plugin…', self.add_plugin), ('Catalogue…', self.open_catalog),
+                           ('Ouvrir le dossier', self.open_folder), ('Utiliser', self.use)):
+            ttk.Button(bar2, text=label, command=cmd).pack(side='left', padx=(0, 6))
+        self.cancel_btn = ttk.Button(bar2, text='Annuler', command=self.cancel, state='disabled')
+        self.cancel_btn.pack(side='left')
+        frame, self.out = theme.scrolled(self, tk.Text, height=6, wrap='none', font=app.fonts['mono'], state='disabled')
+        frame.pack(fill='x', padx=16, pady=4)
         ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
-                  text="Installer un outil absent : relancer l'installeur (Installer.cmd, install.sh). "
+                  text="Un plugin n'est lançable qu'après approbation (manifeste lu et accepté) et s'il est activé. "
                        "Sonar ne lance jamais un outil sans ton clic.").pack(anchor='w', padx=16, pady=(0, 12))
 
-    def _state(self, t):
-        folder = self.app.L.tool_folder(t) if t.get('folder') else None
+    # --- données
+    def _rows(self):
+        L = self.app.L
+        rows = [{'key': t['name'], 'name': t['name'], 'cat': t.get('cat', ''), 'tool': t, 'rec': None}
+                for t in L.TOOLS if not t.get('all') and not t.get('plugin')]
+        builtin = {r['key'] for r in rows}
+        for rec in plugins.load_all(L.INPUTS, self.pdir, reserved=builtin):
+            m = rec['manifest']  # id d'un outil intégré : ligne distincte, marquée invalide
+            rows.append({'key': 'plugin:' + rec['id'] if rec['id'] in builtin else rec['id'], 'name': m['name'] if m else rec['id'], 'cat': m['category'] if m else '',
+                         'tool': plugins.to_tool(m) if m else None, 'rec': rec})
+        return rows
+
+    def _folder(self, r):
+        if r['rec']:
+            return plugins.tool_dir(r['rec']['manifest'], self.tdir) if r['rec']['manifest'] else None
+        t = r['tool']
+        return self.app.L.tool_folder(t) if t.get('folder') else None
+
+    def _state(self, r, st):
+        """Texte de la colonne État."""
+        rec = r['rec']
+        if rec and not rec['manifest']:
+            return 'invalide'
+        if not plugins.is_enabled(st, r['key']):
+            return 'désactivé'
+        if rec:
+            if not plugins.is_approved(st, rec):
+                return 'non approuvé'
+            return 'installé' if plugins.check(rec['manifest'], self.tdir)['installed'] else 'absent'
+        t = r['tool']
+        folder = self._folder(r)
         if folder:
             return 'installé' if os.path.isdir(folder) else 'absent'
         cmd = t.get('cmd')
@@ -228,28 +277,37 @@ class ToolsPage(ttk.Frame):
         self.fill()
         if not self.versions_started:
             self.versions_started = True
-            todo = [(i, self.app.L.tool_folder(t)) for i, t in enumerate(self.tools)
-                    if self._state(t) == 'installé']
+            todo = [(iid, self._folder(r)) for iid, r in self.rows.items()
+                    if r['tool'] and self._folder(r) and os.path.isdir(self._folder(r))]
             threading.Thread(target=self._versions, args=(todo,), daemon=True).start()
 
     def fill(self):
+        sel = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
-        self.items = {}
-        cat, st, installed = self.cat.get(), self.state.get(), 0
-        for i, t in enumerate(self.tools):
-            state = self._state(t)
+        self.rows = {}
+        cat, want, installed, st, total = self.cat.get(), self.state.get(), 0, plugins.load_state(self.pdir), 0
+        for r in self._rows():
+            state = self._state(r, st)
+            total += 1
             installed += state == 'installé'
-            if cat not in ('Toutes', t.get('cat')) or st not in ('Tous', state):
+            if cat not in ('Toutes', r['cat']) or want not in ('Tous', state):
                 continue
-            mode = 'automatique' if t.get('input') else 'console' if t.get('console') else 'manuel'
-            iid = str(i)
-            self.items[iid] = t
-            self.tree.insert('', 'end', iid=iid, values=(t.get('name', '?'), t.get('cat', ''), state,
-                                                          self.versions.get(iid, ''), mode))
-        self.summary.configure(text=f'{installed} installés / {len(self.tools)}')
+            t, rec = r['tool'], r['rec']
+            mode = '' if not t else 'automatique' if t.get('input') else 'console' if t.get('console') else 'manuel'
+            last = st.get(r['key'], {}).get('last_run')
+            last = f"{str(last.get('date', ''))[:16].replace('T', ' ')} (code {last.get('rc')})" if isinstance(last, dict) else ''
+            version = self.versions.get(r['key']) or (rec['manifest']['version'] if rec and rec['manifest'] else '')
+            self.rows[r['key']] = r
+            self.tree.insert('', 'end', iid=r['key'], values=(r['name'], r['cat'], 'plugin' if rec else 'intégré',
+                                                               state, version, mode, last))
+        self.summary.configure(text=f'{installed} installés / {total}')
+        keep = [i for i in sel if i in self.rows]
+        if keep:
+            self.tree.selection_set(keep)
+        self._buttons()
 
     def _versions(self, todo):
-        for i, folder in todo:
+        for iid, folder in todo:
             v = '?'
             if os.path.isdir(os.path.join(folder, '.git')):
                 try:
@@ -258,47 +316,293 @@ class ToolsPage(ttk.Frame):
                     v = r.stdout.strip() or '?'
                 except Exception:
                     pass
-            self.app.ui(self._set_version, str(i), v)
+            self.app.ui(self._set_version, iid, v)
 
     def _set_version(self, iid, v):
         self.versions[iid] = v
         if _alive(self) and self.tree.exists(iid):
             self.tree.set(iid, 'version', v)
 
-    def _selected(self):
+    def _selected(self, quiet=False):
         sel = self.tree.selection()
-        if not sel:
-            messagebox.showinfo('Outils', 'Choisis un outil dans la liste.')
+        if not sel or sel[0] not in self.rows:
+            if not quiet:
+                messagebox.showinfo('Outils', 'Choisis un outil dans la liste.')
             return None
-        return self.items.get(sel[0])
+        return self.rows[sel[0]]
+
+    def _buttons(self):
+        """Active les boutons selon la ligne choisie (et l'absence d'installation en cours)."""
+        r = self._selected(quiet=True)
+        rec, busy = (r['rec'] if r else None), self.proc is not None
+        ok = bool(rec and rec['manifest'])
+        st = plugins.load_state(self.pdir)
+        approved = ok and plugins.is_approved(st, rec)
+        builtin_install = bool(r and not rec and self.app.L.install_command(r['tool']))
+
+        def on(cond):
+            return ['!disabled'] if cond else ['disabled']
+        self.btn['install'].state(on(not busy and (approved or builtin_install)))
+        self.btn['update'].state(on(approved and not busy))
+        self.btn['check'].state(on(ok))
+        self.btn['approve'].state(on(ok))
+        self.btn['toggle'].state(on(r))
+        self.btn['toggle'].configure(text='Activer' if r and not plugins.is_enabled(st, r['key']) else 'Désactiver')
+        self.btn['last'].state(on(r))
+        self.cancel_btn.state(on(busy))
+
+    def _dialog(self, title, intro, text, ok=None, cancel='Fermer'):
+        return theme.text_dialog(self.winfo_toplevel(), title, intro, text, ok=ok, cancel=cancel)
+
+    def _changed(self):
+        """État modifié : recharge les plugins actifs du lanceur et la liste de recherche."""
+        if self.pdir is None:
+            self.app.L.reload_plugin_tools()
+            refresh = getattr(self.app, 'refresh_tools', None)
+            if refresh:
+                refresh()
+        self.fill()
+
+    # --- actions sur un outil
+    def toggle(self):
+        r = self._selected()
+        if r:
+            enabled = plugins.is_enabled(plugins.load_state(self.pdir), r['key'])
+            plugins.update_state(r['key'], self.pdir, enabled=not enabled)
+            self._changed()
+
+    def approve(self):
+        r = self._selected()
+        if not r or not r['rec'] or not r['rec']['manifest']:
+            return
+        rec = r['rec']
+        m = rec['manifest']
+        text = (f"{json.dumps(m, ensure_ascii=False, indent=2)}\n\n"
+                f"Commande lancée (dossier de travail : Tools/{m.get('folder', '')}) :\n  {' '.join(m['cmd'])}\n\n"
+                f"Conditions d'utilisation :\n{m.get('terms') or '(aucune indiquée)'}\n\n"
+                f"Empreinte sha256 du manifeste : {rec['sha256']}")
+        if self._dialog(f"Approuver « {m['name']} »",
+                        "Lis le manifeste : une fois approuvé, ce plugin lance cette commande sur ta machine. "
+                        "Toute modification du fichier demandera une nouvelle approbation.",
+                        text, ok='Approuver', cancel='Annuler'):
+            plugins.approve(rec, self.pdir)
+            self._changed()
+
+    def check(self):
+        r = self._selected()
+        if not r or not r['rec'] or not r['rec']['manifest']:
+            return
+        c = plugins.check(r['rec']['manifest'], self.tdir)
+        lines = [f"Installé : {'oui' if c['installed'] else 'non'}",
+                 'Modules Python manquants : ' + (', '.join(c['missing_python']) or 'aucun'),
+                 'Programmes manquants : ' + (', '.join(c['missing_binaries']) or 'aucun')]
+        messagebox.showinfo('Vérifier', '\n'.join(lines))
+
+    def last_run(self):
+        r = self._selected()
+        if not r:
+            return
+        e = plugins.load_state(self.pdir).get(r['key'], {})
+        last = e.get('last_run') if isinstance(e.get('last_run'), dict) else {}
+        text = (f"Date : {last.get('date', '-')}\nCode retour : {last.get('rc', '-')}\n"
+                f"Rapport : {last.get('report') or '-'}\n\nDernière erreur :\n{e.get('last_error') or '(aucune)'}")
+        if r['rec'] and r['rec']['errors']:
+            text += '\n\nErreurs du manifeste :\n' + '\n'.join(r['rec']['errors'])
+        self._dialog(r['name'], 'Dernière exécution', text)
 
     def install(self):
-        t = self._selected()
-        if not t:
+        r = self._selected()
+        if not r:
             return
-        cmd = self.app.L.install_command(t)
-        if not cmd:
-            messagebox.showinfo('Installer', 'Rien à installer automatiquement : voir README / install.ps1')
+        if not r['rec']:  # outil intégré : comportement d'origine (console)
+            cmd = self.app.L.install_command(r['tool'])
+            if not cmd:
+                messagebox.showinfo('Installer', 'Rien à installer automatiquement : voir README / install.ps1')
+                return
+            try:
+                self.app.L.open_console(*cmd)
+            except OSError as e:
+                messagebox.showerror('Installer', str(e))
+            return
+        self._plan('Installer', r, plugins.install_plan)
+
+    def update(self):
+        r = self._selected()
+        if r and r['rec']:
+            self._plan('Mettre à jour', r, plugins.update_plan)
+
+    def _plan(self, title, r, planner):
+        if self.proc is not None or not r['rec']['manifest']:
+            return
+        m = r['rec']['manifest']
+        if not plugins.is_approved(plugins.load_state(self.pdir), r['rec']):
+            messagebox.showinfo(title, "Approuve d'abord le plugin.")
             return
         try:
-            self.app.L.open_console(*cmd)
-        except OSError as e:
-            messagebox.showerror('Installer', str(e))
+            args, cwd = planner(m, self.tdir, self.app.L.PYTHON)
+        except ValueError as e:
+            messagebox.showinfo(title, str(e))
+            return
+        if not messagebox.askyesno(title, f"Lancer cette commande ?\n\n{subprocess.list2cmdline(args)}\n\n"
+                                          f"Dossier de travail : {cwd}"):
+            return
+        self._append(None)
+        self._append(f'$ {subprocess.list2cmdline(args)}')
+        self.proc = 'starting'
+        self._buttons()
+        threading.Thread(target=self._exec, args=(args, cwd), daemon=True).start()
+
+    def _exec(self, args, cwd):
+        secrets, rc = [], -1
+        try:
+            secrets = self.app.secrets()
+            os.makedirs(cwd, exist_ok=True)
+            p = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 text=True, encoding='utf-8', errors='replace', **security.popen_group_kwargs())
+            self.proc = p
+            for line in p.stdout:
+                self.app.ui(self._append, security.redact(line.rstrip('\r\n'), secrets))
+            rc = p.wait()
+        except Exception as e:  # toujours rendre la main à l'interface (sinon boutons bloqués)
+            self.app.ui(self._append, security.redact(f'Impossible de lancer {args[0]} : {e}', secrets))
+        self.app.ui(self._exec_done, rc)
+
+    def _exec_done(self, rc):
+        self.proc = None
+        if _alive(self):
+            self._append(f'Terminé (code {rc}).')
+            self.fill()
+
+    def cancel(self):
+        if self.proc not in (None, 'starting'):
+            security.kill_tree(self.proc, grace=1)
+
+    def _append(self, line):
+        """Ajoute une ligne à la zone de sortie ; None efface."""
+        if not _alive(self):
+            return
+        self.out.configure(state='normal')
+        if line is None:
+            self.out.delete('1.0', 'end')
+        else:
+            self.out.insert('end', line + '\n')
+            self.out.see('end')
+        self.out.configure(state='disabled')
 
     def open_folder(self):
-        t = self._selected()
-        if not t:
+        r = self._selected()
+        if not r:
             return
-        folder = self.app.L.tool_folder(t) if t.get('folder') else None
+        folder = self._folder(r)
         if folder and os.path.isdir(folder):
             self.app.L.open_path(folder)
         else:
             messagebox.showinfo('Dossier', "Cet outil n'a pas de dossier installé.")
 
     def use(self):
-        t = self._selected()
-        if t:
-            self.app.search_category(t.get('cat'))
+        r = self._selected()
+        if r and r['cat']:
+            self.app.search_category(r['cat'])
+
+    # --- ajout et catalogue
+    def add_plugin(self):
+        path = filedialog.askopenfilename(title='Manifeste de plugin', filetypes=[('Manifeste JSON', '*.json')])
+        if path:
+            self.add_file(path)
+
+    def add_file(self, path):
+        try:
+            try:
+                rec = plugins.add_from_file(path, self.app.L.INPUTS, self.pdir)
+            except ValueError as e:
+                if 'existe déjà' not in str(e) or not messagebox.askyesno(
+                        'Ajouter', f'{e}\nLe remplacer ? Il devra être approuvé de nouveau.'):
+                    raise
+                rec = plugins.add_from_file(path, self.app.L.INPUTS, self.pdir, overwrite=True)
+        except ValueError as e:
+            messagebox.showerror('Ajouter un plugin', str(e))
+            return
+        messagebox.showinfo('Ajouter un plugin', f"« {rec['id']} » ajouté, non approuvé : approuve-le pour l'utiliser.")
+        self._changed()
+
+    def add_entry(self, entry):
+        """Écrit un manifeste du catalogue dans plugins/ (non approuvé)."""
+        m = entry['manifest']
+        try:
+            try:
+                plugins.write_manifest(m, self.pdir)
+            except ValueError as e:
+                if not messagebox.askyesno('Catalogue', f'{e}\nLe remplacer ? Il devra être approuvé de nouveau.'):
+                    return
+                plugins.write_manifest(m, self.pdir, overwrite=True)
+        except OSError as e:
+            messagebox.showerror('Catalogue', str(e))
+            return
+        messagebox.showinfo('Catalogue', f"« {m['id']} » ajouté, non approuvé : approuve-le pour l'utiliser.")
+        self._changed()
+
+    def open_catalog(self):
+        self.cat_entries = plugins.local_catalog(self.app.L.INPUTS, self.pdir)
+        top = tk.Toplevel(self.winfo_toplevel())
+        top.title('Catalogue de plugins')
+        top.geometry('700x420')
+        top.transient(self.winfo_toplevel())
+        ttk.Label(top, wraplength=660, justify='left', style='Muted.TLabel',
+                  text="Ajouter écrit seulement le manifeste, non approuvé. Rien n'est téléchargé ni lancé.").pack(
+            anchor='w', padx=12, pady=8)
+        frame, tree = theme.scrolled(top, ttk.Treeview, columns=('n', 'v', 'c', 'd'), show='headings', height=10)
+        for c, label, w in zip('nvcd', ('Plugin', 'Version', 'Catégorie', 'Description'), (170, 70, 100, 330)):
+            tree.heading(c, text=label)
+            tree.column(c, width=w, anchor='w')
+        frame.pack(fill='both', expand=True, padx=12)
+        status = ttk.Label(top, style='Muted.TLabel')
+        status.pack(anchor='w', padx=12, pady=4)
+
+        def show():
+            tree.delete(*tree.get_children())
+            for i, e in enumerate(self.cat_entries):
+                m = e['manifest']
+                tree.insert('', 'end', iid=str(i), values=(m['name'] + (' [exemple]' if e['example'] else ''),
+                                                           m['version'], m['category'], m.get('description', '')))
+
+        def add():
+            if tree.selection():
+                self.add_entry(self.cat_entries[int(tree.selection()[0])])
+
+        def remote():
+            url = settings.get('plugins', 'catalog_url')
+            if not url:
+                messagebox.showinfo('Catalogue', "Aucune adresse : renseigne-la dans Paramètres "
+                                                 "(Plugins : adresse du catalogue).")
+            elif messagebox.askyesno('Catalogue', f'Télécharger le catalogue depuis cette adresse ?\n\n{url}'):
+                status.configure(text='Téléchargement...')
+                threading.Thread(target=self._fetch, args=(url, show, status), daemon=True).start()
+        bar = ttk.Frame(top)
+        bar.pack(anchor='e', padx=12, pady=8)
+        ttk.Button(bar, text='Fermer', command=top.destroy).pack(side='right', padx=4)
+        ttk.Button(bar, text='Télécharger le catalogue distant…', command=remote).pack(side='right', padx=4)
+        ttk.Button(bar, text='Ajouter (non approuvé)', style='Accent.TButton', command=add).pack(side='right', padx=4)
+        show()
+        return top
+
+    def _fetch(self, url, show, status):
+        try:
+            entries = plugins.fetch_catalog(url, self.app.L.INPUTS)
+        except ValueError as e:
+            self.app.ui(self._fetched, None, str(e), show, status)
+        else:
+            self.app.ui(self._fetched, entries, '', show, status)
+
+    def _fetched(self, entries, error, show, status):
+        try:
+            if entries is None:
+                status.configure(text=error)
+            else:
+                self.cat_entries = entries
+                show()
+                status.configure(text=f'{len(entries)} plugin(s) valides dans le catalogue distant.')
+        except tk.TclError:  # fenêtre fermée pendant le téléchargement
+            pass
 
 
 class AssistantPage(ttk.Frame):
