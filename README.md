@@ -45,7 +45,7 @@ Les outils ne sont pas inclus dans ce dépôt : ce sont des projets tiers à clo
 
 Dark web (dossier `Tools/DarkWeb/`) : OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana (dorks), Darkus, Robin, VigilantOnion, OnionIngestor, Midnight Sea, Prying Deep, OnionScan, Onion-nmap, Darkfox, Ahmia (site), deepdarkCTI. Les dépôts sont listés dans `install.ps1`. Seuls OnionSearch, Darkdump, TorCrawl, TorBot et onioff sont lancés automatiquement ; Katana et Darkus s'ouvrent dans une console ; les autres demandent une configuration manuelle.
 
-Autres : ngrok (exposer un port local, compte ngrok requis) et Consensus (`Tools/Consensus/Install.cmd`).
+Autres : ngrok (exposer un port local, compte ngrok requis) et Consensus (https://github.com/OSINT-Experts-Society/Consensus-OSINT, `Tools/Consensus/Install.cmd`).
 
 ## Prérequis
 
@@ -69,6 +69,7 @@ copy launcher\config.example.ini launcher\config.ini
 - clone chaque outil dans le bon dossier de `Tools/` ;
 - installe ses dépendances Python (`requirements.txt`, sinon `pip install -e .`) ;
 - télécharge les exécutables Windows de PhoneInfoga et xurlfind3r dans `bin/` ;
+- télécharge le paquet de la dernière release de [Consensus](https://github.com/OSINT-Experts-Society/Consensus-OSINT) dans `Tools/Consensus/` (son installation se lance ensuite avec le bouton Consensus du lanceur) ;
 - saute les outils déjà présents : on peut le relancer sans risque.
 
 Réinstaller un seul outil : `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (supprimer d'abord son dossier pour un nouveau clone).
@@ -84,7 +85,7 @@ cp launcher/config.example.ini launcher/config.ini
 
 `install.sh` fait la même chose que `install.ps1` (binaires PhoneInfoga et xurlfind3r de la release Linux/macOS, `python3 -m pip`). Si besoin : `chmod +x install.sh launcher/lancer-osint.sh`.
 
-Non automatisés (Windows) : Nmap (`winget install Insecure.Nmap`), ngrok, Tor Browser et Consensus. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
+Non automatisés (Windows) : Nmap (`winget install Insecure.Nmap`), ngrok et Tor Browser. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
 
 Éditer `launcher\config.ini` et renseigner le `sessionid` Instagram (compte secondaire conseillé). Ne jamais publier ce fichier.
 

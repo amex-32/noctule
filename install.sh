@@ -14,13 +14,13 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, bin = binaire de la release, none = clone seul
+# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, bin = binaire de la release, zip = paquet ZIP de la release, none = clone seul
 TOOLS='blackbird|p1ngul1n0/blackbird|pip Eyes|N0rz3/Eyes|pip GitSint|N0rz3/GitSint|pip Zehef|N0rz3/Zehef|pip
 h8mail|khast3x/h8mail|pip holehe|megadose/holehe|pip toutatis|megadose/toutatis|pip
 instagrapi|subzeroid/instagrapi|pip maigret|soxoj/maigret|pip socid-extractor|soxoj/socid-extractor|pip
 sherlock|sherlock-project/sherlock|pip robofinder|Spix0r/robofinder|pip stem|torproject/stem|pip
 torrequest|erdiaker/torrequest|pip twint|twintproject/twint|pip user-scanner|kaifcodec/user-scanner|pip
-yesitsme|0x0be/yesitsme|pip nmap|nmap/nmap|none
+yesitsme|0x0be/yesitsme|pip nmap|nmap/nmap|none Consensus|OSINT-Experts-Society/Consensus-OSINT|zip
 phoneinfoga|sundowndev/phoneinfoga|bin xurlfind3r|hueristiq/xurlfind3r|bin
 DarkWeb/OnionSearch|megadose/OnionSearch|pip DarkWeb/darkdump|josh0xA/darkdump|pip
 DarkWeb/TorCrawl|MikeMeliz/TorCrawl.py|pip DarkWeb/TorBot|DedSecInside/TorBot|pip
@@ -70,6 +70,18 @@ for line in $TOOLS; do
     fi
     dest="$TOOLS_DIR/$folder"
     echo "== $folder"
+    if [ "$deps" = zip ]; then
+        # paquet d'installation publié en release (ZIP avec un dossier racine) : extrait tel quel
+        [ -e "$dest" ] && continue
+        tmp="$(mktemp -d)"
+        url="$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest" | grep -o '"browser_download_url": *"[^"]*\.zip"' | head -n 1 | sed 's/.*"\(http[^"]*\)"/\1/')"
+        if [ -n "$url" ] && curl -fsSL -o "$tmp/p.zip" "$url" && python3 -m zipfile -e "$tmp/p.zip" "$tmp/x"; then
+            mkdir -p "$(dirname "$dest")" && mv "$tmp"/x/* "$dest"
+        else
+            FAILED="$FAILED $folder"
+        fi
+        rm -rf "$tmp"; continue
+    fi
     if [ ! -e "$dest" ]; then
         git clone --depth 1 "https://github.com/$repo" "$dest" || { FAILED="$FAILED $folder"; continue; }
     fi

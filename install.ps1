@@ -4,14 +4,14 @@
 param([string[]]$Only, [string]$ToolsDir = (Join-Path $PSScriptRoot 'Tools'))
 
 $ErrorActionPreference = 'Continue'
-# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, bin = exe de la release, none = clone seul
+# dossier (relatif à Tools) | dépôt | dépendances : pip = requirements/pyproject, bin = exe de la release, zip = paquet ZIP de la release, none = clone seul
 $tools = @(
     'blackbird|p1ngul1n0/blackbird|pip', 'Eyes|N0rz3/Eyes|pip', 'GitSint|N0rz3/GitSint|pip', 'Zehef|N0rz3/Zehef|pip',
     'h8mail|khast3x/h8mail|pip', 'holehe|megadose/holehe|pip', 'toutatis|megadose/toutatis|pip',
     'instagrapi|subzeroid/instagrapi|pip', 'maigret|soxoj/maigret|pip', 'socid-extractor|soxoj/socid-extractor|pip',
     'sherlock|sherlock-project/sherlock|pip', 'robofinder|Spix0r/robofinder|pip', 'stem|torproject/stem|pip',
     'torrequest|erdiaker/torrequest|pip', 'twint|twintproject/twint|pip', 'user-scanner|kaifcodec/user-scanner|pip',
-    'yesitsme|0x0be/yesitsme|pip', 'nmap|nmap/nmap|none',
+    'yesitsme|0x0be/yesitsme|pip', 'nmap|nmap/nmap|none', 'Consensus|OSINT-Experts-Society/Consensus-OSINT|zip',
     'phoneinfoga|sundowndev/phoneinfoga|bin', 'xurlfind3r|hueristiq/xurlfind3r|bin',
     'DarkWeb/OnionSearch|megadose/OnionSearch|pip', 'DarkWeb/darkdump|josh0xA/darkdump|pip',
     'DarkWeb/TorCrawl|MikeMeliz/TorCrawl.py|pip', 'DarkWeb/TorBot|DedSecInside/TorBot|pip',
@@ -35,6 +35,22 @@ foreach ($line in $tools) {
     if ($Only -and ($Only -notcontains (Split-Path $folder -Leaf))) { continue }
     $dest = Join-Path $ToolsDir $folder
     Write-Host "== $folder" -ForegroundColor Cyan
+    if ($deps -eq 'zip') {
+        # paquet d'installation publié en release (ZIP avec un dossier racine) : extrait tel quel
+        if (Test-Path $dest) { continue }
+        try {
+            $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
+            $asset = $rel.assets | Where-Object { $_.name -like '*.zip' } | Select-Object -First 1
+            $tmp = Join-Path $env:TEMP "osint-$($asset.name)"
+            Invoke-WebRequest $asset.browser_download_url -OutFile $tmp
+            $out = Join-Path $env:TEMP 'osint-zip'
+            Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
+            Expand-Archive $tmp $out -ErrorAction Stop
+            New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+            Move-Item (Get-ChildItem $out -Directory | Select-Object -First 1).FullName $dest -ErrorAction Stop
+        } catch { Write-Warning "$folder : $_"; $failed += $folder }
+        continue
+    }
     if (-not (Test-Path $dest)) {
         git clone --depth 1 "https://github.com/$repo" $dest
         if ($LASTEXITCODE -ne 0) { $failed += $folder; continue }
