@@ -1,5 +1,6 @@
 """Test de la page IA locale : faux app, aucun réseau, aucun écrit dans config.ini."""
 import logging
+import os
 import queue
 import time
 import tkinter as tk
@@ -76,6 +77,22 @@ assert str(page.btn['pull']['state']) == 'normal' and str(page.btn['del']['state
 import re
 assert all(re.fullmatch(lp.KEEP_ALIVE, v) for v in ('0', '5m', '30s', '1h'))
 assert not any(re.fullmatch(lp.KEEP_ALIVE, v) for v in ('30', '-1', '5m;x', '5 m'))  # sans unité : refusé par Ollama
+# dossier des modèles : validé, enregistré, Ollama à relancer s'il tournait (rien dans config.ini)
+import tempfile
+from tkinter import messagebox
+saved = {}
+lp.settings.put = lambda s, k, v: saved.__setitem__((s, k), v)
+messagebox.askyesno = lambda *a, **k: False  # ne touche pas à la variable Windows
+messagebox.showerror = lambda *a, **k: saved.__setitem__('err', a[1])
+with tempfile.TemporaryDirectory() as d:
+    target = os.path.join(d, 'modeles')
+    page.set_models(target)
+    assert saved[('ai', 'models_dir')] == target and os.path.isdir(target)
+    assert page._models() == target and page.mdir_txt['text'] == target and page.restart_needed
+    f = os.path.join(d, 'fichier')
+    open(f, 'w').close()
+    page.set_models(f)
+    assert 'dossier' in saved['err'] and page.mdir == target
 page.destroy()
 root.destroy()
 print('test_localai_page OK')

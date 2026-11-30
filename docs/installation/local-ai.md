@@ -54,9 +54,17 @@ provider = local
 model = qwen3:8b
 endpoint =          ; vide = http://localhost:11434
 keep_alive = 5m
+models_dir =        ; vide = dossier par défaut d'Ollama
 ```
 
-Les modèles sont stockés dans `~/.ollama/models` (Windows : `C:\Users\<vous>\.ollama\models`). La variable d'environnement `OLLAMA_MODELS` change ce dossier.
+## Dossier des modèles
+
+Par défaut, Ollama range les modèles dans `~/.ollama/models` (Windows : `C:\Users\<vous>\.ollama\models`). Pour un autre disque : page « IA locale », **Dossier des modèles → Choisir…**.
+- Sonar vérifie que le dossier est accessible en écriture (il le crée au besoin). La confirmation de chaque téléchargement affiche ce dossier et l'espace libre de son disque.
+- Quand Sonar démarre Ollama, il lui passe ce dossier (`OLLAMA_MODELS`).
+- Windows : Sonar propose aussi d'enregistrer la variable `OLLAMA_MODELS` de votre compte (sans droits administrateur), pour qu'Ollama l'utilise même lancé hors de Sonar.
+- Si Ollama tournait déjà, quittez-le (icône près de l'horloge) puis cliquez sur « Démarrer le service » ; Sonar bloque le téléchargement en attendant.
+- Les modèles déjà téléchargés ne sont pas déplacés.
 
 ## Sécurité
 

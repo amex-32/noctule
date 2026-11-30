@@ -26,6 +26,7 @@ Interface Tkinter pour Windows, Linux et macOS : on choisit un outil OSINT, on s
 - Gestionnaire d'outils : état (installé, absent, système), version (dernier commit), installation des dépendances.
 - Rapports d'investigation PDF, HTML, JSON ou CSV : résumé, cadre, méthodologie, chronologie, résultats par catégorie, entités par niveau de confiance, sources, notes, limites. Secrets masqués.
 - IA locale (Ollama) : page « IA locale » avec détection du matériel, modèle conseillé, installation guidée d'Ollama, catalogue de modèles, téléchargement avec progression et annulation, test et libération de la mémoire. Voir [docs/installation/local-ai.md](docs/installation/local-ai.md).
+- Analyse : corrélations automatiques (même pseudo sur plusieurs sites, email ↔ pseudo, domaines...), suggestions de l'IA à valider avant d'entrer dans le graphe, analyse de plusieurs investigations par lots, discussion avec sources citées.
 - Assistant IA optionnel (désactivé par défaut) : API Anthropic, API compatible OpenAI, ou modèle local (Ollama). Tout envoi vers un service externe est montré et confirmé avant ; les secrets sont masqués ; les réponses séparent faits, correspondances possibles et hypothèses.
 
 Audit et feuille de route : [docs/ROADMAP.md](docs/ROADMAP.md). Changements : [docs/CHANGELOG.md](docs/CHANGELOG.md).
@@ -181,6 +182,8 @@ python test_assistant.py
 python test_graph.py
 python test_local_ai.py
 python test_localai_page.py
+python test_analysis.py
+python test_assistant_page.py
 ```
 
 Aucun test n'utilise le réseau externe ni le vrai `config.ini` (l'IA locale est testée avec un faux serveur Ollama sur 127.0.0.1).

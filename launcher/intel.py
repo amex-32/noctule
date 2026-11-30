@@ -9,6 +9,7 @@ import webbrowser
 from tkinter import messagebox, ttk
 from urllib.parse import urlparse
 
+import analysis
 import assistant
 import enrich
 import security
@@ -307,8 +308,12 @@ class AssistantPage(ttk.Frame):
         super().__init__(master)
         self.app = app
         self.answer = ''
-        self.busy = False
+        self.busy = False       # une seule opération longue à la fois (discussion, suggestions, lot)
         self.asked_inv = None
+        self.history = []       # [{'role','content'}] de la discussion en cours (déjà masqués)
+        self.sugs, self.sug_inv = [], None
+        self.batch_rows = {}
+        self.cancel = threading.Event()
         ttk.Label(self, text='Assistant IA', style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
         top = ttk.Frame(self)
         top.pack(fill='x', padx=16)
@@ -322,31 +327,104 @@ class AssistantPage(ttk.Frame):
         ttk.Button(ext, text='IA externe (Anthropic / OpenAI)', command=lambda: app.show('settings')).pack(side='left')
         ttk.Label(ext, text="  Attention : vos questions et les données jointes sont envoyées à un service tiers.",
                   style='Muted.TLabel').pack(side='left')
-        ttk.Label(self.choices, text='Ou continuez sans IA : le reste de Sonar fonctionne normalement.',
-                  style='Muted.TLabel').pack(anchor='w')
-        self.q = tk.Text(self, height=5, wrap='word', font=app.fonts['base'])
-        self.q.pack(fill='x', padx=16, pady=8)
+        ttk.Label(self.choices, text='Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent '
+                                     'sans assistant, le reste de Sonar aussi.', style='Muted.TLabel').pack(anchor='w')
+        self.nb = ttk.Notebook(self)
+        self.nb.pack(fill='both', expand=True, padx=16, pady=(6, 14))
+        self.t_chat, self.t_sug, self.t_batch = (ttk.Frame(self.nb) for _ in range(3))
+        self.nb.add(self.t_chat, text='Discussion')
+        self.nb.add(self.t_sug, text='Suggestions')
+        self.nb.add(self.t_batch, text='Analyse par lots')
+        self._build_chat(self.t_chat)
+        self._build_sug(self.t_sug)
+        self._build_batch(self.t_batch)
+
+    # --- construction
+    def _build_chat(self, p):
+        self.q = tk.Text(p, height=5, wrap='word', font=self.app.fonts['base'])
+        self.q.pack(fill='x', pady=8)
         self.attach = tk.BooleanVar(value=True)
-        self.chk = ttk.Checkbutton(self, text="Joindre les données de l'investigation active", variable=self.attach)
-        self.chk.pack(anchor='w', padx=16)
-        bar = ttk.Frame(self)
-        bar.pack(fill='x', padx=16, pady=6)
+        self.chk = ttk.Checkbutton(p, text="Joindre les données de l'investigation active", variable=self.attach)
+        self.chk.pack(anchor='w')
+        bar = ttk.Frame(p)
+        bar.pack(fill='x', pady=6)
         self.send_btn = ttk.Button(bar, text='Envoyer', style='Accent.TButton', command=self.send)
         self.send_btn.pack(side='left')
         ttk.Button(bar, text='Effacer', command=self.clear).pack(side='left', padx=6)
+        ttk.Button(bar, text='Nouvelle discussion', command=self.new_chat).pack(side='left')
         self.notes_btn = ttk.Button(bar, text='Ajouter aux notes', command=self.to_notes, state='disabled')
-        self.notes_btn.pack(side='left')
+        self.notes_btn.pack(side='left', padx=6)
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=10)
-        frame, self.out = theme.scrolled(self, tk.Text, wrap='word', height=12, state='disabled',
-                                         font=app.fonts['base'])
-        frame.pack(fill='both', expand=True, padx=16, pady=(0, 14))
+        frame, self.out = theme.scrolled(p, tk.Text, wrap='word', height=12, state='disabled',
+                                         font=self.app.fonts['base'])
+        frame.pack(fill='both', expand=True)
+
+    def _build_sug(self, p):
+        ttk.Label(p, text="Les suggestions ne sont ajoutées au graphe qu'après votre validation.",
+                  style='Muted.TLabel').pack(anchor='w', pady=(8, 4))
+        bar = ttk.Frame(p)
+        bar.pack(fill='x', pady=4)
+        self.corr_btn = ttk.Button(bar, text='Corrélations', style='Accent.TButton', command=self.correlations)
+        self.corr_btn.pack(side='left')
+        self.ai_btn = ttk.Button(bar, text='Suggestions IA', command=self.ai_suggest)
+        self.ai_btn.pack(side='left', padx=6)
+        self.add_btn = ttk.Button(bar, text='Ajouter la sélection au graphe', command=self.add_selection)
+        self.add_btn.pack(side='left')
+        ttk.Button(bar, text='Ignorer', command=self.ignore).pack(side='left', padx=6)
+        self.sug_status = ttk.Label(bar, text='', style='Muted.TLabel')
+        self.sug_status.pack(side='left', padx=10)
+        cols = (('type', 'Type', 70), ('element', 'Élément', 300), ('confiance', 'Confiance', 80),
+                ('raison', 'Raison', 330), ('source', 'Source', 110))
+        frame, self.sug_tree = theme.scrolled(p, ttk.Treeview, columns=[c[0] for c in cols], show='headings',
+                                              selectmode='extended', height=12)
+        for c, label, w in cols:
+            self.sug_tree.heading(c, text=label)
+            self.sug_tree.column(c, width=w, anchor='w')
+        for c, color in theme.CONF.items():
+            self.sug_tree.tag_configure(c, foreground=color)
+        frame.pack(fill='both', expand=True, pady=(4, 0))
+
+    def _build_batch(self, p):
+        ttk.Label(p, text='Investigations à analyser (sélection multiple) :', style='Muted.TLabel').pack(
+            anchor='w', pady=(8, 4))
+        frame, self.inv_tree = theme.scrolled(p, ttk.Treeview, columns=('name', 'target'), show='headings',
+                                              selectmode='extended', height=5)
+        for c, label, w in (('name', 'Investigation', 320), ('target', 'Cible', 260)):
+            self.inv_tree.heading(c, text=label)
+            self.inv_tree.column(c, width=w, anchor='w')
+        frame.pack(fill='x')
+        bar = ttk.Frame(p)
+        bar.pack(fill='x', pady=6)
+        self.summary = tk.BooleanVar(value=False)
+        ttk.Checkbutton(bar, text='Inclure une synthèse IA', variable=self.summary).pack(side='left')
+        self.run_btn = ttk.Button(bar, text='Lancer', style='Accent.TButton', command=self.run_batch)
+        self.run_btn.pack(side='left', padx=8)
+        ttk.Button(bar, text='Annuler', command=self.cancel.set).pack(side='left')
+        self.bar = ttk.Progressbar(bar, length=180, mode='determinate')
+        self.bar.pack(side='left', padx=10)
+        self.batch_status = ttk.Label(bar, text='', style='Muted.TLabel')
+        self.batch_status.pack(side='left')
+        frame, self.res_tree = theme.scrolled(p, ttk.Treeview, columns=('name', 'n', 'state'), show='headings',
+                                              selectmode='browse', height=5)
+        for c, label, w in (('name', 'Investigation', 320), ('n', 'Suggestions', 90), ('state', 'État', 200)):
+            self.res_tree.heading(c, text=label)
+            self.res_tree.column(c, width=w, anchor='w')
+        frame.pack(fill='x', pady=(4, 0))
+        self.res_tree.bind('<<TreeviewSelect>>', lambda e: self._show_row())
+        bar2 = ttk.Frame(p)
+        bar2.pack(fill='x', pady=4)
+        self.send_sug_btn = ttk.Button(bar2, text='Envoyer vers Suggestions', command=self.to_suggestions)
+        self.send_sug_btn.pack(side='left')
+        frame, self.res_out = theme.scrolled(p, tk.Text, wrap='word', height=8, state='disabled',
+                                             font=self.app.fonts['base'])
+        frame.pack(fill='both', expand=True)
 
     def refresh(self):
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
             self.info.configure(text="Assistant désactivé. Choisissez comment l'utiliser :")
-            self.choices.pack(fill='x', padx=16, pady=(6, 0), before=self.q)
+            self.choices.pack(fill='x', padx=16, pady=(6, 0), before=self.nb)
         else:
             label, _, default = assistant.PROVIDERS[cfg['provider']]
             where = 'externe' if assistant.is_external(cfg) else 'local'
@@ -354,7 +432,11 @@ class AssistantPage(ttk.Frame):
             self.choices.pack_forget()
         has = bool(self.app.active and self.app.db.get(self.app.active))
         self.chk.configure(state='normal' if has else 'disabled')
+        self.inv_tree.delete(*self.inv_tree.get_children())
+        for r in self.app.db.search(''):
+            self.inv_tree.insert('', 'end', iid=r['id'], values=(r['name'], r['target']))
 
+    # --- discussion
     def clear(self):
         self.q.delete('1.0', 'end')
         self._show('')
@@ -362,11 +444,26 @@ class AssistantPage(ttk.Frame):
         self.notes_btn.configure(state='disabled')
         self.status.configure(text='')
 
+    def new_chat(self):
+        self.history = []
+        self.clear()
+
     def _show(self, text):
         self.out.configure(state='normal')
         self.out.delete('1.0', 'end')
         self.out.insert('1.0', text)
         self.out.configure(state='disabled')
+
+    def _confirm_external(self, cfg, preview, intro=None):
+        """Montre le texte exact et demande confirmation si le service est externe ; True si on peut envoyer."""
+        if not assistant.is_external(cfg):
+            return True
+        ep = (cfg.get('endpoint') or '').strip() or assistant.PROVIDERS[cfg['provider']][1]
+        host = urlparse(ep).hostname or ep
+        preview = security.redact(preview, self.app.secrets())
+        return theme.text_dialog(self.app, 'Envoi vers un service externe',
+                                 f"{intro or 'Le texte ci-dessous sera envoyé'} à {host}. "
+                                 "Les secrets de config.ini sont masqués. Continuer ?", preview)
 
     def send(self):
         if self.busy:
@@ -384,26 +481,22 @@ class AssistantPage(ttk.Frame):
         if self.attach.get() and active:
             data = security.redact_all(app.db.export(active), secrets)
         question = security.redact(question, secrets)
-        if assistant.is_external(cfg):
-            ep = (cfg.get('endpoint') or '').strip() or assistant.PROVIDERS[cfg['provider']][1]
-            host = urlparse(ep).hostname or ep
-            preview = security.redact(assistant.payload_preview(cfg, question, data), secrets)
-            if not theme.text_dialog(app, 'Envoi vers un service externe',
-                                     f"Le texte ci-dessous sera envoyé à {host}. "
-                                     "Les secrets de config.ini sont masqués. Continuer ?", preview):
-                return
+        # re-masqué avec les secrets actuels : une clé ajoutée depuis le tour précédent ne part pas en clair
+        hist = [{'role': m['role'], 'content': security.redact(m['content'], secrets)} for m in self.history]
+        if not self._confirm_external(cfg, assistant.payload_preview(cfg, question, data, hist)):
+            return
         self.busy = True
         self.asked_inv = active
         self.send_btn.configure(state='disabled')
         self.notes_btn.configure(state='disabled')
         self.status.configure(text='Analyse en cours…')
-        threading.Thread(target=self._work, args=(cfg, question, data, active), daemon=True).start()
+        threading.Thread(target=self._work, args=(cfg, question, data, active, hist), daemon=True).start()
 
-    def _work(self, cfg, question, data, active):
+    def _work(self, cfg, question, data, active, hist):
         app = self.app
         try:
-            res = assistant.ask(cfg, question, data)
-            app.ui(self._ok, cfg, question, res, active)
+            res = assistant.ask(cfg, question, data, history=hist)
+            app.ui(self._ok, cfg, question, res, active, data)
         except assistant.AssistantError as e:
             app.ui(self._fail, security.redact(str(e), app.secrets()))
         except Exception as e:
@@ -415,12 +508,19 @@ class AssistantPage(ttk.Frame):
             self.send_btn.configure(state='normal')
             self.status.configure(text='')
 
-    def _ok(self, cfg, question, res, active):
+    def _ok(self, cfg, question, res, active, data=None):
         self._end()
         if not _alive(self):
             return
         self.answer = security.redact(res, self.app.secrets())
-        self._show(f'{self.BANNER}\n\n{self.answer}')
+        self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
+        self.history = self.history[-assistant.HISTORY_MAX:]
+        text = f'{self.BANNER}\n\n{self.answer}'
+        _, sources = analysis.cite(self.answer, data)
+        if sources:
+            text += '\n\nSources citées :\n' + '\n'.join(
+                f'- [E{i}] {k} : {v} (source : {s})' if k else f'- [E{i}] source inconnue' for i, k, v, s in sources)
+        self._show(text)
         self.notes_btn.configure(state='normal' if active else 'disabled')
         if active:
             try:
@@ -443,3 +543,159 @@ class AssistantPage(ttk.Frame):
         stamp = datetime.date.today().isoformat()
         notes = (row.get('notes') or '').rstrip()
         self.app.db.update(inv, notes=(notes + '\n\n' if notes else '') + f'[Assistant {stamp}]\n{self.answer}')
+
+    # --- opérations longues en thread (une à la fois)
+    def _start(self, fn, done, status):
+        if self.busy:
+            messagebox.showinfo('Assistant IA', 'Une opération est déjà en cours.')
+            return
+        self.busy = True
+        status.configure(text='En cours…')
+
+        def run():
+            try:
+                res = fn()
+            except (assistant.AssistantError, analysis.AnalysisError) as e:
+                self.app.ui(self._op_fail, security.redact(str(e), self.app.secrets()), status)
+            except Exception as e:
+                self.app.ui(self._op_fail, security.redact(f'Erreur inattendue : {e}', self.app.secrets()), status)
+            else:
+                self.app.ui(self._op_done, done, res, status)
+        threading.Thread(target=run, daemon=True).start()
+
+    def _op_done(self, done, res, status):
+        self._end()
+        if _alive(self):
+            status.configure(text='')
+            done(res)
+
+    def _op_fail(self, msg, status):
+        self._end()
+        if _alive(self):
+            status.configure(text='')
+            messagebox.showerror('Assistant IA', msg)
+
+    # --- onglet Suggestions
+    def _active(self):
+        inv = self.app.active
+        if not (inv and self.app.db.get(inv)):
+            messagebox.showinfo('Suggestions', "Choisissez d'abord une investigation active.")
+            return None
+        return inv
+
+    def _set_sugs(self, inv, sugs):
+        self.sug_inv, self.sugs = inv, list(sugs)
+        self.sug_tree.delete(*self.sug_tree.get_children())
+        for i, s in enumerate(self.sugs):
+            el = (f"{s['kind']} : {s['value']}" if s['type'] == 'entity'
+                  else f"{s['src_value']} --{s['relation']}--> {s['dst_value']}")
+            self.sug_tree.insert('', 'end', iid=str(i), tags=(s['confidence'],), values=(
+                'entité' if s['type'] == 'entity' else 'lien', el, s['confidence'], s['reason'], s['source']))
+        self.sug_status.configure(text=f'{len(self.sugs)} suggestion(s)')
+
+    def correlations(self):
+        inv = self._active()
+        if inv:  # calcul local : aucune donnée n'est envoyée, l'IA n'est pas requise
+            self._start(lambda: analysis.correlate(self.app.db.export(inv)),
+                        lambda r: self._set_sugs(inv, r), self.sug_status)
+
+    def ai_suggest(self):
+        cfg = settings.ai_config()
+        if not assistant.enabled(cfg):
+            messagebox.showinfo('Assistant IA', "Assistant désactivé : seules les corrélations sont disponibles.")
+            return
+        inv = self._active()
+        if not inv or self.busy:
+            return
+        data = security.redact_all(self.app.db.export(inv), self.app.secrets())
+        if not self._confirm_external(cfg, assistant.payload_preview(cfg, analysis.AI_QUESTION, data)):
+            return
+        self._start(lambda: analysis.ai_suggestions(cfg, data), lambda r: self._set_sugs(inv, r), self.sug_status)
+
+    def _selected(self):
+        return [int(i) for i in self.sug_tree.selection()]
+
+    def add_selection(self):
+        idx = self._selected()
+        if not idx or not self.sug_inv or not self.app.db.get(self.sug_inv):
+            return
+        # figé avant le dialogue modal : une opération qui se termine pendant ce dialogue remplace self.sugs
+        inv, chosen = self.sug_inv, [self.sugs[i] for i in idx]
+        name = self.app.db.get(inv)['name']
+        if not messagebox.askyesno('Graphe', f"Ajouter {len(idx)} élément(s) au graphe de « {name} » ?"):
+            return
+        n = analysis.apply(self.app.db, inv, chosen)
+        self.app.db.event(inv, 'analyse', 'suggestions', f'{n} élément(s) ajouté(s) au graphe')
+        if self.sug_inv == inv:
+            self._set_sugs(inv, [s for s in self.sugs if not any(s is c for c in chosen)])
+        self.sug_status.configure(text=f'{n} ajouté(s) au graphe · {len(self.sugs)} restante(s)')
+
+    def ignore(self):
+        idx = self._selected()
+        if idx:
+            self._set_sugs(self.sug_inv, [s for i, s in enumerate(self.sugs) if i not in idx])
+
+    # --- onglet Analyse par lots
+    def run_batch(self):
+        ids = list(self.inv_tree.selection())
+        if not ids or self.busy:
+            return
+        cfg, sent = None, {}
+        if self.summary.get():
+            cfg = settings.ai_config()
+            if not assistant.enabled(cfg):
+                messagebox.showinfo('Assistant IA', "Assistant désactivé : décochez la synthèse IA.")
+                return
+            secrets = self.app.secrets()
+            if assistant.is_external(cfg):  # une seule confirmation pour tout le lot
+                parts = []
+                for i in ids:
+                    d = sent[i] = security.redact_all(self.app.db.export(i), secrets)  # envoyé tel que montré
+                    parts.append(f"=== {d['investigation'].get('name', i)} ===\n"
+                                 + assistant.payload_preview(cfg, analysis.SUMMARY_QUESTION, d))
+                if not self._confirm_external(cfg, '\n\n'.join(parts),
+                                              f"Les {len(ids)} investigation(s) ci-dessous seront envoyées"):
+                    return
+        secrets = self.app.secrets()
+        self.cancel.clear()
+        self.bar.configure(maximum=len(ids), value=0)
+        self.res_tree.delete(*self.res_tree.get_children())
+        self.batch_rows = {}
+
+        def progress(i, n, name):
+            self.app.ui(self._progress, i, n, name)
+        self._start(lambda: analysis.batch(self.app.db, ids, cfg, progress, self.cancel,
+                                           redact=lambda d: security.redact_all(d, secrets), sent=sent),
+                    self._batch_done, self.batch_status)
+
+    def _progress(self, i, n, name):
+        if _alive(self):
+            self.bar.configure(value=i)
+            self.batch_status.configure(text=f'{i}/{n} : {name}')
+
+    def _batch_done(self, rows):
+        secrets = self.app.secrets()
+        for r in rows:
+            r['summary'] = security.redact(r['summary'], secrets) if r['summary'] else r['summary']
+            self.batch_rows[r['inv_id']] = r
+            state = security.redact(r['error'], secrets) if r['error'] else ('terminé' + (' + synthèse' if r['summary'] else ''))
+            self.res_tree.insert('', 'end', iid=r['inv_id'], values=(r['name'], len(r['suggestions']), state))
+        self.batch_status.configure(text='annulé' if self.cancel.is_set() else 'terminé')
+
+    def _show_row(self):
+        sel = self.res_tree.selection()
+        r = self.batch_rows.get(sel[0]) if sel else None
+        txt = ''
+        if r:
+            txt = r['error'] or (f"{len(r['suggestions'])} suggestion(s).\n\n" + (r['summary'] or '(pas de synthèse)'))
+        self.res_out.configure(state='normal')
+        self.res_out.delete('1.0', 'end')
+        self.res_out.insert('1.0', txt)
+        self.res_out.configure(state='disabled')
+
+    def to_suggestions(self):
+        sel = self.res_tree.selection()
+        r = self.batch_rows.get(sel[0]) if sel else None
+        if r and self.app.db.get(r['inv_id']):
+            self._set_sugs(r['inv_id'], r['suggestions'])
+            self.nb.select(self.t_sug)
