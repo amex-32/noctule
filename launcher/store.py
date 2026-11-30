@@ -48,13 +48,27 @@ MIGRATIONS = [
         relation TEXT NOT NULL, confidence TEXT NOT NULL DEFAULT 'possible', source TEXT DEFAULT '',
         created TEXT NOT NULL, UNIQUE (src, dst, relation));
     """,
+    # v3 : graphe avancé ; origine d'une relation, justification, historique des modifications
+    """
+    ALTER TABLE links ADD COLUMN reason TEXT DEFAULT '';
+    ALTER TABLE links ADD COLUMN origin TEXT DEFAULT '';
+    CREATE TABLE link_history (
+        id INTEGER PRIMARY KEY, link_id INTEGER NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+        ts TEXT NOT NULL, action TEXT NOT NULL, detail TEXT DEFAULT '');
+    """,
 ]
 CONFIDENCE = ('vérifié', 'possible', 'hypothèse')
 RANK = {c: i for i, c in enumerate(CONFIDENCE)}
+ORIGINS = ('manuel', 'module', 'corrélation', 'IA', 'import')
 FIELDS = ('name', 'description', 'target', 'categories', 'scope', 'notes', 'archived')
 
 
 REPORT_EXT = {'.pdf', '.html', '.json', '.csv', '.txt'}
+
+
+def _txt(v, limit=10000):
+    """Texte importé : toujours une chaîne bornée (un fichier hostile peut contenir nombres, listes, Mo de texte)."""
+    return ('' if v is None else str(v))[:limit]
 
 
 def _in_reports(path):
@@ -228,13 +242,48 @@ class Store:
     def entities(self, inv_id):
         return self._q('SELECT * FROM entities WHERE inv_id = ? ORDER BY id', (inv_id,))
 
-    def link(self, inv_id, src, dst, relation, confidence='possible', source=''):
+    def link(self, inv_id, src, dst, relation, confidence='possible', source='', reason='', origin=''):
+        """Crée la relation (sans doublon) et son historique ; retourne son id, ou None si elle existait."""
         if confidence not in RANK:
             raise ValueError(f'Confiance inconnue : {confidence}')
+        if origin and origin not in ORIGINS:
+            raise ValueError(f'Origine inconnue : {origin}')
         if src == dst:
-            return
-        self._q('INSERT OR IGNORE INTO links (inv_id, src, dst, relation, confidence, source, created) '
-                'VALUES (?,?,?,?,?,?,?)', (inv_id, src, dst, relation, confidence, source, now()))
+            return None
+        con = connect(self.path)
+        try:
+            with con:
+                cur = con.execute('INSERT OR IGNORE INTO links (inv_id, src, dst, relation, confidence, source, '
+                                  'created, reason, origin) VALUES (?,?,?,?,?,?,?,?,?)',
+                                  (inv_id, src, dst, relation, confidence, source, now(), reason, origin))
+                if not cur.rowcount:
+                    return None
+                con.execute('INSERT INTO link_history (link_id, ts, action, detail) VALUES (?,?,?,?)',
+                            (cur.lastrowid, now(), 'créé', f'{confidence} ({origin or "?"})'))
+                return cur.lastrowid
+        finally:
+            con.close()
+
+    def update_link(self, link_id, **fields):
+        """Modifie confidence / reason / relation ; chaque changement est journalisé (ancienne -> nouvelle valeur)."""
+        if set(fields) - {'confidence', 'reason', 'relation'} or fields.get('confidence', 'possible') not in RANK:
+            raise ValueError(f'Champs invalides : {fields}')
+        con = connect(self.path)
+        try:
+            with con:
+                old = con.execute('SELECT * FROM links WHERE id = ?', (link_id,)).fetchone()
+                if old is None:
+                    raise KeyError(link_id)
+                for k, v in fields.items():
+                    if old[k] != v:
+                        con.execute(f'UPDATE links SET {k} = ? WHERE id = ?', (v, link_id))
+                        con.execute('INSERT INTO link_history (link_id, ts, action, detail) VALUES (?,?,?,?)',
+                                    (link_id, now(), k, f'{old[k]} -> {v}'))
+        finally:
+            con.close()
+
+    def link_history(self, link_id):
+        return self._q('SELECT * FROM link_history WHERE link_id = ? ORDER BY id', (link_id,))
 
     def delete_link(self, link_id):
         self._q('DELETE FROM links WHERE id = ?', (link_id,))
@@ -247,7 +296,7 @@ class Store:
         root = self.add_entity(inv_id, target_kind, target, 'vérifié', 'saisie')
         for f in findings:
             eid = self.add_entity(inv_id, f['kind'], f['value'], f['confidence'], f['source'], f.get('detail', ''))
-            self.link(inv_id, root, eid, f['relation'], f['confidence'], f['source'])
+            self.link(inv_id, root, eid, f['relation'], f['confidence'], f['source'], f.get('detail', ''), 'module')
         return len(findings)
 
     # --- échanges
@@ -258,19 +307,19 @@ class Store:
         strip = lambda rows: [{k: v for k, v in r.items() if k not in ('id', 'inv_id')} for r in rows]  # noqa: E731
         ents = [{k: v for k, v in e.items() if k != 'inv_id'} for e in self.entities(inv_id)]
         links = [{k: v for k, v in r.items() if k not in ('id', 'inv_id')} for r in self.links(inv_id)]
-        return {'format': 'sonar-investigation', 'version': 2, 'investigation': inv,
+        return {'format': 'sonar-investigation', 'version': 3, 'investigation': inv,
                 'events': strip(self.events(inv_id)), 'results': strip(self.results(inv_id)),
                 'reports': strip(self.reports(inv_id)), 'entities': ents, 'links': links}
 
     def import_(self, data):
         """Importe une investigation exportée ; nouvel identifiant si celui-ci existe déjà. Retourne l'id."""
-        if data.get('format') != 'sonar-investigation':
+        if not isinstance(data, dict) or data.get('format') != 'sonar-investigation'                 or not isinstance(data.get('investigation'), dict):
             raise ValueError("Ce fichier n'est pas une investigation Sonar.")
         inv = {k: data['investigation'].get(k, '') for k in FIELDS + ('created', 'updated')}
-        inv['archived'] = int(inv['archived'] or 0)
+        inv['archived'] = 1 if inv['archived'] in (1, '1') else 0
         inv['created'] = inv['created'] or now()
         inv['updated'] = inv['updated'] or now()
-        inv_id = data['investigation'].get('id') or uuid.uuid4().hex
+        inv_id = _txt(data['investigation'].get('id'), 64) or uuid.uuid4().hex
         if self.get(inv_id):
             inv_id = uuid.uuid4().hex
         con = connect(self.path)
@@ -293,20 +342,30 @@ class Store:
                 ids = {}  # ancien id d'entité -> nouvel id
                 for e in data.get('entities', []):
                     conf = e.get('confidence') if e.get('confidence') in RANK else 'hypothèse'
+                    kind, value = _txt(e['kind'], 200), _txt(e['value'])
                     cur = con.execute('INSERT OR IGNORE INTO entities (inv_id, kind, value, confidence, source, note, '
                                       'created) VALUES (?,?,?,?,?,?,?)',
-                                      (inv_id, e['kind'], e['value'], conf, e.get('source', ''),
-                                       e.get('note', ''), e.get('created') or now()))
-                    ids[e.get('id')] = cur.lastrowid if cur.rowcount else con.execute(
-                        'SELECT id FROM entities WHERE inv_id=? AND kind=? AND value=?',
-                        (inv_id, e['kind'], e['value'])).fetchone()[0]
+                                      (inv_id, kind, value, conf, _txt(e.get('source')),
+                                       _txt(e.get('note')), _txt(e.get('created'), 64) or now()))
+                    if e.get('id') is not None:
+                        ids[_txt(e['id'])] = cur.lastrowid if cur.rowcount else con.execute(
+                            'SELECT id FROM entities WHERE inv_id=? AND kind=? AND value=?',
+                            (inv_id, kind, value)).fetchone()[0]
                 for r in data.get('links', []):
-                    if r.get('src') in ids and r.get('dst') in ids:
+                    src, dst = _txt(r.get('src')), _txt(r.get('dst'))
+                    if src in ids and dst in ids:  # seulement entre entités de ce fichier
                         conf = r.get('confidence') if r.get('confidence') in RANK else 'hypothèse'
-                        con.execute('INSERT OR IGNORE INTO links (inv_id, src, dst, relation, confidence, source, '
-                                    'created) VALUES (?,?,?,?,?,?,?)',
-                                    (inv_id, ids[r['src']], ids[r['dst']], r['relation'], conf,
-                                     r.get('source', ''), r.get('created') or now()))
+                        cur = con.execute('INSERT OR IGNORE INTO links (inv_id, src, dst, relation, confidence, '
+                                          'source, created, reason, origin) VALUES (?,?,?,?,?,?,?,?,?)',
+                                          (inv_id, ids[src], ids[dst], _txt(r['relation'], 200), conf,
+                                           _txt(r.get('source')), _txt(r.get('created'), 64) or now(),
+                                           _txt(r.get('reason')),
+                                           r.get('origin') if r.get('origin') in ORIGINS else 'import'))
+                        if cur.rowcount:  # ancien export sans ces champs : origine 'import'
+                            con.execute('INSERT INTO link_history (link_id, ts, action, detail) VALUES (?,?,?,?)',
+                                        (cur.lastrowid, now(), 'créé', f'{conf} (import)'))
+        except (TypeError, AttributeError, sqlite3.Error) as exc:  # structure inattendue : tout est annulé
+            raise ValueError(f'Structure invalide : {exc.__class__.__name__}') from exc
         finally:
             con.close()
         return inv_id
