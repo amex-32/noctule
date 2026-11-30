@@ -2,6 +2,7 @@
 la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans App\\Reports\\<cible>.
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
+import collections
 import configparser
 import importlib
 import logging
@@ -21,6 +22,7 @@ from tkinter import ttk, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import name_search as ns  # noqa: E402
+import plugins  # noqa: E402
 import report_runner as rr  # noqa: E402
 import security  # noqa: E402
 import store  # noqa: E402
@@ -243,6 +245,31 @@ def _add_run_all_entries():
 _add_run_all_entries()
 
 
+def load_plugin_tools():
+    """Ajoute à TOOLS les plugins valides, approuvés et activés (après les outils intégrés).
+    Un plugin défaillant n'empêche jamais le démarrage."""
+    try:
+        for t in plugins.plugin_tools(INPUTS, {t['name'] for t in TOOLS}):
+            if t['cat'] not in CATEGORIES:
+                CATEGORIES.append(t['cat'])
+            TOOLS.append(t)
+    except Exception:
+        log.exception('Plugins : chargement impossible')
+
+
+def reload_plugin_tools():
+    TOOLS[:] = [t for t in TOOLS if not t.get('plugin')]
+    load_plugin_tools()
+
+
+def state_key(name):
+    """Clé de l'état d'un outil : id du plugin, ou nom de l'outil intégré."""
+    return next((t.get('plugin') or t['name'] for t in TOOLS if t['name'] == name), name)
+
+
+load_plugin_tools()
+
+
 def tool_folder(tool):
     return os.path.join(TOOLS_DIR, *tool['folder'].split('/')) if tool.get('folder') else None
 
@@ -332,6 +359,8 @@ def build_command(tool, raws, need_secrets=True):
     args = [fill(p, False) for p in cmd]
     shown = [fill(p, True) for p in cmd]
     args[0] = shown[0] = resolve_exe(args[0], cwd)
+    if tool.get('plugin') and args[0].lower().endswith(plugins.SCRIPT_EXT):  # ex. nom simple résolu en .cmd par PATHEXT
+        raise ValueError(f"{tool['name']} : {os.path.basename(args[0])} refusé (script lancé via cmd.exe).")
     return args, cwd, target, shown
 
 
@@ -418,7 +447,10 @@ def execute_all(tool, raws, on_line, on_start, cancel, on_done=None):
     target = build_command(tool, raws)[2]
     by_name = {t['name']: t for t in TOOLS}
     results, links_by_url = [], {}
+    state = plugins.load_state()
     for i, name in enumerate(tool['all'], 1):
+        if not plugins.is_enabled(state, name):  # outil intégré désactivé dans le gestionnaire
+            continue
         if cancel.is_set():
             results.append((name, None, None, 0))
             continue
@@ -758,8 +790,11 @@ class App(tk.Tk):
     def refresh_tools(self):
         sel = self.cat_list.curselection()
         cat = CATEGORIES[sel[0]] if sel else CATEGORIES[0]
-        self._tools_view = [t for t in TOOLS if t['cat'] == cat]
+        state = plugins.load_state()
+        self._tools_view = [t for t in TOOLS if t['cat'] == cat and plugins.is_enabled(state, state_key(t['name']))]
         self.tool_list.delete(0, 'end')
+        if not self._tools_view:
+            self.current = None
         for t in self._tools_view:
             self.tool_list.insert('end', t['name'])
         self.tool_list.selection_set(0)
@@ -853,7 +888,14 @@ class App(tk.Tk):
 
         self.cancel = cancel = threading.Event()
 
+        tail = collections.deque(maxlen=15)  # fin de la sortie (déjà masquée) pour last_error
+
         def record(name, rc, path, links):  # chaque outil terminé : chronologie, résultats, rapport
+            try:
+                secrets = security.config_secrets(CONFIG_FILE)
+                plugins.record_run(state_key(name), rc, path, [security.redact(l, secrets) for l in tail])
+            except Exception:
+                log.exception('Plugins : état non enregistré')
             self.db_safe('event', inv_id, 'fin', name, f'Code {rc}, {len(links)} lien(s)')
             self.db_safe('add_results', inv_id, name, links)
             if path:
@@ -862,7 +904,7 @@ class App(tk.Tk):
         def worker():
             try:
                 result = execute(tool, raws,
-                                 on_line=lambda l: self.events.put(('line', l)),
+                                 on_line=lambda l: (tail.append(l), self.events.put(('line', l))),
                                  on_start=lambda p: self.events.put(('proc', p)), cancel=cancel, on_done=record)
                 if tool.get('all'):
                     self.db_safe('add_report', inv_id, 'Synthèse', result[1])
