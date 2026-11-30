@@ -102,7 +102,8 @@ TOOLS = [
      'cmd': ['python', '-c', HOLEHE, '{target}', '--no-color', '--no-clear']},
     {'name': 'GitSint (email)', 'cat': 'Email', 'input': 'email', 'folder': 'GitSint',
      'desc': "Retrouve le profil GitHub associé à l'email (lien du profil). Mode light : recherche publique, sans compte.",
-     'cmd': ['python', 'gitsint.py', '-l', '-e', '{target}']},
+     'cmd': ['python', 'gitsint.py', '-l', '-e', '{target}'],
+     'no_result': 'has not GitHub account'},  # GitSint sort en code 1 quand aucun compte : résultat, pas échec
     {'name': 'Blackbird (email)', 'cat': 'Email', 'input': 'email', 'folder': 'blackbird',
      'desc': "Comptes liés à l'email avec le lien de chaque profil. Rapport PDF natif de Blackbird.",
      'cmd': ['python', 'blackbird.py', '-e', '{target}', '--no-update', '--pdf'], 'native_pdf': True},
@@ -539,6 +540,9 @@ def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, c
                 finished.set()
             if timed_out.is_set():
                 emit(f'Arrêté : délai maximal dépassé ({timeout / 60:g} min).')
+            elif rc and tool.get('no_result') and any(tool['no_result'] in l for l in lines):
+                rc = 0
+                emit(tr("Aucun compte trouvé : c'est un résultat, pas une erreur."))
     log.info('Fin %s : code %s', tool['name'], rc)
     links = rr.extract_links(lines)
     path = _report(tool, target, shown, rc, lines, links, outdir, cwd, start, emit)
