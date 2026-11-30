@@ -27,7 +27,10 @@ assert not os.path.exists(rr.target_dir('zz_preview_test'))
 # numéros : espaces retirés, 06 français converti
 assert ol.normalize_target('phone', '06 12 34 56 78') == '+33612345678'
 args, _, _, _ = ol.build_command(by_name['PhoneInfoga'], '0612345678')
-assert args[0].endswith('phoneinfoga' + ol.EXE) and os.path.isabs(args[0]) and args[-1] == '+33612345678', args
+assert args[0].endswith('phoneinfoga' + ol.EXE) and args[-1] == '+33612345678', args
+# chemin absolu seulement si l'outil est installé (Tools/ absent du dépôt, donc absent en CI)
+if os.path.isfile(os.path.join(ol.tool_folder(by_name['PhoneInfoga']) or ol.TOOLS_DIR, 'bin', 'phoneinfoga' + ol.EXE)):
+    assert os.path.isabs(args[0]), args
 
 # saisies refusées
 bad = {'email': ['jdupont92', 'a@b', '-x@y.fr'], 'pseudo': ['a b', '-v', 'x&y', ''],
