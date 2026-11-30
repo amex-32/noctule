@@ -623,4 +623,45 @@ EN = {
     "Choisissez un lien dans l'onglet Entité (liste « Liens de cette entité »).": 'Pick a link in the Entity tab (list "Links of this entity").',
     'Fiabilité : vérifié, possible ou hypothèse': 'Confidence: verified, possible or hypothesis',
     'Liens de cette entité (cliquez pour en choisir un) :': "This entity's links (click to pick one):",
+    # mises à jour
+    'Mises à jour': 'Updates',
+    'Méthode : git pull.': 'Method: git pull.',
+    'Méthode : archive officielle ; les fichiers remplacés sont sauvegardés dans Data/updates.':
+        'Method: official archive; replaced files are backed up in Data/updates.',
+    'Installation de la mise à jour…': 'Installing the update…',
+    "Sonar {v} est disponible (vous avez {cur}).\n\n{notes}\n\n{how}\nVos réglages, investigations et "
+    "rapports ne sont pas touchés.\n\nInstaller maintenant ?":
+        'Sonar {v} is available (you have {cur}).\n\n{notes}\n\n{how}\nYour settings, investigations and '
+        'reports are not touched.\n\nInstall now?',
+    "Vérifier automatiquement les mises à jour au démarrage ?\n\nSonar lit seulement le numéro de la "
+    "dernière version sur GitHub (api.github.com). Aucune donnée d'enquête n'est envoyée. Rien n'est "
+    "installé sans votre accord.\n\nModifiable dans Paramètres.":
+        'Check for updates automatically at startup?\n\nSonar only reads the latest version number on GitHub '
+        '(api.github.com). No investigation data is sent. Nothing is installed without your consent.'
+        '\n\nCan be changed in Settings.',
+    'Sonar est à jour (version {v}).': 'Sonar is up to date (version {v}).',
+    'Sonar {v} est disponible.': 'Sonar {v} is available.',
+    'Vérifier au démarrage (lit seulement la dernière version sur GitHub)':
+        'Check at startup (only reads the latest version on GitHub)',
+    'Vérifier maintenant': 'Check now',
+    'Version installée : {v}': 'Installed version: {v}',
+    "Sonar {v} installé. Redémarrez Sonar pour l'utiliser.": 'Sonar {v} installed. Restart Sonar to use it.',
+    'Version illisible : {v}': 'Unreadable version: {v}',
+    'Adresse refusée : {v}': 'Address refused: {v}',
+    'Réponse trop grosse.': 'Response too large.',
+    'git introuvable : installez git ou utilisez une archive.': 'git not found: install git or use an archive.',
+    'git status a échoué : {v}': 'git status failed: {v}',
+    'Des fichiers de Sonar ont été modifiés : mise à jour annulée pour ne rien perdre. '
+    'Enregistrez-les ailleurs, ou utilisez « git stash », puis réessayez.':
+        'Sonar files were modified: update cancelled so nothing is lost. Save them elsewhere, or use '
+        '"git stash", then try again.',
+    'git pull a échoué : {v}': 'git pull failed: {v}',
+    'Archive refusée : fichier VERSION absent.': 'Archive refused: VERSION file missing.',
+    "Les dépendances ont changé : relancez l'installateur.": 'Dependencies changed: run the installer again.',
+    'Redirection refusée : {v}': 'Redirect refused: {v}',
+    'GitHub injoignable : {v}': 'GitHub unreachable: {v}',
+    'Archive refusée : chemin inattendu {v}': 'Archive refused: unexpected path {v}',
+    'Archive refusée : la version ne correspond pas.': 'Archive refused: version does not match.',
+    "Pas d'archive pour ce système dans la release : téléchargez-la depuis {v}":
+        'No archive for this system in the release: download it from {v}',
 }
