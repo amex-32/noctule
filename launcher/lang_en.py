@@ -618,6 +618,9 @@ EN = {
     'Réponse reçue en {s} s': 'Answer received in {s} s',
     'Échec : {msg}': 'Failed: {msg}',
     'Cliquez une entité du graphe': 'Click an entity in the graph',
+    "Aucun compte trouvé : c'est un résultat, pas une erreur.": 'No account found: this is a result, not an error.',
+    'Modifications du lien, avec leur date': 'Changes to the link, with their date',
+    "Choisissez un lien dans l'onglet Entité (liste « Liens de cette entité »).": 'Pick a link in the Entity tab (list "Links of this entity").',
     'Fiabilité : vérifié, possible ou hypothèse': 'Confidence: verified, possible or hypothesis',
     'Liens de cette entité (cliquez pour en choisir un) :': "This entity's links (click to pick one):",
 }
