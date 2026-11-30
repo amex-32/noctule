@@ -152,6 +152,33 @@ try:
     raise AssertionError
 except la.OllamaError:
     pass
+# dossier des modèles : choix > OLLAMA_MODELS > défaut ; transmis au service démarré par Sonar
+import subprocess
+import tempfile
+assert la.models_dir('D:/m') == 'D:/m'
+os.environ['OLLAMA_MODELS'] = 'E:/env'
+assert la.models_dir() == 'E:/env'
+del os.environ['OLLAMA_MODELS']
+assert la.models_dir().endswith(os.path.join('.ollama', 'models'))
+with tempfile.TemporaryDirectory() as d:
+    assert la.check_models_dir(os.path.join(d, 'a', 'b')) == os.path.join(d, 'a', 'b')
+    open(os.path.join(d, 'f'), 'w').close()
+    for bad in ('', '  ', os.path.join(d, 'f')):
+        try:
+            la.check_models_dir(bad)
+            raise AssertionError(bad)
+        except la.OllamaError:
+            pass
+got = []
+real_popen, real_version = subprocess.Popen, la.version
+subprocess.Popen = lambda args, **kw: got.append((args, kw))
+la.version = lambda *a: None
+try:
+    la.start('/x/ollama', 'D:/m')
+    la.start('/x/ollama')
+finally:
+    subprocess.Popen, la.version = real_popen, real_version
+assert got[0][1]['env']['OLLAMA_MODELS'] == 'D:/m' and got[1][1]['env'] is None
 assert la.install_plan()['url'].startswith('https://ollama.com/')
 assert la.human(5_200_000_000) == '4.8 Go' and la.human(512) == '512 o'
 

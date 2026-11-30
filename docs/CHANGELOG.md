@@ -2,6 +2,14 @@
 
 ## Non publié
 
+### Phase 11 : intelligence augmentée
+- Assistant en trois onglets : Discussion (historique, sources citées), Suggestions, Analyse par lots.
+- Corrélations automatiques sans IA ; suggestions de l'IA toujours en « hypothèse » et ajoutées au graphe seulement après validation.
+- Nouveau module `analysis.py` ; tests `test_analysis.py`, `test_assistant_page.py`.
+
+### IA locale : dossier des modèles
+- Choix du dossier où sont téléchargés les modèles (page « IA locale », réglage `[ai] models_dir`), transmis à Ollama ; option Windows `OLLAMA_MODELS`.
+
 ### Phase 10 : IA locale
 - Page « IA locale » : matériel détecté, modèle conseillé, état d'Ollama, installation guidée, catalogue LITE / STANDARD / ADVANCED, téléchargement avec progression, annulation et reprise, suppression, test, activation, libération de la mémoire.
 - Premier choix dans « Assistant IA » : IA locale, IA externe ou sans IA.
