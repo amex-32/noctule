@@ -158,6 +158,7 @@ models_dir =        ; vide = dossier par défaut d'Ollama
 - Models in `<folder>\models`, Ollama installed in `<folder>\Ollama` (Windows, if not already installed).
 - Models elsewhere? Quit Ollama, then **Move models here**. Nothing is overwritten; on another disk, each file is copied and checked before the source is deleted.
 - Restart Ollama afterwards. A 404 "model not found" error means Ollama reads another folder.
+- Windows: the Ollama app has its own setting (Settings → Model location), which takes priority over `OLLAMA_MODELS`. If it differs, the "Local AI" page shows a red warning: choose the same folder in Ollama, then restart it.
 
 ## Models folder
 

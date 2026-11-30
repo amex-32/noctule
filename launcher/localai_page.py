@@ -131,6 +131,7 @@ class LocalAIPage(ttk.Frame):
         self.mdir_txt = ttk.Label(md, text=self._models(), style='Muted.TLabel')
         self.mdir_txt.pack(side='left', padx=6)
         ttk.Button(md, text=tr('Choisir…'), command=self.choose_models).pack(side='left')
+        self.app_warn = ttk.Label(self, text='', foreground=theme.C['danger'], wraplength=980, justify='left')
         self._buttons()
 
     def _models(self):
@@ -187,12 +188,14 @@ class LocalAIPage(ttk.Frame):
         except Exception:
             self.app.log.exception('état Ollama')
             st['err'] = tr("Impossible de lire l'état d'Ollama.")
+        st['app_dir'] = local_ai.app_models_dir() if local_ai.WIN else ''
         self.app.ui(self._state_done, base, st)
 
     def _state_done(self, base, st):
         if not _alive(self):
             return
         self.base, self.state = base, st
+        self._app_dir_warning(st.get('app_dir', ''))
         b, v = st['bin'], st['ver']
         if not v:
             self.restart_needed = False  # service arrêté : le prochain démarrage prendra le bon dossier
@@ -274,6 +277,14 @@ class LocalAIPage(ttk.Frame):
         self.start_btn.configure(state=on(free and st['bin'] and not st['ver']))
         self.refresh_btn.configure(state=on(free))
         self.move_btn.configure(state=on(free and local_ai.migration_source(self._models(), self.prev)))
+
+    def _app_dir_warning(self, app_dir):
+        """L'application Ollama a son propre dossier des modèles, qui passe avant OLLAMA_MODELS : un écart donne un 404."""
+        if app_dir and not local_ai.same_dir(app_dir, self._models()):
+            self.app_warn.configure(text=tr("Attention : l'application Ollama lit ses modèles dans {v}, pas dans {v2}. Dans Ollama : Settings → Model location → choisissez {v2}, puis redémarrez Ollama.", v=app_dir, v2=self._models()))
+            self.app_warn.pack(fill='x', padx=16, pady=(0, 10), after=self.mdir_txt.master)
+        else:
+            self.app_warn.pack_forget()
 
     def _say(self, msg):
         if _alive(self):
@@ -508,6 +519,7 @@ class LocalAIPage(ttk.Frame):
     def _applied(self, msg):
         path = self._models()
         self.mdir_txt.configure(text=path)
+        self._app_dir_warning(self.state.get('app_dir', ''))
         if local_ai.WIN and messagebox.askyesno(tr('Dossier des modèles'), (
                 tr("Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\n"
                 "Ollama l'utilisera même lancé hors de Sonar (au démarrage de Windows). Pas besoin des droits "

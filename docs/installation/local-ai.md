@@ -156,6 +156,7 @@ Page « IA locale », **Dossier de l'IA locale → Choisir…** (ex. `D:\Amex\lo
 - Modèles dans `<dossier>\models`, Ollama installé dans `<dossier>\Ollama` (Windows, s'il n'est pas déjà installé).
 - Des modèles existent ailleurs ? Quittez Ollama, puis **Déplacer les modèles ici**. Rien n'est écrasé ; sur un autre disque, chaque fichier est copié et vérifié avant d'être supprimé de la source.
 - Redémarrez Ollama ensuite. Une erreur 404 « model not found » veut dire qu'Ollama lit un autre dossier.
+- Windows : l'application Ollama a son propre réglage (Settings → Model location), qui passe avant `OLLAMA_MODELS`. S'il diffère, la page « IA locale » affiche un avertissement rouge : choisissez le même dossier dans Ollama, puis redémarrez-le.
 
 ## Dossier des modèles
 
