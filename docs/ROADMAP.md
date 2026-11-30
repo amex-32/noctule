@@ -50,12 +50,27 @@ Statuts : fait (testé), en cours, à faire.
 | 10 | IA locale (Ollama) : détection, installation guidée, catalogue, téléchargement, ressources | fait |
 | 11 | Intelligence augmentée : analyse d'investigation, corrélations, analyse par lots, suggestions validées, chat avec sources | fait |
 | 12 | Plugins et adaptateurs d'outils (fichiers de description au lieu du code) | fait |
-| 13 | Enrichissement avancé | à faire |
+| 13 | Enrichissement avancé | fait |
 | 14 | Graphe avancé | à faire |
 | 15 | Rapports professionnels | à faire |
 | 16 | Tableau de bord et ergonomie | à faire |
 | 17 | Tests multi-systèmes et distribution | à faire |
 | 18 | Documentation complète (installation par système, démarrage rapide, FAQ) | à faire |
+
+### Phase 13 : enrichissement avancé
+
+| Sous-étape | Fichier | Test | Statut |
+|---|---|---|---|
+| Email : MX, SPF, DMARC du domaine (DoH), domaine jetable (liste locale de 22 domaines), lien email -> domaine | `enrich.py` (`email_dns`) | `test_enrich.py` | fait |
+| Pseudo : nouveau type `username` ; profil GitHub public sans clé (nom, site, lieu, entreprise, création, en « possible ») ; Nominatim reste utilisable | `enrich.py` (`github`, `kind_of`), `intel.py` | `test_enrich.py` | fait |
+| Téléphone : nouveau type `phone` ; module `phone` hors ligne (E.164, pays par indicatif, 69 indicatifs) | `enrich.py` | `test_enrich.py` | fait |
+| IP : DNS inverse (`ptr`) et ASN / préfixe / pays / nom de l'AS (`asn`, Team Cymru via DoH) | `enrich.py` | `test_enrich.py` | fait |
+| Domaine : technologies web (`webtech`, en-têtes Server / X-Powered-By, meta generator, 200 Ko, redirection vers un autre hôte refusée) ; la confirmation affiche le domaine cible | `enrich.py`, `intel.py` | `test_enrich.py` | fait |
+| Corrélation entre catégories : `derive` (email -> domaine, url -> hôte) ajoutée au graphe, `ips_for_asn` | `enrich.py`, `intel.py` | `test_enrich.py` | fait |
+
+Extracteurs : aucun extracteur d'entités n'existe dans `graph.py` / `analysis.py` (les rapports d'outils ne produisent que des URL, `report_runner.extract_links`) ; les pseudos d'URL de profils sont déjà gérés par `analysis.correlate`. Numéros de téléphone non extraits des rapports.
+
+Revue de sécurité : 5 corrections (SSRF webtech vers IP internes et ports, caractères invisibles, plantage d'affichage, message GitHub 403, service « aucun (hors ligne) »). Limites : type de ligne et opérateur d'un numéro impossibles hors ligne ; `derive` rattache le lien à la cible (pas à l'entité source) ; `www.x` et `x` sont considérés comme le même hôte pour les redirections ; l'ASN et le PTR passent par Cloudflare DoH ; webtech : l'IP est vérifiée publique avant la requête, mais un rebinding DNS ou un proxy système peut contourner ce contrôle ; extraction de numéros depuis les rapports d'outils non faite (aucun extracteur d'entités dans les rapports) ; tout testé avec un faux accès réseau.
 
 ### Phase 12 : gestionnaire de plugins
 
