@@ -127,9 +127,6 @@ Les modèles déjà présents dans Ollama apparaissent dans « Importés depuis 
 | STANDARD | qwen3:8b (Alibaba), conseillé | 5,2 Go | 8 Go | Apache 2.0 |
 | STANDARD | deepseek-r1:8b (DeepSeek) | 5,2 Go | 8 Go | MIT |
 | STANDARD | mistral-nemo (Mistral AI / NVIDIA) | 7,1 Go | 10 Go | Apache 2.0 (à confirmer) |
-| STANDARD | dolphin3 (base Llama 3.1), **sans restriction** | 4,9 Go | 8 Go | Llama 3.1 Community License (à confirmer) |
-| STANDARD | dolphin-mistral (base Mistral), **sans restriction** | 4,1 Go | 7 Go | Apache 2.0 (à confirmer) |
-| STANDARD | huihui_ai/qwen3-abliterated:8b, **sans restriction** | 5,0 Go | 8 Go | Apache 2.0 |
 | STANDARD | huihui_ai/foundation-sec-abliterated:8b (cybersécurité), **sans restriction** | 4,9 Go | 8 Go | Apache 2.0 |
 | ADVANCED | gemma3:12b (Google) | 8,2 Go | 11 Go | Gemma Terms of Use |
 | ADVANCED | qwen3:14b (Alibaba) | 9,3 Go | 13 Go | Apache 2.0 (à confirmer) |
