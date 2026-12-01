@@ -43,12 +43,19 @@ EXE = '.exe' if WIN else ''
 PYTHON = os.path.join(os.path.dirname(sys.executable), 'python.exe') if WIN else sys.executable
 CREATE_NO_WINDOW = 0x08000000 if WIN else 0
 CREATE_NEW_CONSOLE = 0x00000010 if WIN else 0
-if WIN:
-    TOR_EXE = os.path.expandvars(r'%USERPROFILE%\Desktop\Tor Browser\Browser\TorBrowser\Tor\tor.exe')
-elif sys.platform == 'darwin':
-    TOR_EXE = shutil.which('tor') or '/Applications/Tor Browser.app/Contents/MacOS/Tor/tor'
-else:
-    TOR_EXE = shutil.which('tor') or '/usr/bin/tor'
+def find_tor():
+    """Chemin de tor ; lancé depuis le Finder, le PATH ne contient pas Homebrew : on regarde aussi ses dossiers."""
+    if WIN:
+        return os.path.expandvars(r'%USERPROFILE%\Desktop\Tor Browser\Browser\TorBrowser\Tor\tor.exe')
+    for p in (shutil.which('tor'), '/opt/homebrew/bin/tor', '/usr/local/bin/tor', '/usr/bin/tor',
+              '/Applications/Tor Browser.app/Contents/MacOS/Tor/tor'):
+        if p and os.path.isfile(p):
+            return p
+    return '/usr/bin/tor'
+
+
+TOR_EXE = find_tor()
+TOR_PAGE = 'https://www.torproject.org/download/'
 TOR_PORT = 9050
 MAX_SCREEN_LINES = 5000
 DEFAULT_TIMEOUT = 30 * 60  # secondes ; un outil bloqué est arrêté (clé 'timeout' par outil, None = jamais)
@@ -412,11 +419,12 @@ def tor_running():
 
 def ensure_tor(on_line):
     """Démarre Tor (proxy SOCKS 127.0.0.1:9050) s'il ne tourne pas. Retourne True si prêt."""
-    global _tor_proc
+    global _tor_proc, TOR_EXE
     if tor_running():
         return True
+    TOR_EXE = find_tor()  # installé depuis le démarrage de Sonar ?
     if not os.path.isfile(TOR_EXE):
-        on_line(f"Tor introuvable ({TOR_EXE}). Installe Tor Browser (ou `tor` : brew / apt install tor) ou lance un proxy Tor sur le port 9050.")
+        on_line(tr("Tor introuvable ({p}). Bouton « Installer Tor » (Assistant IA), ou lance un proxy Tor sur le port 9050.", p=TOR_EXE))
         return False
     on_line('Démarrage de Tor (jusqu\'à 2 minutes)...')
     data_dir = os.path.join(HERE, 'tor-data')
@@ -437,6 +445,22 @@ def ensure_tor(on_line):
         return True
     on_line('Tor ne s\'est pas connecté en 2 minutes (réseau bloqué ?).')
     return False
+
+
+def install_tor():
+    """Installe Tor : Homebrew (Mac) ou apt (Linux) dans un terminal visible ; sinon page officielle (Windows :
+    l'installateur de Tor Browser le met sur le Bureau, là où Sonar le cherche). Retourne le texte à afficher."""
+    brew = shutil.which('brew') or next((p for p in ('/opt/homebrew/bin/brew', '/usr/local/bin/brew')
+                                         if os.path.isfile(p)), None)
+    if sys.platform == 'darwin' and brew:
+        open_console([brew, 'install', 'tor'], HERE)
+        return tr("Installation de Tor dans le Terminal (Homebrew). À la fin, relance la recherche.")
+    if not WIN and sys.platform != 'darwin' and shutil.which('apt-get'):
+        open_console(['sudo', 'apt-get', 'install', '-y', 'tor'], HERE)
+        return tr("Installation de Tor dans un terminal : tape ton mot de passe si demandé.")
+    webbrowser.open(TOR_PAGE)
+    return (tr("Télécharge Tor Browser et installe-le à l'emplacement proposé (le Bureau).") if WIN else
+            tr("Installe Tor Browser dans Applications (ou Homebrew puis « brew install tor »)."))
 
 
 def stop_tor():
