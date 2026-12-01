@@ -19,12 +19,7 @@ PROGRESS_RE = re.compile(r'^\s*\d{1,3}%\|')  # barres de progression tqdm
 URL_RE = re.compile(r'https?://[^\s"\'<>()\[\]|]+')
 GITSINT_RE = re.compile(r'Username => ([A-Za-z0-9\-]+)')  # GitSint : compte GitHub trouvé
 HIT_RE = re.compile(r'^\[\+\]\s+([A-Za-z0-9.\-]+\.[a-z]{2,})\s*$')  # holehe : [+] site.com
-# liens d'auto-promotion des outils (bannières), pas des résultats
-NOISE = ('github.com/megadose', 'github.com/soxoj', 'github.com/p1ngul1n0', 'github.com/kaifcodec',
-         'github.com/N0rz3', 'github.com/khast3x', 'khast3x.club', 'osintsearch.org', 'nmap.org',
-         'user-scanner.app', 'rapidproxy.io', 'github.com/sherlock-project', 'joshschiavone.com',
-         'github.com/josh0xA', 'github.com/sundowndev', 'buymeacoffee.com/megadose', 'npcap.org',
-         'dashboard.ngrok.com', 'github.com/0x0be', 'github.com/MikeMeliz', 'github.com/k4m4', 'proxy-seller.com')
+NOISE = security.NOISE  # liens d'auto-promotion des outils
 
 
 def clean_line(line):
@@ -45,7 +40,7 @@ def extract_links(lines):
             found.append('https://github.com/' + gh.group(1))
         for url in URL_RE.findall(line):
             found.append(url.rstrip('.,;:'))
-    return [u for u in dict.fromkeys(found) if not any(n in u for n in NOISE) and not security.endpoint_url(u)]
+    return [u for u in dict.fromkeys(found) if not security.endpoint_url(u)]
 
 
 def safe(text):
