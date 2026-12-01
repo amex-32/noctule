@@ -33,8 +33,8 @@ sudo apt update
 sudo apt install git curl python3-tk python3-pip nmap tor
 
 # 2. télécharger Sonar (branche linux)
-git clone -b linux https://github.com/amex-32/sonar App
-cd App
+git clone -b linux https://github.com/amex-32/sonar sonar
+cd sonar
 
 # 3. installer les outils OSINT
 ./install.sh                         # tout
@@ -109,8 +109,8 @@ Autres questions : [FAQ](../FAQ.md). Mise à jour : `git pull`, voir [FAQ](../FA
 ## Installation depuis les sources (utilisateurs avancés)
 
 ```sh
-git clone https://github.com/amex-32/sonar App
-cd App
+git clone https://github.com/amex-32/sonar sonar
+cd sonar
 python3 -m pip install -r requirements.txt
 python3 launcher/osint_launcher.py
 ```

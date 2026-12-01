@@ -192,15 +192,15 @@ Chaque système a sa branche, sans les fichiers des autres (générées automati
 
 | Système | Clone | Guide pas à pas |
 |---|---|---|
-| Windows | `git clone -b windows https://github.com/amex-32/sonar App` | [Windows](docs/installation/windows.md) |
-| macOS | `git clone -b mac https://github.com/amex-32/sonar App` | [macOS](docs/installation/macos.md) |
-| Linux | `git clone -b linux https://github.com/amex-32/sonar App` | [Linux](docs/installation/linux.md) |
+| Windows | `git clone -b windows https://github.com/amex-32/sonar sonar` | [Windows](docs/installation/windows.md) |
+| macOS | `git clone -b mac https://github.com/amex-32/sonar sonar` | [macOS](docs/installation/macos.md) |
+| Linux | `git clone -b linux https://github.com/amex-32/sonar sonar` | [Linux](docs/installation/linux.md) |
 
 ### Windows (résumé)
 
 ```bat
-git clone -b windows https://github.com/amex-32/sonar App
-cd App
+git clone -b windows https://github.com/amex-32/sonar sonar
+cd sonar
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
 ```
@@ -211,8 +211,8 @@ copy launcher\config.example.ini launcher\config.ini
 
 ```sh
 brew install git python python-tk nmap tor
-git clone -b mac https://github.com/amex-32/sonar App
-cp App/launcher/config.example.ini App/launcher/config.ini
+git clone -b mac https://github.com/amex-32/sonar sonar
+cp sonar/launcher/config.example.ini sonar/launcher/config.ini
 ```
 
 Puis double-clic sur `Installer.command` (installe les outils), ensuite sur `launcher/Sonar.command` pour lancer l'app. Si macOS bloque le fichier : clic droit > Ouvrir.
@@ -221,8 +221,8 @@ Puis double-clic sur `Installer.command` (installe les outils), ensuite sur `lau
 
 ```sh
 sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
-git clone -b linux https://github.com/amex-32/sonar App
-cd App
+git clone -b linux https://github.com/amex-32/sonar sonar
+cd sonar
 ./install.sh            # ou : ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
 ```
@@ -232,8 +232,8 @@ cp launcher/config.example.ini launcher/config.ini
 ### Depuis les sources (utilisateurs avancés)
 
 ```sh
-git clone https://github.com/amex-32/sonar App
-cd App
+git clone https://github.com/amex-32/sonar sonar
+cd sonar
 python -m pip install -r requirements.txt
 python launcher/osint_launcher.py
 ```
@@ -243,7 +243,7 @@ Non automatisés : Nmap (`winget install Insecure.Nmap` sous Windows), ngrok et 
 Structure obtenue :
 
 ```
-App/
+sonar/
 ├─ launcher/
 ├─ Tools/
 │  ├─ holehe/  GitSint/  blackbird/  user-scanner/  Eyes/  Zehef/  h8mail/

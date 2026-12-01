@@ -1,4 +1,4 @@
-"""Plugins : un manifeste JSON par outil dans App/plugins/<id>.json.
+"""Plugins : un manifeste JSON par outil dans sonar/plugins/<id>.json.
 Un plugin n'est lançable que s'il est valide, approuvé (sha256 du manifeste) et activé.
 Aucun code de plugin n'est exécuté ici : installation et mise à jour renvoient seulement une commande,
 que l'interface montre et fait confirmer. Aucun réseau hors fetch_catalog (appelé sur clic)."""
@@ -194,7 +194,7 @@ def load_all(inputs, base=None, reserved=()):
     return [load_file(os.path.join(base, n), inputs, reserved=reserved) for n in names]
 
 
-# --- état (App/plugins/state.json)
+# --- état (sonar/plugins/state.json)
 def load_state(base=None):
     try:
         with open(os.path.join(base or PLUGINS_DIR, STATE_NAME), encoding='utf-8') as f:
