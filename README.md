@@ -136,6 +136,16 @@ Facultatif et **désactivé par défaut**. Discussion avec sources citées, sugg
 
 La page « IA locale » détecte le matériel, conseille un modèle, installe Ollama (guidé) et télécharge les modèles avec progression et annulation. Guide complet : [docs/installation/local-ai.md](docs/installation/local-ai.md).
 
+Exemples de modèles proposés au téléchargement (12 au total, liste complète dans le guide) :
+
+| Modèle | Taille | Usage |
+|---|---|---|
+| `qwen3:8b` (conseillé) | 5,2 Go | Analyse et corrélation, bon en français |
+| `llama3.2:3b` | 2,0 Go | PC modeste, résumés courts |
+| `mistral-nemo` | 7,1 Go | Rédaction, polyvalent |
+| `gemma3:12b` | 8,2 Go | Analyse, texte et images |
+| `huihui_ai/foundation-sec-abliterated:8b` | 4,9 Go | Cybersécurité, **sans restriction** (avertissement avant téléchargement) |
+
 ![Page IA locale](docs/images/local-ai.png)
 
 ## Confidentialité et sécurité
