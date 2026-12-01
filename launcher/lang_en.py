@@ -740,4 +740,33 @@ EN = {
     'Vitesse du modèle : {v} jetons/s.': 'Model speed: {v} tokens/s.',
     'Vérification de Heretic…': 'Checking Heretic…',
     'config.json introuvable : ce dossier ne contient pas de modèle.': 'config.json not found: this folder does not contain a model.',
+    # graphe : édition des liens, fusion, réorganisation IA
+    'Changer les entités du lien': 'Change link entities',
+    'Changer les entités…': 'Change entities…',
+    'Inverser le sens': 'Reverse direction',
+    'De': 'From',
+    'Vers': 'To',
+    'Relation vide.': 'Empty relation.',
+    'Un lien relie deux entités différentes': 'A link must join two different entities',
+    'Entité absente de cette investigation': 'Entity not in this investigation',
+    'Ce lien existe déjà': 'This link already exists',
+    'Fusionner avec…': 'Merge with…',
+    'Fusionner': 'Merge',
+    'Fusionner « {v} » dans « {v2} » ? Cette action est définitive.': 'Merge "{v}" into "{v2}"? This cannot be undone.',
+    'Entité à fondre dans « {v} » : ses liens, sources et notes passent sur celle-ci, puis elle est supprimée.':
+        'Entity to merge into "{v}": its links, sources and notes move to it, then it is deleted.',
+    'Réorganiser par IA': 'AI reorganize',
+    "L'IA ne propose aucun changement.": 'The AI suggests no changes.',
+    "Propositions de l'IA, à vérifier : sélectionnez celles à appliquer. Les contradictions sont seulement signalées.":
+        'AI proposals, to be checked: select the ones to apply. Contradictions are only reported.',
+    'Appliquer {v} changement(s) au graphe de « {name} » ? Les fusions et suppressions sont définitives.':
+        'Apply {v} change(s) to the graph of "{name}"? Merges and deletions cannot be undone.',
+    '{v} changement(s) appliqué(s)': '{v} change(s) applied',
+    ' · {v} ignoré(s)': ' · {v} skipped',
+    'Appliquer la sélection': 'Apply selection',
+    'fusion': 'merge',
+    'relation': 'relation',
+    'confiance': 'confidence',
+    'suppression': 'deletion',
+    'contradiction': 'contradiction',
 }

@@ -148,7 +148,8 @@ def context_text(data, max_chars=30000):
         for l in links:
             if any(security.endpoint_url(str(byid.get(l.get(k), ''))) for k in ('src', 'dst')):
                 continue
-            out.append(f"- {byid.get(l.get('src'), l.get('src'))} --{l.get('relation', '')}--> "
+            lid = f"[L{l['id']}] " if l.get('id') is not None else ''
+            out.append(f"- {lid}{byid.get(l.get('src'), l.get('src'))} --{l.get('relation', '')}--> "
                        f"{byid.get(l.get('dst'), l.get('dst'))} (confiance : {l.get('confidence', '')}; source : {l.get('source', '')})")
     events = (data.get('events') or [])[-30:]
     if events:
