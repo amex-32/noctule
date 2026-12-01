@@ -976,24 +976,41 @@ class AssistantPage(ttk.Frame):
             res, ran = assistant.ask(cfg, question, data, history=hist, extra_system=extra), []
             if tools and active:
                 conv = hist + [{'role': 'user', 'content': assistant._user_text(question, data)}]
-                known, done = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set()
+                known, done, tor = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set(), None
                 for rnd in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
                     auto = rnd == 0 and not todo and not refused
-                    if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar lit lui-même les profils trouvés
-                        todo = [(agent.READ, u) for u in agent.auto_reads(data, done)]
+                    if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar cherche la cible et lit les profils trouvés
+                        target = str(((data or {}).get('investigation') or {}).get('target') or '').strip()
+                        todo = ([(agent.SEARCH, f'"{target}"')] if target else []) + [
+                            (agent.READ, u) for u in agent.auto_reads(data, done)]
                     if (not todo and not refused) or self.cancel.is_set():  # refus : le modèle corrige
                         break
                     runs = []
                     for tool, target in todo:
                         if self.cancel.is_set():
                             break
+                        if tool in (agent.READ, agent.SEARCH) and tor is None:  # web : via Tor, IP masquée
+                            tor = app.L.ensure_tor(lambda line: app.ui(self._step, line))
+                            agent.TOR = ('127.0.0.1', app.L.TOR_PORT) if tor else None
+                            if not tor:
+                                app.ui(self._step, tr('Tor indisponible : recherches et pages en accès direct (IP visible).'))
                         if tool == agent.READ:
                             app.ui(self._step, tr("L'IA lit {u}…", u=target))
                             rc, text = agent.read_page(target)
                             self._event(active, 'lecture', agent.READ, target if rc == 0 else f'{target} : {text}')
                             done.add((agent.READ, target))
                             runs.append((agent.READ, target, rc, [], text))
+                            continue
+                        if tool == agent.SEARCH:  # requête envoyée au moteur de recherche (DuckDuckGo), sans Tor
+                            app.ui(self._step, tr("L'IA cherche {q} sur le web…", q=target))
+                            rc, hits = agent.search(target)
+                            text = hits if rc else agent.hits_text(hits)
+                            urls = [] if rc else [u for _, u, _ in hits]
+                            self._event(active, 'recherche', agent.SEARCH,
+                                        f'{target} : ' + (text if rc else tr('{n} résultat(s)', n=len(urls))))
+                            done.add((agent.SEARCH, target))
+                            runs.append((agent.SEARCH, target, rc, urls, text))
                             continue
                         app.ui(self._step, tr("L'IA lance {t} sur {v}…", t=tool['name'], v=target))
                         rc, links = self._run_tool(tool, target, active)
@@ -1006,7 +1023,7 @@ class AssistantPage(ttk.Frame):
                     app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
                     res = assistant.ask(cfg, msg, None, history=conv, extra_system=extra)
                     conv += [{'role': 'user', 'content': msg}]
-                    ran += [r[:4] for r in runs]
+                    ran += [r[:3] + ((agent.verdict(r[2], r[4]),) if r[0] == agent.READ else r[3:4]) for r in runs]
             final = agent.strip(res) or tr("L'IA n'a pas donné de conclusion après les outils.")
             app.ui(self._ok, cfg, question, final, active, data, ran)
         except assistant.AssistantError as e:
@@ -1044,8 +1061,15 @@ class AssistantPage(ttk.Frame):
             return
         self.answer = security.redact(res, self.app.secrets())
         if ran:
-            self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + '\n'.join(
-                (f'- {n} : {t}' if n == agent.READ else f'- {n} : {t} ({len(l)} lien(s))') if rc == 0
+            pages = {'absent': tr("compte absent : faux positif de l'outil"), 'bloqué': tr('accès refusé ou anti-robot, non vérifié'),
+                     'vide': tr('page en JavaScript, non vérifiée'), 'lu': tr('profil lu')}
+            v = [l for n, _, _, l in ran if n == agent.READ]
+            bilan = tr("Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n",
+                       a=v.count('lu'), b=v.count('absent'), c=len(v) - v.count('lu') - v.count('absent')) if v else ''
+            self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + bilan + '\n'.join(
+                f'- {n} : {t} ({pages[l]})' if n == agent.READ else
+                f'- {n} : {t} (' + tr('{n} résultat(s)', n=len(l)) + ')' if n == agent.SEARCH and rc == 0
+                else f'- {n} : {t} ({len(l)} lien(s))' if rc == 0
                 else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
         self.history = self.history[-assistant.HISTORY_MAX:]
