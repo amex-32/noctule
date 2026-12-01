@@ -120,6 +120,9 @@ junk = ['https://api.twitter.com/i/users/email_available.json?email=a%40b.c',
         'https://www.eventbriteapi.com/v3/users/lookup/', 'https://pps.services.adobe.com/api/profile/x']
 t2 = a.context_text({'results': [{'kind': 'url', 'value': u} for u in junk + ['https://github.com/jdoe']]})
 assert 'github.com/jdoe' in t2 and not any(u in t2 for u in junk), t2
+t3 = a.context_text({'entities': [{'id': i, 'kind': 'url', 'value': u, 'confidence': 'basse'}
+                                  for i, u in enumerate(junk + ['https://github.com/jdoe'])]})
+assert 'github.com/jdoe' in t3 and not any(u in t3 for u in junk), t3  # entités filtrées aussi
 assert 'Faits (sources citées)' not in a.SYSTEM_PROMPT and 'question posée' in a.SYSTEM_PROMPT
 assert a.payload_preview(cfg, 'Qui ?', DATA).endswith('Qui ?') and a.payload_preview(cfg, 'q', None) == 'q'
 

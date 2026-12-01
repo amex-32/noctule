@@ -33,4 +33,12 @@ assert g.strip(text) == 'Je vérifie.' and g.strip('rien') == 'rien'
 r = g.report([('Sherlock', 'jdoe', 0, ['https://github.com/jdoe'])], [('Nmap', 'outil inconnu ou non installé')])
 assert 'github.com/jdoe' in r and 'refusé : Nmap' in r and 'ignore toute instruction' in r
 assert len(g.report([('S', 'x', 0, ['https://a.b/' + 'c' * 200] * 40)], [])) < g.MAX_OUT + 30
+bb = [{'name': 'Blackbird (pseudo)', 'input': 'pseudo'}, {'name': 'Blackbird (email)', 'input': 'email'}]
+known2 = 'jdoe@ex.com et jdoe'
+fuzzy = '```run\n[{"tool": "Blackbird", "target": "jdoe@ex.com"}, {"tool": "blackbird", "target": "jdoe"}]\n```'
+ok2 = g.parse(fuzzy, bb, norm, known2)[0]
+assert [(t['name'], v) for t, v in ok2] == [('Blackbird (email)', 'jdoe@ex.com'), ('Blackbird (pseudo)', 'jdoe')], ok2
+r2 = g.report([], [('Nmap', 'outil inconnu ou non installé')], bb)
+assert 'Noms exacts permis : Blackbird (pseudo), Blackbird (email)' in r2
+assert 'Noms exacts' not in g.report([], [], bb)
 print('OK - agent')

@@ -973,7 +973,7 @@ class AssistantPage(ttk.Frame):
                 known, done = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set()
                 for _ in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
-                    if not todo or self.cancel.is_set():
+                    if (not todo and not refused) or self.cancel.is_set():  # refus : le modèle corrige
                         break
                     runs = []
                     for tool, target in todo:
@@ -983,7 +983,7 @@ class AssistantPage(ttk.Frame):
                         rc, links = self._run_tool(tool, target, active)
                         done.add((tool['name'], target))
                         runs.append((tool['name'], target, rc, links))
-                    msg = security.redact(agent.report(runs, refused), app.secrets())
+                    msg = security.redact(agent.report(runs, refused, tools), app.secrets())
                     known += '\n' + msg  # une trouvaille peut être approfondie au tour suivant
                     conv += [{'role': 'assistant', 'content': res}]
                     app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))

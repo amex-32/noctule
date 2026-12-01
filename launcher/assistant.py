@@ -97,7 +97,9 @@ def context_text(data, max_chars=12000):
         for conf, items in sorted(groups.items()):
             out.append(f"[{conf}]")
             for e in items:
-                note = f" - {e['note']}" if e.get('note') else ''
+                if security.endpoint_url(str(e.get('value', ''))):
+                    continue
+                note =f" - {e['note']}" if e.get('note') else ''
                 eid = f"[E{e['id']}] " if e.get('id') is not None else ''
                 out.append(f"- {eid}{e.get('kind', '')} : {e.get('value', '')} (source : {e.get('source', '')}){note}")
     links = data.get('links') or []
