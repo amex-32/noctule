@@ -2,6 +2,13 @@
 
 ## Non publié
 
+## v3.4.3 (2026-12-01)
+
+- Assistant : l'IA peut chercher sur le web (DuckDuckGo), au-delà des outils : mentions, forums, articles, dépôts. Elle lit ensuite les résultats utiles. Au plus 3 recherches par tour, seulement sur une donnée déjà connue. Si le modèle ne demande rien, Sonar cherche lui-même la cible.
+- Assistant : recherches web et lectures de page passent par Tor (démarré au besoin, résolution DNS par Tor) ; ni le moteur ni les sites ne voient votre IP. Sans Tor : accès direct, signalé.
+- IA locale : le mode réflexion (qwen3, deepseek) est coupé pour l'enquête ; une enquête en plusieurs tours prend beaucoup moins de temps. Un Ollama qui refuse l'option reçoit la requête sans elle.
+- Assistant : les pages anti-robot (Cloudflare, « Client Challenge »…) comptent comme non vérifiées, plus comme profils lus ; le pied de réponse résume les pages lues (profils lus, comptes absents, non vérifiables).
+
 ## v3.4.2 (2026-12-01)
 
 - Assistant : chaque page lue reçoit un verdict (profil lu, compte absent, accès refusé, page en JavaScript). Les comptes absents sont signalés comme faux positifs des outils, au modèle comme dans le pied de réponse ; sans profil confirmé, le modèle doit le dire au lieu d'inventer des comptes.

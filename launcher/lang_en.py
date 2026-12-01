@@ -614,7 +614,9 @@ EN = {
     '{n} élément(s)': '{n} item(s)',
     'aucune': 'none',
     "compte absent : faux positif de l'outil": 'account not found: tool false positive',
-    'accès refusé, non vérifié': 'access denied, not verified',
+    'accès refusé ou anti-robot, non vérifié': 'access denied or bot check, not verified',
+    'Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n':
+        'Pages read: {a} profile(s) read, {b} account(s) not found, {c} not verifiable.\n',
     'page en JavaScript, non vérifiée': 'JavaScript page, not verified',
     'profil lu': 'profile read',
     'Le modèle {m} réfléchit… {s} s': 'Model {m} is thinking… {s} s',
@@ -683,4 +685,7 @@ EN = {
         '\n\n---\nAI actions (results added to the investigation):\n',
     "L'IA n'a pas donné de conclusion après les outils.": 'The AI gave no conclusion after running the tools.',
     "L'IA lit {u}…": 'The AI is reading {u}…',
+    "L'IA cherche {q} sur le web…": 'The AI is searching the web for {q}…',
+    '{n} résultat(s)': '{n} result(s)',
+    'Tor indisponible : recherches et pages en accès direct (IP visible).': 'Tor unavailable: searches and pages accessed directly (IP visible).',
 }

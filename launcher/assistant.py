@@ -193,7 +193,7 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
         url = (base[:-3] if base.endswith('/v1') else base) + '/api/chat'
         # Ollama coupe sans prévenir au-delà de 2-4k jetons par défaut : l'enquête et les résultats d'outils n'y tiennent pas
         body = {'model': model, 'stream': False, 'keep_alive': (cfg.get('keep_alive') or '').strip() or '5m',
-                'options': {'num_ctx': NUM_CTX},
+                'options': {'num_ctx': NUM_CTX}, 'think': False,  # qwen3, deepseek : la réflexion multiplie le temps
                 'messages': [{'role': 'system', 'content': system}] + hist + [now]}
     else:
         url = base + '/chat/completions'
@@ -202,7 +202,14 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
         body = {'model': model, 'messages': [{'role': 'system', 'content': system}] + hist + [now]}
     try:
         wait = LOCAL_TIMEOUT if name == 'local' else TIMEOUT
-        raw = (post or (lambda u, h, b: _real_post(u, h, b, wait)))(url, headers, json.dumps(body).encode('utf-8'))
+        send = post or (lambda u, h, b: _real_post(u, h, b, wait))
+        try:
+            raw = send(url, headers, json.dumps(body).encode('utf-8'))
+        except urllib.error.HTTPError as e:
+            if not (name == 'local' and e.code == 400):
+                raise
+            body.pop('think', None)  # Ollama ancien ou modèle sans mode réflexion : requête sans l'option
+            raw = send(url, headers, json.dumps(body).encode('utf-8'))
     except urllib.error.HTTPError as e:
         if name == 'local' and e.code == 404:  # Ollama : modèle absent du dossier qu'il lit
             raise AssistantError(tr("Modèle « {model} » absent d'Ollama. Téléchargez-le dans la page IA locale, ou vérifiez le dossier des modèles (OLLAMA_MODELS) puis redémarrez Ollama.", model=model)) from None
