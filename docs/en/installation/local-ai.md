@@ -126,11 +126,18 @@ Models already present in Ollama appear under "Imported from Ollama".
 | LITE | gemma3:4b (Google) | 3.4 GB | 6 GB | Gemma Terms of Use |
 | STANDARD | qwen3:8b (Alibaba), recommended | 5.2 GB | 8 GB | Apache 2.0 |
 | STANDARD | deepseek-r1:8b (DeepSeek) | 5.2 GB | 8 GB | MIT |
+| STANDARD | mistral-nemo (Mistral AI / NVIDIA) | 7.1 GB | 10 GB | Apache 2.0 (to be confirmed) |
+| STANDARD | dolphin3 (Llama 3.1 base), **uncensored** | 4.9 GB | 8 GB | Llama 3.1 Community License (to be confirmed) |
+| STANDARD | dolphin-mistral (Mistral base), **uncensored** | 4.1 GB | 7 GB | Apache 2.0 (to be confirmed) |
+| STANDARD | huihui_ai/qwen3-abliterated:8b, **uncensored** | 5.0 GB | 8 GB | Apache 2.0 |
+| STANDARD | huihui_ai/foundation-sec-abliterated:8b (cybersecurity), **uncensored** | 4.9 GB | 8 GB | Apache 2.0 |
+| ADVANCED | gemma3:12b (Google) | 8.2 GB | 11 GB | Gemma Terms of Use |
 | ADVANCED | qwen3:14b (Alibaba) | 9.3 GB | 13 GB | Apache 2.0 (to be confirmed) |
 | ADVANCED | mistral-small3.2:24b (Mistral AI) | 15 GB | 20 GB | Apache 2.0 |
 | ADVANCED | gemma3:27b (Google) | 17 GB | 22 GB | Gemma Terms of Use |
+| ADVANCED | qwen3:30b-a3b (Alibaba, MoE, experimental) | 19 GB | 23 GB | Apache 2.0 |
 
-Sizes taken from ollama.com on 30 Nov 2026. The Llama and Gemma licenses have conditions: read them (link in the page) before any commercial use.
+Sizes taken from ollama.com on 30 Nov 2026 (additions: 1 Dec 2026). **Uncensored**: refusal filters removed; these models are never recommended automatically and a warning is shown before download. They may produce dangerous or false content: you remain responsible for how you use them. The Llama and Gemma licenses have conditions: read them (link in the page) before any commercial use.
 
 ## Memory and resources
 

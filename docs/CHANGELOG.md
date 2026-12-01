@@ -2,6 +2,11 @@
 
 ## Non publié
 
+## v3.2.0 (2026-12-01)
+
+### IA locale
+- Catalogue : 7 modèles ajoutés (`mistral-nemo`, `gemma3:12b`, `qwen3:30b-a3b`, `dolphin3`, `dolphin-mistral`, `huihui_ai/qwen3-abliterated:8b`, `huihui_ai/foundation-sec-abliterated:8b`). Les modèles **sans restriction** (filtres de refus retirés) sont signalés dans la colonne Usage, jamais conseillés d'office, et un avertissement s'affiche avant leur téléchargement.
+
 ## v3.1.0 (2026-12-01)
 
 ### Mises à jour

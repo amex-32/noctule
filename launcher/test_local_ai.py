@@ -210,6 +210,9 @@ assert {m['tier'] for m in mc.CATALOG} == set(mc.TIERS)
 for m in mc.CATALOG:
     assert m['tag'] and m['license'] and m['license_url'].startswith('https://') and m['download_gb'] > 0
 assert mc.by_tag(mc.DEFAULT_TAG)['tier'] == 'STANDARD'
+for m in mc.CATALOG:  # « sans restriction » : signalé dans l'usage, jamais conseillé d'office
+    assert bool(m.get('uncensored')) == m['use'].startswith('SANS RESTRICTION'), m['tag']
+assert not any(rec(r, vram=v).get('uncensored') for r, v in ((8, None), (16, None), (16, 24), (32, 8), (64, 48)) if rec(r, vram=v))
 # dossier de l'IA locale : models_dir explicite prioritaire, sinon <home>/models
 assert la.models_dir('', 'D:/ia') == os.path.join('D:/ia', 'models')
 assert la.models_dir('D:/m', 'D:/ia') == 'D:/m'

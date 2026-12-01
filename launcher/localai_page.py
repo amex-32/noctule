@@ -403,7 +403,9 @@ class LocalAIPage(ttk.Frame):
         if free is not None and free < need * 1.2:
             messagebox.showwarning(tr('Espace disque'), tr('Espace insuffisant : {v} libres, {v2} nécessaires (marge comprise).', v=local_ai.human(free), v2=local_ai.human(need * 1.2)))
             return
-        if not messagebox.askyesno(tr('Télécharger un modèle'), (
+        warn = tr("SANS RESTRICTION : ce modèle a ses filtres de refus retirés. Il peut produire du contenu "
+                  "dangereux ou faux sans prévenir ; vous restez responsable de son usage.") + '\n\n' if m.get('uncensored') else ''
+        if not messagebox.askyesno(tr('Télécharger un modèle'), warn + (
                 tr("Modèle : {tag}\nTaille : environ {v:.1f} Go\nLicence : {v2}\nLien : {v3}\nDossier : {v4}\nEspace libre :{v5}\n\nLe téléchargement peut être long ; s'il est interrompu, le relancer le reprend. Continuer ?", tag=tag, v=m['download_gb'], v2=m['license'], v3=m['license_url'], v4=self._models(), v5=local_ai.human(free) if free is not None else 'inconnu'))):
             return
         self._say(tr('Téléchargement démarré…'))
