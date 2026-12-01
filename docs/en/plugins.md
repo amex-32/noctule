@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin adds a tool to Sonar without changing the code: a JSON file (the manifest) in `App/plugins/<id>.json`.
+A plugin adds a tool to Sonar without changing the code: a JSON file (the manifest) in `sonar/plugins/<id>.json`.
 Managed from the **Tools** page (install, update, enable, approve, catalog).
 
 ## Manifest
@@ -57,7 +57,7 @@ A plugin becomes a tool of the Search page only if it is **valid, approved and e
 
 - **Approve** shows the full manifest, the command and the terms of use. Approval records the
   sha256 of the file. If the file changes, the approval lapses: the plugin is "not approved" again.
-- State is in `App/plugins/state.json` (ignored by git): for each tool (name for a built-in tool, `id` for
+- State is in `sonar/plugins/state.json` (ignored by git): for each tool (name for a built-in tool, `id` for
   a plugin) `enabled`, `approved_sha256`, `last_run` (date, return code, report), `last_error` (last lines of
   the output if the return code is not 0, secrets masked). Atomic write.
 - **Disabling** a built-in tool hides it from the Search page (the code does not change).

@@ -1,4 +1,4 @@
-"""Investigations : base SQLite locale (App/Data/sonar.db). Aucun secret n'y est écrit.
+"""Investigations : base SQLite locale (sonar/Data/sonar.db). Aucun secret n'y est écrit.
 
 Une investigation regroupe une cible, son cadre d'autorisation, la chronologie des opérations,
 les résultats (dédupliqués, avec l'outil source) et les rapports générés.

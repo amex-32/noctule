@@ -38,8 +38,8 @@ La seule dépendance Python de Sonar (`reportlab`, rapports PDF) est installée 
 ## Installer Sonar
 
 ```sh
-git clone -b mac https://github.com/amex-32/sonar App
-cp App/launcher/config.example.ini App/launcher/config.ini    # facultatif : clés API, assistant IA
+git clone -b mac https://github.com/amex-32/sonar sonar
+cp sonar/launcher/config.example.ini sonar/launcher/config.ini    # facultatif : clés API, assistant IA
 ```
 
 Sans Git : sur la page GitHub, branche `mac`, **Code** > **Download ZIP**, puis extraire. Il n'existe pas encore de version publiée (« release »).
@@ -49,7 +49,7 @@ Sans Git : sur la page GitHub, branche `mac`, **Code** > **Download ZIP**, puis 
 Deux manières, équivalentes :
 
 - **Double-clic** sur `Installer.command` (ouvre Terminal, lance `./install.sh`, attend Entrée à la fin) ;
-- ou dans un terminal : `cd App && ./install.sh` (option `--only sherlock,holehe` pour certains outils).
+- ou dans un terminal : `cd sonar && ./install.sh` (option `--only sherlock,holehe` pour certains outils).
 
 Il installe les outils dans `Tools/`, leurs dépendances Python, les binaires adaptés à votre Mac, et propose un raccourci **Sonar.app** sur le Bureau. Il saute ce qui est déjà installé.
 

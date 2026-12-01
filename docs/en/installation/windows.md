@@ -10,7 +10,7 @@ Sonar is on GitHub: <https://github.com/amex-32/sonar>. No release is published 
 
 - **With Git** (recommended, lets you update with `git pull`):
   ```bat
-  git clone -b windows https://github.com/amex-32/sonar App
+  git clone -b windows https://github.com/amex-32/sonar sonar
   ```
 - **Without Git**: on the GitHub page, choose the `windows` branch, then **Code** > **Download ZIP**, and extract the archive. Git is still needed at step 6 (the installer clones the OSINT tools).
 
@@ -127,8 +127,8 @@ This behavior has not been reproduced on every configuration: the exact messages
 ## Installation from source (advanced users)
 
 ```bat
-git clone https://github.com/amex-32/sonar App
-cd App
+git clone https://github.com/amex-32/sonar sonar
+cd sonar
 python -m pip install -r requirements.txt
 python launcher\osint_launcher.py
 ```
