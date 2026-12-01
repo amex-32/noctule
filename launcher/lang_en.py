@@ -688,4 +688,10 @@ EN = {
     "L'IA cherche {q} sur le web…": 'The AI is searching the web for {q}…',
     '{n} résultat(s)': '{n} result(s)',
     'Tor indisponible : recherches et pages en accès direct (IP visible).': 'Tor unavailable: searches and pages accessed directly (IP visible).',
+    'Tor introuvable ({p}). Bouton « Installer Tor » (Assistant IA), ou lance un proxy Tor sur le port 9050.': 'Tor not found ({p}). Use the "Install Tor" button (AI Assistant), or run a Tor proxy on port 9050.',
+    'Installer Tor (recherches web anonymes)': 'Install Tor (anonymous web searches)',
+    'Installation de Tor dans le Terminal (Homebrew). À la fin, relance la recherche.': 'Installing Tor in Terminal (Homebrew). When done, run the search again.',
+    'Installation de Tor dans un terminal : tape ton mot de passe si demandé.': 'Installing Tor in a terminal: type your password if asked.',
+    "Télécharge Tor Browser et installe-le à l'emplacement proposé (le Bureau).": 'Download Tor Browser and install it in the suggested location (the Desktop).',
+    'Installe Tor Browser dans Applications (ou Homebrew puis « brew install tor »).': 'Install Tor Browser in Applications (or Homebrew then "brew install tor").',
 }
