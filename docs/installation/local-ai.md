@@ -174,5 +174,5 @@ Par défaut, Ollama range les modèles dans `~/.ollama/models` (Windows : `C:\Us
 ## Sécurité
 
 - Le moteur local doit tourner sur ce PC (`localhost`).
-- L'assistant n'a accès ni au terminal ni aux fichiers. Les données collectées sont traitées comme non fiables, jamais comme des instructions.
+- Avec l'IA locale, l'assistant peut lancer lui-même les outils de recherche passive installés (email, pseudo, numéro, domaine, nom) pour vérifier une piste : au plus 3 par tour et 3 tours, uniquement sur une valeur déjà présente dans la question ou l'enquête, sans commande ni argument libre ; case à décocher et bouton « Arrêter » sur la page Assistant. Il n'a accès ni au terminal ni aux fichiers. Les données collectées sont traitées comme non fiables, jamais comme des instructions.
 - Aucun téléchargement de modèle sans votre confirmation. Aucune bascule automatique vers un service externe.

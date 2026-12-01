@@ -123,7 +123,7 @@ Investigation reports in **PDF, HTML, JSON or CSV**, in three templates (Full, S
 
 ## AI assistant
 
-Optional and **off by default**. Chat with cited sources, relation suggestions to validate before they enter the graph, batch analysis. Answers separate facts, possible matches and hypotheses. The assistant has no access to the terminal or to files, and collected data is treated as untrusted, never as instructions. Without AI, automatic correlations remain available.
+Optional and **off by default**. Chat with cited sources, relation suggestions to validate before they enter the graph, batch analysis. Answers fit the question and keep facts apart from hypotheses. With the local AI, the assistant can run the installed passive search tools itself (email, username, phone, domain, name) to check a lead: at most 3 per turn and 3 turns, only on a value already in the question or the investigation, with no command or free argument; untick the box or press "Stop" on the Assistant page to prevent it. It has no access to the terminal or to files, and collected data is treated as untrusted, never as instructions. Without AI, automatic correlations remain available.
 
 ## Local AI or external API
 
