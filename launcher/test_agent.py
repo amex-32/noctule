@@ -41,14 +41,14 @@ assert [(t['name'], v) for t, v in ok2] == [('Blackbird (email)', 'jdoe@ex.com')
 r2 = g.report([], [('Nmap', 'outil inconnu ou non installé')], bb)
 assert 'Noms exacts permis : Blackbird (pseudo), Blackbird (email)' in r2
 assert 'Noms exacts' not in g.report([], [], bb)
-# lecture de page : seulement une URL déjà trouvée, pas une requête d'API, pas le réseau local
+# lecture de page : toute URL publique, pas une requête d'API, pas le réseau local
 known3 = 'https://github.com/jdoe https://api.twitter.com/i/users/email_available.json?email=a'
 reads = ('```run\n[{"read": "https://github.com/jdoe"}, {"read": "https://evil.example/x"},'
          ' {"read": "https://api.twitter.com/i/users/email_available.json?email=a"}, {"read": "file:///etc/passwd"}]\n```')
 ok3, ref3 = g.parse(reads, use, norm, known3)
-assert ok3 == [(g.READ, 'https://github.com/jdoe')], ok3
-assert ' '.join(r for _, r in ref3).count('absente') == 1 and "API" in str(ref3) and 'URL invalide' in str(ref3), ref3
-assert g.parse(reads, use, norm, known3, done={(g.READ, 'https://github.com/jdoe')})[0] == []
+assert ok3 == [(g.READ, 'https://github.com/jdoe'), (g.READ, 'https://evil.example/x')], ok3  # lecture libre
+assert len(ref3) == 2 and "API" in str(ref3) and 'URL invalide' in str(ref3), ref3
+assert g.parse(reads, use, norm, known3, done={(g.READ, 'https://github.com/jdoe')})[0] == [(g.READ, 'https://evil.example/x')]
 assert not g._public('127.0.0.1') and not g._public('192.168.1.10') and not g._public('localhost')
 assert g.read_page('http://127.0.0.1/')[0] == -1  # réseau local refusé avant toute connexion
 page = ('<html><head><title>John Doe (jdoe)</title><meta property="og:description" content="Dev &amp; runner, Lyon">'
@@ -71,12 +71,13 @@ assert g.auto_reads(inv) == ['https://github.com/jdoe', 'https://forum.example/u
 assert g.auto_reads(inv, done={(g.READ, 'https://github.com/jdoe')}, limit=1) == ['https://forum.example/u/jdoe']
 assert g.auto_reads({}) == []
 assert 'Sonar a cherché' in g.report([], [], auto=True) and 'Sonar a cherché' not in g.report([], [])
-# recherche web : seulement sur une donnée connue, résultats DuckDuckGo décodés, pubs et liens internes écartés
+# recherche web : requête libre, résultats DuckDuckGo décodés, pubs et liens internes écartés
 srch = ('```run\n[{"search": "\\"jdoe\\" Lyon"}, {"search": "site:github.com jdoe"}, {"search": "victime inconnue"},'
         ' {"search": "jd"}, {"search": "\\"jdoe\\"  Lyon"}]\n```')
 ok5, ref5 = g.parse(srch, use, norm, known)
-assert ok5 == [(g.SEARCH, '"jdoe" Lyon'), (g.SEARCH, 'site:github.com jdoe')], ok5
-assert len(ref5) == 2 and all('requête sans donnée' in r for _, r in ref5), ref5
+assert ok5 == [(g.SEARCH, '"jdoe" Lyon'), (g.SEARCH, 'site:github.com jdoe'), (g.SEARCH, 'victime inconnue')], ok5  # requête libre
+assert ref5 == [(f'{g.SEARCH} jd', f'plus de {g.MAX_SEARCH} recherches')], ref5
+assert g.parse('```run\n[{"search": "x"}]\n```', use, norm, known)[1][0][1] == 'requête vide ou trop longue'
 many_s = '```run\n[' + ', '.join(f'{{"search": "jdoe {i}"}}' for i in range(5)) + ']\n```'
 assert len(g.parse(many_s, use, norm, known)[0]) == g.MAX_SEARCH
 assert '{"search"' in g.prompt(use)
