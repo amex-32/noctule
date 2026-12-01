@@ -211,4 +211,41 @@ with tempfile.TemporaryDirectory() as td:
     an.batch(db, [i1], CFG, ask=lambda c, q, d: got.append(d) or 'ok', redact=lambda d: d, sent=sent)
     assert got == [sent[i1]]
 
+# réorganisation IA : ids vérifiés, jamais « vérifié », contradictions en information seulement
+data = {'entities': [ent(1, 'pseudo', 'jdoe'), ent(2, 'pseudo', 'JDoe'), ent(3, 'email', 'a@b.fr')],
+        'links': [{'id': 7, 'src': 1, 'dst': 3, 'relation': 'utilise', 'confidence': 'possible'}]}
+props = an.reorg_proposals(CFG, data, ask=reply(block([
+    {'type': 'merge', 'keep': 'E1', 'drop': '[E2]', 'reason': 'même pseudo'},
+    {'type': 'merge', 'keep': 'E1', 'drop': 'E99'},                       # id inconnu
+    {'type': 'merge', 'keep': 'E1', 'drop': 'E1'},                        # elle-même
+    {'type': 'relation', 'link': 'L7', 'relation': 'possède'},
+    {'type': 'relation', 'link': 'L7', 'relation': 'utilise'},            # inchangé
+    {'type': 'confidence', 'link': 'L7', 'confidence': 'vérifié'},        # interdit
+    {'type': 'confidence', 'entity': 'E3', 'confidence': 'hypothèse'},
+    {'type': 'delete', 'link': 7},
+    {'type': 'delete', 'link': 'E7'},                                     # mauvais préfixe
+    {'type': 'contradiction', 'items': ['E1', 'L7', 'E42'], 'reason': 'dates incompatibles'},
+    {'type': 'exec', 'cmd': 'rm'}])))
+assert [p['type'] for p in props] == ['merge', 'relation', 'confidence', 'delete', 'contradiction'], props
+assert (props[0]['keep'], props[0]['drop'], props[0]['reason']) == (1, 2, 'même pseudo')
+assert props[1]['relation'] == 'possède' and props[2]['entity'] == 3 and props[2]['link'] is None
+assert 'utilise' in props[4]['label'] and props[4]['label'].count(' / ') == 1
+seen = {}
+an.reorg_proposals(CFG, data, ask=lambda cfg, q, data=None, **k: seen.update(q=q) or block([]))
+assert 'NON FIABLE' in seen['q'] and 'vérifié' in seen['q']
+with tempfile.TemporaryDirectory() as td:
+    db = store.Store(os.path.join(td, 'r.db'))
+    i1 = db.create('R', 'x')
+    a1, a2, a3 = (db.add_entity(i1, 'pseudo', v) for v in ('jdoe', 'JDoe', 'z'))
+    l1, l2 = db.link(i1, a1, a3, 'utilise'), db.link(i1, a2, a3, 'utilise')
+    done, skipped = an.apply_reorg(db, i1, [
+        {'type': 'merge', 'keep': a1, 'drop': a2}, {'type': 'relation', 'link': l2, 'relation': 'possède'},
+        {'type': 'merge', 'keep': a1, 'drop': a2},                         # déjà fusionnée : ignorée
+        {'type': 'contradiction', 'label': 'x'}, {'type': 'confidence', 'entity': a3, 'confidence': 'hypothèse'}])
+    assert (done, skipped) == (3, 1), (done, skipped)
+    rels = {(ln['src'], ln['dst'], ln['relation']) for ln in db.links(i1)}
+    assert rels == {(a1, a3, 'utilise'), (a1, a3, 'possède')}, rels  # relation renommée avant la fusion
+    assert [e['id'] for e in db.entities(i1)] == [a1, a3] and db.entities(i1)[1]['confidence'] == 'hypothèse'
+    assert any(ev['tool'] == 'réorganisation IA' for ev in db.events(i1))
+
 print('OK - analysis')
