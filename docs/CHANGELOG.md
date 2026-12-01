@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## v3.3.0 (2026-12-01)
+
 ### Assistant
 - Les réponses ne suivent plus un modèle figé (« Faits / Correspondances / Hypothèses » à chaque fois) : l'IA répond à la question posée, trie et classe les pistes, et marque les hypothèses dans le texte. Elle répond dans la langue de la question.
 - L'IA locale peut lancer elle-même les outils installés de recherche passive pour vérifier ses pistes (au plus 3 lancements par tour, 3 tours ; cible déjà présente dans la question ou l'enquête ; résultats ajoutés à l'investigation). Case à décocher et bouton « Arrêter » sur la page Assistant.
