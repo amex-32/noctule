@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## v3.4.2 (2026-12-01)
+
 - Assistant : chaque page lue reçoit un verdict (profil lu, compte absent, accès refusé, page en JavaScript). Les comptes absents sont signalés comme faux positifs des outils, au modèle comme dans le pied de réponse ; sans profil confirmé, le modèle doit le dire au lieu d'inventer des comptes.
 - Le raisonnement interne des modèles (balises `<think>` de qwen3, deepseek) n'apparaît plus dans les réponses.
 
