@@ -110,6 +110,9 @@ links = rr.extract_links(['[+] spotify.com', '[-] amazon.com', 'Github : https:/
                           '[+] Instagram: https://www.instagram.com/jdupont92/', 'dup https://www.instagram.com/jdupont92/'])
 assert links == ['https://spotify.com', 'https://www.instagram.com/jdupont92/'], links
 assert rr.extract_links(['[+] 🤙 Username => libJNI (Lib JNI)']) == ['https://github.com/libJNI']
+assert rr.extract_links(['https://api.twitter.com/i/users/email_available.json?email=x',
+                         'https://auth.services.adobe.com/signin', 'https://medium.com/@jdoe',
+                         'https://www.youtube.com/watch?v=abc']) == ['https://medium.com/@jdoe', 'https://www.youtube.com/watch?v=abc']
 
 # grosse sortie : PDF rapide + texte complet à côté
 tmp = tempfile.mkdtemp()
