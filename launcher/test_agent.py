@@ -41,4 +41,24 @@ assert [(t['name'], v) for t, v in ok2] == [('Blackbird (email)', 'jdoe@ex.com')
 r2 = g.report([], [('Nmap', 'outil inconnu ou non installé')], bb)
 assert 'Noms exacts permis : Blackbird (pseudo), Blackbird (email)' in r2
 assert 'Noms exacts' not in g.report([], [], bb)
+# lecture de page : seulement une URL déjà trouvée, pas une requête d'API, pas le réseau local
+known3 = 'https://github.com/jdoe https://api.twitter.com/i/users/email_available.json?email=a'
+reads = ('```run\n[{"read": "https://github.com/jdoe"}, {"read": "https://evil.example/x"},'
+         ' {"read": "https://api.twitter.com/i/users/email_available.json?email=a"}, {"read": "file:///etc/passwd"}]\n```')
+ok3, ref3 = g.parse(reads, use, norm, known3)
+assert ok3 == [(g.READ, 'https://github.com/jdoe')], ok3
+assert ' '.join(r for _, r in ref3).count('absente') == 1 and "API" in str(ref3) and 'URL invalide' in str(ref3), ref3
+assert g.parse(reads, use, norm, known3, done={(g.READ, 'https://github.com/jdoe')})[0] == []
+assert not g._public('127.0.0.1') and not g._public('192.168.1.10') and not g._public('localhost')
+assert g.read_page('http://127.0.0.1/')[0] == -1  # réseau local refusé avant toute connexion
+page = ('<html><head><title>John Doe (jdoe)</title><meta property="og:description" content="Dev &amp; runner, Lyon">'
+        '<script>var secret=1</script><style>p{}</style></head><body><p>Hello‮ world</p></body></html>')
+rc, txt = g.read_page('https://x.y', get=lambda u: page)
+assert rc == 0 and 'titre : John Doe (jdoe)' in txt and 'Dev & runner, Lyon' in txt and 'Hello' in txt, txt
+assert 'secret' not in txt and '‮' not in txt and len(txt) <= g.PAGE_CHARS
+assert g.read_page('https://x.y', get=lambda u: (_ for _ in ()).throw(OSError('boom'))) == (-1, 'boom')
+r3 = g.report([(g.READ, 'https://github.com/jdoe', 0, [], 'titre : John'), ('Sherlock', 'jdoe', 0, [])], [], use, last=True)
+assert 'page https://github.com/jdoe' in r3 and 'titre : John' in r3 and 'conclus maintenant' in r3
+assert 'continue avec un bloc run' in g.report([], [])
+assert '{"read"' in g.prompt(use)
 print('OK - agent')
