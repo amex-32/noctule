@@ -113,7 +113,7 @@ def recommend(info, catalog):
     vram = max((g['vram'] or 0 for g in info.get('gpus') or []), default=0) / GB * 0.9
     unified = any(g['kind'] == 'unified' for g in info.get('gpus') or [])
     fast = budget if unified else vram  # un modèle avancé n'est conseillé que s'il tient en mémoire GPU
-    fits = [m for m in catalog if m['ram_gb'] <= budget and (not disk or m['download_gb'] * 1.2 <= disk)
+    fits = [m for m in catalog if not m.get('uncensored') and m['ram_gb'] <= budget and (not disk or m['download_gb'] * 1.2 <= disk)
             and (m['tier'] != 'ADVANCED' or m['ram_gb'] <= fast)]
     if not fits:
         return None, tr("Mémoire estimée disponible pour l'IA : {budget:.0f} Go. Aucun modèle conseillé ne tient ; préférez l'IA externe ou « Sans IA ».", budget=budget)
