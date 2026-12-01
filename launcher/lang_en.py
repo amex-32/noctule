@@ -665,10 +665,6 @@ EN = {
     "Pas d'archive pour ce système dans la release : téléchargez-la depuis {v}":
         'No archive for this system in the release: download it from {v}',
     'Conversation et rédaction, polyvalent, bon en français.': 'Conversation and writing, versatile, good in French.',
-    'SANS RESTRICTION. Discussions ouvertes, créativité, code.': 'UNCENSORED. Open discussions, creativity, code.',
-    'SANS RESTRICTION. Roleplay, écriture créative.': 'UNCENSORED. Roleplay, creative writing.',
-    'SANS RESTRICTION. Qwen3 avec moins de refus, polyvalent. Pour tests, pas pour la production.':
-        'UNCENSORED. Qwen3 with fewer refusals, versatile. For testing, not for production.',
     'SANS RESTRICTION. Cybersécurité : audit, apprentissage, recherche.': 'UNCENSORED. Cybersecurity: auditing, learning, research.',
     'Analyse, rédaction, texte et images. Licence à conditions.': 'Analysis, writing, text and images. Licence with conditions.',
     'Expérimental (MoE) : raisonnement, rapide pour sa taille. 32 Go de RAM ou GPU 24 Go.':
