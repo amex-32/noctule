@@ -1,4 +1,4 @@
-"""Rapports : nettoyage de la sortie des outils, liens trouvés, PDF dans App\\Reports\\<cible>."""
+"""Rapports : nettoyage de la sortie des outils, liens trouvés, PDF dans sonar\\Reports\\<cible>."""
 import datetime
 import os
 import re

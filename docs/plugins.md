@@ -1,6 +1,6 @@
 # Plugins
 
-Un plugin ajoute un outil à Sonar sans modifier le code : un fichier JSON (le manifeste) dans `App/plugins/<id>.json`.
+Un plugin ajoute un outil à Sonar sans modifier le code : un fichier JSON (le manifeste) dans `sonar/plugins/<id>.json`.
 Gestion dans la page **Outils** (installer, mettre à jour, activer, approuver, catalogue).
 
 ## Manifeste
@@ -55,7 +55,7 @@ Un plugin devient un outil de la page Recherche seulement s'il est **valide, app
 
 - **Approuver** montre le manifeste complet, la commande et les conditions d'utilisation. L'approbation enregistre le
   sha256 du fichier. Si le fichier change, l'approbation tombe : le plugin est de nouveau « non approuvé ».
-- L'état est dans `App/plugins/state.json` (ignoré par git) : pour chaque outil (nom pour un outil intégré, `id` pour
+- L'état est dans `sonar/plugins/state.json` (ignoré par git) : pour chaque outil (nom pour un outil intégré, `id` pour
   un plugin) `enabled`, `approved_sha256`, `last_run` (date, code retour, rapport), `last_error` (dernières lignes de
   la sortie si le code retour n'est pas 0, secrets masqués). Écriture atomique.
 - **Désactiver** un outil intégré le masque de la page Recherche (le code ne change pas).

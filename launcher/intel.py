@@ -199,7 +199,7 @@ class EnrichPage(ttk.Frame):
 
 
 class ToolsPage(ttk.Frame):
-    """Outils intégrés et plugins (manifestes JSON dans App/plugins, voir docs/plugins.md)."""
+    """Outils intégrés et plugins (manifestes JSON dans sonar/plugins, voir docs/plugins.md)."""
     STATES = ['Tous', 'installé', 'absent', 'système', 'non trouvé', 'désactivé', 'non approuvé', 'invalide']
 
     def __init__(self, master, app, plugins_dir=None, tools_dir=None):
