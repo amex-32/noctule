@@ -61,6 +61,7 @@ assert a.ask({'provider': 'local'}, 'q', post=fake({'message': {'content': 'x'}}
 url, h, b = c[0]
 assert url == 'http://localhost:11434/api/chat' and 'Authorization' not in h and b['model'] == 'qwen3:8b'
 assert b['stream'] is False and b['keep_alive'] == '5m' and b['messages'][0]['role'] == 'system'
+assert b['options']['num_ctx'] == a.NUM_CTX  # contexte élargi : Ollama coupe sinon à 2-4k jetons
 c = []  # ancienne config en /v1 : toujours compatible
 a.ask({'provider': 'local', 'endpoint': 'http://localhost:11434/v1', 'keep_alive': '0'}, 'q', post=fake({'message': {'content': 'x'}}, c))
 assert c[0][0] == 'http://localhost:11434/api/chat' and c[0][2]['keep_alive'] == '0'

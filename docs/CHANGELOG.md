@@ -2,6 +2,13 @@
 
 ## Non publié
 
+## v3.4.0 (2026-12-01)
+
+### Assistant
+- L'IA locale mène l'enquête elle-même : elle lit les pages de profil trouvées (nom affiché, bio, lieu, liens), pivote sur chaque nouvelle donnée et recoupe avant de conclure. Jusqu'à 4 outils et 4 pages par tour, 5 tours. La lecture de page ne vise que des adresses publiques déjà trouvées.
+- Conclusion orientée cible (identité probable, lieux, comptes confirmés, avec preuve et niveau de confiance) au lieu d'un résumé outil par outil.
+- Contexte du modèle local élargi à 16 384 jetons : Ollama coupait l'enquête et les résultats d'outils à 2-4k jetons. Demande plus de mémoire vive ou vidéo.
+
 ## v3.3.0 (2026-12-01)
 
 ### Assistant

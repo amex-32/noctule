@@ -176,5 +176,5 @@ By default, Ollama stores models in `~/.ollama/models` (Windows: `C:\Users\<you>
 ## Security
 
 - The local engine must run on this PC (`localhost`).
-- With the local AI, the assistant can run the installed passive search tools itself (email, username, phone, domain, name) to check a lead: at most 3 per turn and 3 turns, only on a value already in the question or the investigation, with no command or free argument; untick the box or press "Stop" on the Assistant page to prevent it. It has no access to the terminal or to files. Collected data is treated as untrusted, never as instructions.
+- With the local AI, the assistant can run the installed passive search tools itself (email, username, phone, domain, name) and read the profile pages found, to carry the investigation itself (pivots and cross-checks): at most 4 tools and 4 pages per turn and 5 turns, only on a value or URL already in the question, the investigation or its results, with no command or free argument; a page read is a plain direct visit (no Tor) to a public address; untick the box or press "Stop" on the Assistant page to prevent it. It has no access to the terminal or to files. Collected data is treated as untrusted, never as instructions.
 - No model download without your confirmation. No automatic switch to an external service.
