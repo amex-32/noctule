@@ -194,15 +194,15 @@ Each system has its own branch, without the files of the others (generated autom
 
 | System | Clone | Step-by-step guide |
 |---|---|---|
-| Windows | `git clone -b windows https://github.com/amex-32/sonar App` | [Windows](installation/windows.md) |
-| macOS | `git clone -b mac https://github.com/amex-32/sonar App` | [macOS](installation/macos.md) |
-| Linux | `git clone -b linux https://github.com/amex-32/sonar App` | [Linux](installation/linux.md) |
+| Windows | `git clone -b windows https://github.com/amex-32/sonar sonar` | [Windows](installation/windows.md) |
+| macOS | `git clone -b mac https://github.com/amex-32/sonar sonar` | [macOS](installation/macos.md) |
+| Linux | `git clone -b linux https://github.com/amex-32/sonar sonar` | [Linux](installation/linux.md) |
 
 ### Windows (summary)
 
 ```bat
-git clone -b windows https://github.com/amex-32/sonar App
-cd App
+git clone -b windows https://github.com/amex-32/sonar sonar
+cd sonar
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
 ```
@@ -213,8 +213,8 @@ copy launcher\config.example.ini launcher\config.ini
 
 ```sh
 brew install git python python-tk nmap tor
-git clone -b mac https://github.com/amex-32/sonar App
-cp App/launcher/config.example.ini App/launcher/config.ini
+git clone -b mac https://github.com/amex-32/sonar sonar
+cp sonar/launcher/config.example.ini sonar/launcher/config.ini
 ```
 
 Then double-click `Installer.command` (installs the tools), then `launcher/Sonar.command` to start the app. If macOS blocks the file: right-click > Open.
@@ -223,8 +223,8 @@ Then double-click `Installer.command` (installs the tools), then `launcher/Sonar
 
 ```sh
 sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
-git clone -b linux https://github.com/amex-32/sonar App
-cd App
+git clone -b linux https://github.com/amex-32/sonar sonar
+cd sonar
 ./install.sh            # or: ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
 ```
@@ -234,8 +234,8 @@ cp launcher/config.example.ini launcher/config.ini
 ### From source (advanced users)
 
 ```sh
-git clone https://github.com/amex-32/sonar App
-cd App
+git clone https://github.com/amex-32/sonar sonar
+cd sonar
 python -m pip install -r requirements.txt
 python launcher/osint_launcher.py
 ```
@@ -245,7 +245,7 @@ Not automated: Nmap (`winget install Insecure.Nmap` on Windows), ngrok and Tor B
 Resulting structure:
 
 ```
-App/
+sonar/
 ├─ launcher/
 ├─ Tools/
 │  ├─ holehe/  GitSint/  blackbird/  user-scanner/  Eyes/  Zehef/  h8mail/

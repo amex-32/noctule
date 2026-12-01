@@ -1,5 +1,5 @@
 """Sonar : choisir un outil, entrer uniquement la cible (pseudo, email, numéro, IP...),
-la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans App\\Reports\\<cible>.
+la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans sonar\\Reports\\<cible>.
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
 import collections
