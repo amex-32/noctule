@@ -980,12 +980,16 @@ class AssistantPage(ttk.Frame):
         app = self.app
         try:
             extra = agent.prompt(tools) if tools else ''
-            res, ran = assistant.ask(cfg, question, data, history=hist, extra_system=extra), []
+            # modèle léger pour choisir les actions (tours rapides), modèle principal pour l'analyse finale
+            plan = (dict(cfg, model=cfg['plan_model']) if tools and active and cfg.get('plan_model')
+                    and cfg.get('provider') == 'local' else cfg)
+            res, ran = assistant.ask(plan, question, data, history=hist, extra_system=extra), []
             if tools and active:
                 conv = hist + [{'role': 'user', 'content': assistant._user_text(question, data)}]
                 known, done, tor = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set(), None
+                seen, fails, bad, stalled = set(), {}, set(), 0
                 for rnd in range(agent.MAX_ROUNDS):
-                    todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
+                    todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done, bad)
                     auto = rnd == 0 and not todo and not refused
                     if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar cherche la cible et lit les profils trouvés
                         target = str(((data or {}).get('investigation') or {}).get('target') or '').strip()
@@ -1023,15 +1027,30 @@ class AssistantPage(ttk.Frame):
                         rc, links = self._run_tool(tool, target, active)
                         done.add((tool['name'], target))
                         runs.append((tool['name'], target, rc, links))
-                    last = rnd == agent.MAX_ROUNDS - 1
-                    msg = security.redact(agent.report(runs, refused, tools, last, auto), app.secrets())
+                    # profondeur adaptative : on continue tant que les tours apportent du neuf
+                    stalled = 0 if agent.novelty(runs, seen) else stalled + 1
+                    bad = agent.bad_hosts(runs, fails)
+                    last = rnd == agent.MAX_ROUNDS - 1 or stalled > agent.STALL
+                    msg = security.redact(agent.report(runs, refused, tools, last, auto, agent.journal(done),
+                                                       stalled >= agent.STALL), app.secrets())
                     known += '\n' + msg  # une trouvaille peut être approfondie au tour suivant
                     conv += [{'role': 'assistant', 'content': res}]
-                    app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
-                    res = assistant.ask(cfg, msg, None, history=conv, extra_system=extra)
+                    app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=assistant._model(plan)))
+                    res = assistant.ask(plan, msg, None, history=conv, extra_system=extra)
                     conv += [{'role': 'user', 'content': msg}]
                     ran += [r[:3] + ((agent.verdict(r[2], r[4]),) if r[0] == agent.READ else r[3:4])
                             + ((r[4] if r[2] and len(r) > 4 else ''),) for r in runs]  # + raison de l'échec
+                    if last:
+                        break
+                if ran and not self.cancel.is_set():  # relecture critique par le modèle principal avant la réponse
+                    app.ui(self._step, tr("Le modèle {m} relit et vérifie sa conclusion…", m=self.model_name))
+                    conv += [{'role': 'assistant', 'content': agent.strip(res)}]
+                    try:  # relecture en bonus : un échec garde la réponse déjà obtenue
+                        res = assistant.ask(cfg, agent.REVIEW, None, history=conv) or res
+                    except Exception as e:
+                        app.log.warning('relecture IA : %s', e)
+                    if assistant.LAST_STATS.get('tok_s'):
+                        app.ui(self._step, tr('Vitesse du modèle : {v} jetons/s.', v=assistant.LAST_STATS['tok_s']))
             final = agent.strip(res) or tr("L'IA n'a pas donné de conclusion après les outils.")
             app.ui(self._ok, cfg, question, final, active, data, ran)
         except assistant.AssistantError as e:
