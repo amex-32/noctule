@@ -61,4 +61,14 @@ r3 = g.report([(g.READ, 'https://github.com/jdoe', 0, [], 'titre : John'), ('She
 assert 'page https://github.com/jdoe' in r3 and 'titre : John' in r3 and 'conclus maintenant' in r3
 assert 'continue avec un bloc run' in g.report([], [])
 assert '{"read"' in g.prompt(use)
+# le modèle n'agit pas : Sonar choisit lui-même les profils à lire
+inv = {'investigation': {'target': 'jdoe@ex.com'},
+       'results': [{'kind': 'url', 'value': u} for u in (
+           'https://discord.com', 'https://www.patreon.com/soxoj', 'https://cdn1.picsart.com/a/b.png',
+           'https://duckduckgo.com/search?q=jdoe', 'https://site.io/?q=jdoe', 'https://api.x.com/v1/u',
+           'https://forum.example/u/other', 'https://forum.example/u/jdoe', 'https://github.com/jdoe')]}
+assert g.auto_reads(inv) == ['https://github.com/jdoe', 'https://forum.example/u/jdoe', 'https://forum.example/u/other'], g.auto_reads(inv)
+assert g.auto_reads(inv, done={(g.READ, 'https://github.com/jdoe')}, limit=1) == ['https://forum.example/u/jdoe']
+assert g.auto_reads({}) == []
+assert 'Sonar a lu pour toi' in g.report([], [], auto=True) and 'Sonar a lu' not in g.report([], [])
 print('OK - agent')

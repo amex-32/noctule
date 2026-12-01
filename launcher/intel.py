@@ -979,6 +979,9 @@ class AssistantPage(ttk.Frame):
                 known, done = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set()
                 for rnd in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
+                    auto = rnd == 0 and not todo and not refused
+                    if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar lit lui-même les profils trouvés
+                        todo = [(agent.READ, u) for u in agent.auto_reads(data, done)]
                     if (not todo and not refused) or self.cancel.is_set():  # refus : le modèle corrige
                         break
                     runs = []
@@ -997,7 +1000,7 @@ class AssistantPage(ttk.Frame):
                         done.add((tool['name'], target))
                         runs.append((tool['name'], target, rc, links))
                     last = rnd == agent.MAX_ROUNDS - 1
-                    msg = security.redact(agent.report(runs, refused, tools, last), app.secrets())
+                    msg = security.redact(agent.report(runs, refused, tools, last, auto), app.secrets())
                     known += '\n' + msg  # une trouvaille peut être approfondie au tour suivant
                     conv += [{'role': 'assistant', 'content': res}]
                     app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
