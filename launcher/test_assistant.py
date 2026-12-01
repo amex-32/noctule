@@ -62,6 +62,16 @@ url, h, b = c[0]
 assert url == 'http://localhost:11434/api/chat' and 'Authorization' not in h and b['model'] == 'qwen3:8b'
 assert b['stream'] is False and b['keep_alive'] == '5m' and b['messages'][0]['role'] == 'system'
 assert b['options']['num_ctx'] == a.NUM_CTX  # contexte élargi : Ollama coupe sinon à 2-4k jetons
+assert b['think'] is False  # mode réflexion coupé : 5 tours d'enquête sinon trop lents
+_sent = []
+def _old_ollama(u, h, body):
+    _sent.append(json.loads(body))
+    if 'think' in _sent[-1]:
+        raise urllib.error.HTTPError(u, 400, 'bad', {}, io.BytesIO(b'{"error":"think"}'))
+    return b'{"message": {"content": "ok"}}'
+assert a.ask({'provider': 'local'}, 'q', post=_old_ollama) == 'ok' and len(_sent) == 2  # refus : renvoyée sans l'option
+for raw in ('<think>hmm</think>\nRéponse', 'hmm, réflexion\n</think>\n\nRéponse'):  # qwen3 : raisonnement retiré
+    assert a.ask({'provider': 'local'}, 'q', post=fake({'message': {'content': raw}}, [])) == 'Réponse'
 c = []  # ancienne config en /v1 : toujours compatible
 a.ask({'provider': 'local', 'endpoint': 'http://localhost:11434/v1', 'keep_alive': '0'}, 'q', post=fake({'message': {'content': 'x'}}, c))
 assert c[0][0] == 'http://localhost:11434/api/chat' and c[0][2]['keep_alive'] == '0'

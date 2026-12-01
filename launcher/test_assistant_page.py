@@ -111,6 +111,8 @@ class FakeL:
     runs = []
     tool_folder = staticmethod(lambda t: tmp.name)
     normalize_target = staticmethod(lambda kind, raw: raw.strip())
+    TOR_PORT = 9050
+    ensure_tor = staticmethod(lambda on_line: False)  # pas de Tor dans le test : accès direct signalé
 
     @staticmethod
     def execute(tool, raws, cancel=None):
@@ -119,6 +121,8 @@ class FakeL:
 
 
 app.L = FakeL
+intel.agent.search = lambda q, **k: (0, [])  # mode auto : pas de vraie requête réseau dans le test
+intel.agent.read_page = lambda u, **k: (-1, 'HTTP 404')
 # historique re-masqué avec les secrets actuels avant envoi
 captured, real_ask = [], intel.assistant.ask
 intel.assistant.ask = lambda cfg, q, data=None, history=None, **k: captured.append((q, history)) or 'ok'
