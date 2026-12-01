@@ -687,4 +687,5 @@ EN = {
     "L'IA lit {u}…": 'The AI is reading {u}…',
     "L'IA cherche {q} sur le web…": 'The AI is searching the web for {q}…',
     '{n} résultat(s)': '{n} result(s)',
+    'Tor indisponible : recherches et pages en accès direct (IP visible).': 'Tor unavailable: searches and pages accessed directly (IP visible).',
 }

@@ -976,7 +976,7 @@ class AssistantPage(ttk.Frame):
             res, ran = assistant.ask(cfg, question, data, history=hist, extra_system=extra), []
             if tools and active:
                 conv = hist + [{'role': 'user', 'content': assistant._user_text(question, data)}]
-                known, done = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set()
+                known, done, tor = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set(), None
                 for rnd in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
                     auto = rnd == 0 and not todo and not refused
@@ -990,6 +990,11 @@ class AssistantPage(ttk.Frame):
                     for tool, target in todo:
                         if self.cancel.is_set():
                             break
+                        if tool in (agent.READ, agent.SEARCH) and tor is None:  # web : via Tor, IP masquée
+                            tor = app.L.ensure_tor(lambda line: app.ui(self._step, line))
+                            agent.TOR = ('127.0.0.1', app.L.TOR_PORT) if tor else None
+                            if not tor:
+                                app.ui(self._step, tr('Tor indisponible : recherches et pages en accès direct (IP visible).'))
                         if tool == agent.READ:
                             app.ui(self._step, tr("L'IA lit {u}…", u=target))
                             rc, text = agent.read_page(target)

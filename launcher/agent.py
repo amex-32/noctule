@@ -5,6 +5,7 @@ Le modèle ne fait que demander : Sonar choisit ce qui est permis. Seuls les out
 l'enquête ou un résultat obtenu pendant la discussion ; jamais d'arguments libres, jamais de commande. La lecture de
 page est un simple GET d'une URL déjà trouvée, vers une adresse publique uniquement (pas de réseau local)."""
 import html
+import http.client
 import ipaddress
 import json
 import re
@@ -168,6 +169,72 @@ def parse(text, tools, normalize, known, done=()):
     return ok, refused
 
 
+TOR = None  # (hôte, port) du proxy SOCKS Tor : recherches et pages passent par lui (IP masquée, DNS côté Tor)
+
+
+def _recv(s, n):
+    b = b''
+    while len(b) < n:
+        c = s.recv(n - len(b))
+        if not c:
+            raise OSError('proxy Tor : connexion coupée')
+        b += c
+    return b
+
+
+def _socks(host, port, timeout):
+    """Connexion TCP via SOCKS5 (Tor) ; le nom est résolu par Tor, pas par le DNS local."""
+    s = socket.create_connection(TOR, timeout)
+    try:
+        s.sendall(b'\x05\x01\x00')
+        if _recv(s, 2) != b'\x05\x00':
+            raise OSError('proxy Tor refusé')
+        h = host.encode('idna')
+        s.sendall(b'\x05\x01\x00\x03' + bytes([len(h)]) + h + int(port).to_bytes(2, 'big'))
+        r = _recv(s, 4)
+        if r[1]:
+            raise OSError(f'Tor : site injoignable (code {r[1]})')
+        _recv(s, ({1: 4, 4: 16}.get(r[3]) or _recv(s, 1)[0]) + 2)  # adresse liée, ignorée
+        return s
+    except BaseException:
+        s.close()
+        raise
+
+
+class _TorHTTP(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = _socks(self.host, self.port, self.timeout)
+
+
+class _TorHTTPS(http.client.HTTPSConnection):
+    def connect(self):
+        self.sock = self._context.wrap_socket(_socks(self.host, self.port, self.timeout), server_hostname=self.host)
+
+
+class _TorHandler(urllib.request.HTTPSHandler):
+    handler_order = 450  # passe avant le HTTPHandler par défaut (500), sinon le http partirait en direct
+
+    def http_open(self, req):
+        return self.do_open(_TorHTTP, req)
+
+    def https_open(self, req):
+        return self.do_open(_TorHTTPS, req, context=self._context)
+
+
+def _allowed(host):
+    """Adresse publique. Via Tor, pas de résolution locale (fuite DNS) : on refuse seulement les adresses locales
+    écrites en clair ; les sorties Tor refusent le réseau privé."""
+    if not TOR:
+        return _public(host)
+    h = (host or '').strip('[]').lower()
+    if not h or h == 'localhost' or h.endswith(('.local', '.localhost', '.internal', '.lan')):
+        return False
+    try:
+        return ipaddress.ip_address(h).is_global
+    except ValueError:
+        return '.' in h
+
+
 def _public(host):
     """Vrai si toutes les adresses de l'hôte sont publiques (pas de réseau local, de boucle locale...)."""
     try:
@@ -180,18 +247,19 @@ def _public(host):
 class _Redirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         p = urllib.parse.urlsplit(newurl)
-        if p.scheme not in ('http', 'https') or not _public(p.hostname or ''):
+        if p.scheme not in ('http', 'https') or not _allowed(p.hostname or ''):
             raise ValueError('redirection vers une adresse non publique')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _get(url, ua='Mozilla/5.0 (Sonar OSINT)'):
     # shortcut: l'adresse est vérifiée avant la connexion, pas pendant (rebinding DNS possible) ; à durcir si besoin
-    if not _public(urllib.parse.urlsplit(url).hostname or ''):
+    if not _allowed(urllib.parse.urlsplit(url).hostname or ''):
         raise ValueError('adresse non publique')
     req = urllib.request.Request(url, headers={'User-Agent': ua, 'Accept': 'text/html,text/plain',
                                                'Accept-Language': 'fr,en;q=0.8'})
-    with urllib.request.build_opener(_Redirect).open(req, timeout=15) as r:
+    extra = (urllib.request.ProxyHandler({}), _TorHandler) if TOR else ()  # Tor : jamais le proxy système
+    with urllib.request.build_opener(_Redirect, *extra).open(req, timeout=30 if TOR else 15) as r:
         ctype = r.headers.get('Content-Type', '')
         if not re.match(r'text/(html|plain)|application/xhtml', ctype or 'text/html', re.I):
             raise ValueError(f'contenu non textuel ({ctype.split(";")[0]})')
@@ -238,10 +306,11 @@ def verdict(rc, text):
     return 'bloqué' if _WALL.search(head) else 'absent' if _ABSENT.search(head) else 'lu'
 
 
-_ENGINE = 'https://html.duckduckgo.com/html/?q='
+_ENGINE = 'https://lite.duckduckgo.com/lite/?q='  # version Lite : la seule qui répond aussi via Tor
 _BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
-_HIT = re.compile(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>(.*?)(?=class="result__a"|$)', re.S)
-_SNIP = re.compile(r'class="result__snippet"[^>]*>(.*?)</a>', re.S)
+_HIT = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*class=[\'"]result-link[\'"][^>]*>(.*?)</a>(.*?)'
+                  r'(?=class=[\'"]result-link|$)', re.S)
+_SNIP = re.compile(r'class=[\'"]result-snippet[\'"][^>]*>(.*?)</td>', re.S)
 
 
 def _plain(s):

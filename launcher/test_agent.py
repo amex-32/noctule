@@ -80,16 +80,27 @@ assert len(ref5) == 2 and all('requête sans donnée' in r for _, r in ref5), re
 many_s = '```run\n[' + ', '.join(f'{{"search": "jdoe {i}"}}' for i in range(5)) + ']\n```'
 assert len(g.parse(many_s, use, norm, known)[0]) == g.MAX_SEARCH
 assert '{"search"' in g.prompt(use)
-ddg = ('<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fjdoe&amp;rut=x">John <b>Doe</b></a>'
-       '<a class="result__snippet" href="x">Dev &amp; runner, Lyon</a>'
-       '<a class="result__a" href="https://duckduckgo.com/y.js?ad_domain=pub">Pub</a>'
-       '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fforum.example%2Fu%2Fjdoe">Forum</a>')
+ddg = ('<a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fjdoe&amp;rut=x" class=\'result-link\'>'
+       'John <b>Doe</b></a></td></tr><tr><td class=\'result-snippet\'>\n Dev &amp; runner, Lyon\n</td></tr>'
+       '<a rel="nofollow" href="https://duckduckgo.com/y.js?ad_domain=pub" class=\'result-link\'>Pub</a>'
+       '<a rel="nofollow" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fforum.example%2Fu%2Fjdoe" class=\'result-link\'>Forum</a>')
 rc, hits = g.search('"jdoe"', get=lambda u: ddg)
 assert rc == 0 and hits == [('John Doe', 'https://github.com/jdoe', 'Dev & runner, Lyon'),
                             ('Forum', 'https://forum.example/u/jdoe', '')], hits
 assert g.search('x', get=lambda u: '<html>anomaly detected</html>') == (-1, 'moteur de recherche bloqué (anti-robot)')
 assert g.search('x', get=lambda u: '<html>rien</html>') == (0, [])
 assert g.search('x', get=lambda u: (_ for _ in ()).throw(OSError('boom'))) == (-1, 'boom')
+# via Tor : pas de résolution DNS locale (fuite), adresses locales en clair refusées, http aussi par Tor
+g.TOR = ('127.0.0.1', 9)
+try:
+    assert g._allowed('github.com') and g._allowed('x.onion') and g._allowed('8.8.8.8')
+    assert not any(g._allowed(h) for h in ('localhost', '127.0.0.1', '192.168.1.1', '[::1]', 'nas.local', 'intranet'))
+    assert g.read_page('http://192.168.1.1/')[0] == -1
+    import urllib.request as _ur
+    _op = _ur.build_opener(g._Redirect, _ur.ProxyHandler({}), g._TorHandler)
+    assert [type(h) for h in _op.handlers if hasattr(h, 'http_open')][0] is g._TorHandler  # http ne part pas en direct
+finally:
+    g.TOR = None
 r5 = g.report([(g.SEARCH, '"jdoe"', 0, [h[1] for h in hits], g.hits_text(hits)), (g.SEARCH, 'jdoe x', 0, [], '')], [])
 assert 'recherche web "jdoe" : 2 résultat(s)' in r5 and 'John Doe — https://github.com/jdoe : Dev & runner' in r5
 assert 'rien trouvé' in r5, r5
