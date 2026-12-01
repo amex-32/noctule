@@ -2,6 +2,14 @@
 
 ## Non publié
 
+## v3.3.0 (2026-12-01)
+
+### Assistant
+- Les réponses ne suivent plus un modèle figé (« Faits / Correspondances / Hypothèses » à chaque fois) : l'IA répond à la question posée, trie et classe les pistes, et marque les hypothèses dans le texte. Elle répond dans la langue de la question.
+- L'IA locale peut lancer elle-même les outils installés de recherche passive pour vérifier ses pistes (au plus 3 lancements par tour, 3 tours ; cible déjà présente dans la question ou l'enquête ; résultats ajoutés à l'investigation). Case à décocher et bouton « Arrêter » sur la page Assistant.
+- Les requêtes d'API interrogées par les outils (Blackbird : inscription, `email_available`, `lookup`...) ne sont plus enregistrées comme résultats ni envoyées à l'IA comme des faits (entités comprises).
+- L'IA lance d'abord les outils pour « qui est derrière », « approfondis » ou « vérifie » ; un nom d'outil approché (« Blackbird ») est reconnu, et un lancement refusé lui est renvoyé avec les noms exacts pour qu'elle corrige.
+
 ## v3.2.1 (2026-12-01)
 
 ### IA locale

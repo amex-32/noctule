@@ -671,4 +671,11 @@ EN = {
         'Experimental (MoE): reasoning, fast for its size. 32 GB RAM or 24 GB GPU.',
     "SANS RESTRICTION : ce modèle a ses filtres de refus retirés. Il peut produire du contenu dangereux ou faux sans prévenir ; vous restez responsable de son usage.":
         'UNCENSORED: this model has its refusal filters removed. It may produce dangerous or false content without warning; you remain responsible for how you use it.',
+    "Laisser l'IA lancer les outils installés pour vérifier (recherches passives, IA locale uniquement)":
+        'Let the AI run installed tools to check things (passive searches, local AI only)',
+    "L'IA lance {t} sur {v}…": 'The AI is running {t} on {v}…',
+    "Le modèle {m} analyse les résultats des outils…": 'Model {m} is analysing the tool results…',
+    "\n\n---\nOutils lancés par l'IA (résultats ajoutés à l'investigation) :\n":
+        '\n\n---\nTools run by the AI (results added to the investigation):\n',
+    "L'IA n'a pas donné de conclusion après les outils.": 'The AI gave no conclusion after running the tools.',
 }

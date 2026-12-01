@@ -45,7 +45,7 @@ def extract_links(lines):
             found.append('https://github.com/' + gh.group(1))
         for url in URL_RE.findall(line):
             found.append(url.rstrip('.,;:'))
-    return [u for u in dict.fromkeys(found) if not any(n in u for n in NOISE)]
+    return [u for u in dict.fromkeys(found) if not any(n in u for n in NOISE) and not security.endpoint_url(u)]
 
 
 def safe(text):

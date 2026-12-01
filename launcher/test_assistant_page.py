@@ -105,6 +105,20 @@ page.add_selection()
 vals = {e['value'] for e in db.entities(inv)}
 assert 'choisi' in vals and 'injecté' not in vals and page.sugs == other
 messagebox.askyesno = lambda *a, **k: True
+# l'IA lance un outil installé sur une cible connue, reçoit le résultat, puis conclut
+class FakeL:
+    TOOLS = [{'name': 'Sherlock', 'input': 'pseudo', 'folder': 'sherlock'}]
+    runs = []
+    tool_folder = staticmethod(lambda t: tmp.name)
+    normalize_target = staticmethod(lambda kind, raw: raw.strip())
+
+    @staticmethod
+    def execute(tool, raws, cancel=None):
+        FakeL.runs.append((tool['name'], raws))
+        return 0, None, ['https://github.com/john.doe']
+
+
+app.L = FakeL
 # historique re-masqué avec les secrets actuels avant envoi
 captured, real_ask = [], intel.assistant.ask
 intel.assistant.ask = lambda cfg, q, data=None, history=None, **k: captured.append((q, history)) or 'ok'
@@ -119,6 +133,29 @@ assert captured and 'S3CRET-KEY' not in str(captured), captured
 # suivi : barre visible pendant l'attente, puis durée affichée et barre masquée
 root.update()
 assert not page.prog.winfo_manager() and page.status.cget('text').startswith('Réponse reçue en'), page.status.cget('text')
+answers = iter(['Je vérifie.\n```run\n[{"tool": "Sherlock", "target": "john.doe"}, '
+                '{"tool": "Sherlock", "target": "inconnu"}]\n```', 'Profil GitHub confirmé.'])
+captured.clear()
+intel.assistant.ask = lambda cfg, q, data=None, history=None, **k: captured.append((q, k)) or next(answers)
+page.history = []
+page.q.delete('1.0', 'end')
+page.q.insert('1.0', 'approfondis')
+page.send()
+wait()
+root.update()
+assert FakeL.runs == [('Sherlock', ['john.doe'])], FakeL.runs  # « inconnu » absent des données : refusé
+assert '```run' in captured[0][1]['extra_system'] and 'github.com/john.doe' in captured[1][0]
+assert 'refusé' in captured[1][0]
+out = page.out.get('1.0', 'end')
+assert 'Profil GitHub confirmé.' in out and 'Sherlock : john.doe (1 lien(s))' in out and '```' not in out, out
+assert 'https://github.com/john.doe' in {r['value'] for r in db.results(inv)}
+page.use_tools.set(False)
+captured.clear()
+answers = iter(['```run\n[{"tool": "Sherlock", "target": "john.doe"}]\n```'])
+page.q.insert('1.0', 'encore')
+page.send()
+wait()
+assert captured[0][1]['extra_system'] == '' and len(FakeL.runs) == 1  # case décochée : aucun outil
 intel.assistant.ask, settings.ai_config = real_ask, (lambda: {'provider': ''})
 # aide grisée : la valeur reste vide, l'étiquette suit le contenu et le focus
 sv = tk.StringVar()

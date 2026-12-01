@@ -46,6 +46,23 @@ def redact_all(obj, secrets):
     return obj
 
 
+_API_HOSTS = ('api', 'auth', 'pps', 'spclient', 'graph', 'accounts', 'login')
+_API_PATH = re.compile(r'/(api|v\d+(\.\d+)?|graphql|signup|signin|login|auth|lookup|oauth)(/|\.|$)'
+                       r'|email_available|\.json$', re.I)
+
+
+def endpoint_url(url):
+    """Vrai pour une URL d'API ou de formulaire interrogée par un outil (Blackbird...), pas un profil trouvé."""
+    try:
+        p = urllib.parse.urlsplit(url)
+    except ValueError:
+        return False
+    host = (p.hostname or '').lower()
+    query = urllib.parse.unquote(p.query).lower()
+    return bool(host.split('.')[0] in _API_HOSTS or _API_PATH.search(p.path)
+                or '@' in query or 'email=' in query)
+
+
 def safe_dirname(text, limit=80):
     """Nom de dossier sans séparateur ni « . » / « .. » : une cible ne sort jamais de Reports."""
     name = re.sub(r'[^A-Za-z0-9._@+-]+', '_', text)[:limit].strip('. ')
