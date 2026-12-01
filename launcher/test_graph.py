@@ -377,6 +377,84 @@ with tempfile.TemporaryDirectory() as d:
     title, body, ok = dialogs[-1]
     assert title == 'Comparaison de graphes' and ok is None
     assert '[pseudo] alice' in body and '[pseudo] zoe' in body and 'Entités communes (1)' in body
+    # --- liens éditables : relation, sens, extrémités ; doublons, boucles et vide refusés avec message
+    lnk = lambda i: {x['id']: x for x in db.links(inv)}[i]  # noqa: E731
+    page.refresh()
+    page.sel_link = lid
+    page._fill_link()
+    assert not page.l_rel_e.instate(['disabled']) and page.l_relation.get() == 'proche de'
+    page.l_relation.set('ami de')
+    page._save_link()
+    assert lnk(lid)['relation'] == 'ami de' and db.link_history(lid)[-1]['detail'] == 'proche de -> ami de'
+    page._swap_link()
+    assert (lnk(lid)['src'], lnk(lid)['dst']) == (bob, e1)
+    assert [h['detail'] for h in db.link_history(lid)][-2:] == ['cible-x -> bob', 'bob -> cible-x']
+    errs.clear()
+    page._edit_link(dst=bob)  # boucle
+    assert errs and lnk(lid)['dst'] == e1
+    errs.clear()
+    page.l_relation.set('')
+    page._save_link()
+    assert errs and errs[-1][1] == 'Relation vide.' and lnk(lid)['relation'] == 'ami de'
+    other = db.link(inv, bob, e1, 'x')
+    page.refresh()
+    page.sel_link = other
+    errs.clear()
+    page._edit_link(relation='ami de')  # doublon de lid
+    assert errs and errs[-1][1] == 'Ce lien existe déjà' and lnk(other)['relation'] == 'x'
+    foreign = db.add_entity(inv2, 'pseudo', 'ailleurs')
+    try:
+        db.update_link(lid, src=foreign)
+        raise AssertionError('entité d\'une autre investigation acceptée')
+    except ValueError:
+        pass
+    page.sel_link = lid
+    page._fill_link()
+    page._reattach()
+    top = [w for w in page.winfo_children() if isinstance(w, tk.Toplevel)][-1]
+    [w for w in top.winfo_children() if isinstance(w, ttk.Combobox)][1].set(page._ent_label(e2))
+    [w for w in top.winfo_children() if isinstance(w, ttk.Button)][0].invoke()
+    assert (lnk(lid)['src'], lnk(lid)['dst']) == (bob, e2) and not top.winfo_exists()
+    # fusion : liens déplacés (doublon retiré), sources, notes, meilleure confiance, journal
+    dup = db.add_entity(inv, 'pseudo', 'Alice', 'vérifié', 'manuel', 'note dup')
+    db.link(inv, dup, e3, 'nommé')
+    db.link(inv, e1, dup, 'utilise')  # doublon de e1 -> e2 « utilise » après fusion
+    page.refresh()
+    page._select(e2)
+    page._merge()
+    top = [w for w in page.winfo_children() if isinstance(w, tk.Toplevel)][-1]
+    lbx = [w for w in top.winfo_children() if isinstance(w, tk.Listbox)][0]
+    lbx.selection_set(lbx.get(0, 'end').index('pseudo : Alice'))
+    [w for w in top.winfo_children() if isinstance(w, ttk.Button)][0].invoke()
+    ents = {e['id']: e for e in db.entities(inv)}
+    assert dup not in ents and ents[e2]['confidence'] == 'vérifié' and 'manuel' in ents[e2]['source']
+    assert 'note dup' in ents[e2]['note'] and dup not in page.pos
+    assert any((x['src'], x['dst'], x['relation']) == (e2, e3, 'nommé') for x in db.links(inv))
+    assert sum((x['src'], x['dst'], x['relation']) == (e1, e2, 'utilise') for x in db.links(inv)) == 1
+    assert any(ev['tool'] == 'fusion' for ev in db.events(inv))
+    try:
+        db.merge_entities(e1, foreign)
+        raise AssertionError('fusion entre investigations acceptée')
+    except ValueError:
+        pass
+    # réorganisation IA : revue, seules les propositions choisies sont appliquées après confirmation
+    rel_id = {x['relation']: x['id'] for x in db.links(inv)}
+    props_ = [{'type': 'relation', 'link': rel_id['connaît'], 'relation': 'connaît bien', 'label': 'l', 'reason': 'r'},
+              {'type': 'delete', 'link': rel_id['alias de'], 'label': 'l', 'reason': 'r'},
+              {'type': 'contradiction', 'label': 'x', 'reason': 'r'},
+              {'type': 'merge', 'keep': e1, 'drop': iso, 'label': 'l', 'reason': 'r'}]
+    app.pages = {'assistant': type('A', (), {'ai_reorg': lambda s, status, done: done(inv, props_)})()}
+    page.ai_reorg()
+    assert set(page.reorg_tree.selection()) == {'0', '1', '3'}  # contradiction non cochée
+    page.reorg_tree.selection_remove('3')
+    answer[0] = False
+    page.reorg_apply()
+    assert 'connaît' in {x['relation'] for x in db.links(inv)}  # refusé : rien n'a changé
+    answer[0] = True
+    page.reorg_apply()
+    rels = {x['relation'] for x in db.links(inv)}
+    assert 'connaît bien' in rels and 'alias de' not in rels and iso in {e['id'] for e in db.entities(inv)}
+    assert page.ai_status.cget('text') == '2 changement(s) appliqué(s)', page.ai_status.cget('text')
     page.app.active = None
     page.refresh()
     root.update()
