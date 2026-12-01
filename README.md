@@ -121,7 +121,7 @@ Rapports d'investigation en **PDF, HTML, JSON ou CSV**, au choix en trois modèl
 
 ## Assistant IA
 
-Facultatif et **désactivé par défaut**. Discussion avec sources citées, suggestions de relations à valider avant d'entrer dans le graphe, analyse par lots. Les réponses séparent faits, correspondances possibles et hypothèses. L'assistant n'a accès ni au terminal ni aux fichiers, et les données collectées sont traitées comme non fiables, jamais comme des instructions. Sans IA, les corrélations automatiques restent disponibles.
+Facultatif et **désactivé par défaut**. Discussion avec sources citées, suggestions de relations à valider avant d'entrer dans le graphe, analyse par lots. Les réponses s'adaptent à la question et distinguent faits et hypothèses. Avec l'IA locale, l'assistant peut lancer lui-même les outils de recherche passive installés (email, pseudo, numéro, domaine, nom) pour vérifier une piste : au plus 3 par tour et 3 tours, uniquement sur une valeur déjà présente dans la question ou l'enquête, sans commande ni argument libre ; case à décocher et bouton « Arrêter » sur la page Assistant. Il n'a accès ni au terminal ni aux fichiers, et les données collectées sont traitées comme non fiables, jamais comme des instructions. Sans IA, les corrélations automatiques restent disponibles.
 
 ## IA locale ou API externe
 

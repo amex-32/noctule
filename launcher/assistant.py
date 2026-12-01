@@ -163,7 +163,8 @@ def _http_message(e, key):
     return _clean(tr('Erreur HTTP {code}', code=e.code) + (f" : {detail[:300]}" if detail else ''), key)
 
 
-def ask(cfg, question, data=None, post=None, history=None):
+def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
+    """extra_system : consigne ajoutée au prompt système (outils que l'IA peut lancer)."""
     if not enabled(cfg):
         raise AssistantError(tr("Assistant désactivé : choisissez un fournisseur dans les réglages."))
     name, key = _name(cfg), (cfg.get('api_key') or '').strip()
@@ -172,6 +173,7 @@ def ask(cfg, question, data=None, post=None, history=None):
     base, model, text = _endpoint(cfg), _model(cfg), _user_text(question, data)
     if is_external(cfg) and not base.lower().startswith('https://'):
         raise AssistantError(tr("Service externe : une adresse https est obligatoire."))
+    system = SYSTEM_PROMPT + (extra_system or '')
     headers = {'content-type': 'application/json'}
     hist, now = _history(history), {'role': 'user', 'content': text}
     if name == 'anthropic':
@@ -179,16 +181,16 @@ def ask(cfg, question, data=None, post=None, history=None):
             hist.pop(0)
         url = base + '/v1/messages'
         headers.update({'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION})
-        body = {'model': model, 'max_tokens': 4096, 'system': SYSTEM_PROMPT, 'messages': hist + [now]}
+        body = {'model': model, 'max_tokens': 4096, 'system': system, 'messages': hist + [now]}
     elif name == 'local':  # API native d'Ollama ; une ancienne adresse en /v1 reste acceptée
         url = (base[:-3] if base.endswith('/v1') else base) + '/api/chat'
         body = {'model': model, 'stream': False, 'keep_alive': (cfg.get('keep_alive') or '').strip() or '5m',
-                'messages': [{'role': 'system', 'content': SYSTEM_PROMPT}] + hist + [now]}
+                'messages': [{'role': 'system', 'content': system}] + hist + [now]}
     else:
         url = base + '/chat/completions'
         if key:
             headers['Authorization'] = 'Bearer ' + key
-        body = {'model': model, 'messages': [{'role': 'system', 'content': SYSTEM_PROMPT}] + hist + [now]}
+        body = {'model': model, 'messages': [{'role': 'system', 'content': system}] + hist + [now]}
     try:
         wait = LOCAL_TIMEOUT if name == 'local' else TIMEOUT
         raw = (post or (lambda u, h, b: _real_post(u, h, b, wait)))(url, headers, json.dumps(body).encode('utf-8'))

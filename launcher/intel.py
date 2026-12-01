@@ -11,6 +11,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 from urllib.parse import urlparse
 
+import agent
 import analysis
 import assistant
 import enrich
@@ -685,12 +686,18 @@ class AssistantPage(ttk.Frame):
         self.attach = tk.BooleanVar(value=True)
         self.chk = ttk.Checkbutton(p, text=tr("Joindre les données de l'investigation active"), variable=self.attach)
         self.chk.pack(anchor='w')
+        self.use_tools = tk.BooleanVar(value=True)
+        self.tools_chk = ttk.Checkbutton(p, variable=self.use_tools, text=tr(
+            "Laisser l'IA lancer les outils installés pour vérifier (recherches passives, IA locale uniquement)"))
+        self.tools_chk.pack(anchor='w')
         bar = ttk.Frame(p)
         bar.pack(fill='x', pady=6)
         self.send_btn = ttk.Button(bar, text=tr('Envoyer'), style='Accent.TButton', command=self.send)
         self.send_btn.pack(side='left')
         ttk.Button(bar, text=tr('Effacer'), command=self.clear).pack(side='left', padx=6)
         ttk.Button(bar, text=tr('Nouvelle discussion'), command=self.new_chat).pack(side='left')
+        self.stop_btn = ttk.Button(bar, text=tr('Arrêter'), command=self.cancel.set, state='disabled')
+        self.stop_btn.pack(side='left', padx=(6, 0))
         self.notes_btn = ttk.Button(bar, text=tr('Ajouter aux notes'), command=self.to_notes, state='disabled')
         self.notes_btn.pack(side='left', padx=6)
         self.prog = ttk.Progressbar(bar, mode='indeterminate', length=110)  # visible seulement pendant l'attente
@@ -795,6 +802,7 @@ class AssistantPage(ttk.Frame):
         """Investigation choisie : active envoi et analyses ; sinon message explicite."""
         has = self._has_inv()
         self.chk.configure(state='normal' if has else 'disabled')
+        self.stop_btn.configure(state='normal' if self.busy else 'disabled')
         for b in (self.send_btn, self.corr_btn, self.ai_btn):
             b.configure(state='normal' if has and not self.busy else 'disabled')
         if has:
@@ -912,7 +920,10 @@ class AssistantPage(ttk.Frame):
         hist = [{'role': m['role'], 'content': security.redact(m['content'], secrets)} for m in self.history]
         if not self._confirm_external(cfg, assistant.payload_preview(cfg, question, data, hist)):
             return
+        tools = self._agent_tools(cfg) if data is not None else []
+        self.cancel.clear()
         self.busy = True
+        self.stop_btn.configure(state='normal')
         self.asked_inv = active
         self.send_btn.configure(state='disabled')
         self.notes_btn.configure(state='disabled')
@@ -924,13 +935,63 @@ class AssistantPage(ttk.Frame):
                       q=question, v=tr('{n} élément(s)', n=n) if data else tr('aucune'), m=self.model_name)
                    + (tr('\n3. En local, le premier appel charge le modèle en mémoire : de 30 s à plusieurs minutes (arrêt après {v} min).', v=assistant.LOCAL_TIMEOUT // 60) if cfg.get('provider') == 'local' else ''))
         self._tick()
-        threading.Thread(target=self._work, args=(cfg, question, data, active, hist), daemon=True).start()
+        threading.Thread(target=self._work, args=(cfg, question, data, active, hist, tools), daemon=True).start()
 
-    def _work(self, cfg, question, data, active, hist):
+    def _agent_tools(self, cfg):
+        """Outils que l'IA peut lancer : IA locale seulement (rien n'est envoyé ailleurs sans relecture)."""
+        if not self.use_tools.get() or assistant.is_external(cfg):
+            return []
+        L, state = self.app.L, plugins.load_state()
+        return agent.usable(L.TOOLS, lambda t: plugins.is_enabled(state, t['name'])
+                            and (not t.get('folder') or os.path.isdir(L.tool_folder(t))))
+
+    def _run_tool(self, tool, target, inv_id):
+        """Lance un outil comme la page Outils (rapport, résultats, chronologie). Retourne (code, liens)."""
+        db = self.app.db
+        try:
+            db.event(inv_id, 'lancement', tool['name'], f'Cible : {target} (assistant)')
+            rc, path, links = self.app.L.execute(tool, [target], cancel=self.cancel)
+        except Exception:
+            self.app.log.exception('Assistant : %s', tool['name'])
+            return -1, []
+        try:
+            db.event(inv_id, 'fin', tool['name'], f'Code {rc}, {len(links)} lien(s)')
+            db.add_results(inv_id, tool['name'], links)
+            if path:
+                db.add_report(inv_id, tool['name'], path)
+        except Exception:
+            self.app.log.exception('Base de données : résultats de %s', tool['name'])
+        return rc, links
+
+    def _work(self, cfg, question, data, active, hist, tools=()):
         app = self.app
         try:
-            res = assistant.ask(cfg, question, data, history=hist)
-            app.ui(self._ok, cfg, question, res, active, data)
+            extra = agent.prompt(tools) if tools else ''
+            res, ran = assistant.ask(cfg, question, data, history=hist, extra_system=extra), []
+            if tools and active:
+                conv = hist + [{'role': 'user', 'content': assistant._user_text(question, data)}]
+                known, done = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set()
+                for _ in range(agent.MAX_ROUNDS):
+                    todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
+                    if not todo or self.cancel.is_set():
+                        break
+                    runs = []
+                    for tool, target in todo:
+                        if self.cancel.is_set():
+                            break
+                        app.ui(self._step, tr("L'IA lance {t} sur {v}…", t=tool['name'], v=target))
+                        rc, links = self._run_tool(tool, target, active)
+                        done.add((tool['name'], target))
+                        runs.append((tool['name'], target, rc, links))
+                    msg = security.redact(agent.report(runs, refused), app.secrets())
+                    known += '\n' + msg  # une trouvaille peut être approfondie au tour suivant
+                    conv += [{'role': 'assistant', 'content': res}]
+                    app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
+                    res = assistant.ask(cfg, msg, None, history=conv, extra_system=extra)
+                    conv += [{'role': 'user', 'content': msg}]
+                    ran += runs
+            final = agent.strip(res) or tr("L'IA n'a pas donné de conclusion après les outils.")
+            app.ui(self._ok, cfg, question, final, active, data, ran)
         except assistant.AssistantError as e:
             app.ui(self._fail, security.redact(str(e), app.secrets()))
         except Exception as e:
@@ -953,11 +1014,21 @@ class AssistantPage(ttk.Frame):
             self._sync()
             self.status.configure(text='')
 
-    def _ok(self, cfg, question, res, active, data=None):
+    def _step(self, text):
+        if _alive(self):
+            self.out.configure(state='normal')
+            self.out.insert('end', '\n' + text)
+            self.out.see('end')
+            self.out.configure(state='disabled')
+
+    def _ok(self, cfg, question, res, active, data=None, ran=()):
         self._end()
         if not _alive(self):
             return
         self.answer = security.redact(res, self.app.secrets())
+        if ran:
+            self.answer += tr("\n\n---\nOutils lancés par l'IA (résultats ajoutés à l'investigation) :\n") + '\n'.join(
+                f'- {n} : {t} ({len(l)} lien(s))' if rc == 0 else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
         self.history = self.history[-assistant.HISTORY_MAX:]
         text = f'{self.BANNER}\n\n{self.answer}'
