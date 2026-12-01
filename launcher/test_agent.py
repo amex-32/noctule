@@ -114,4 +114,22 @@ assert g.verdict(0, 'titre : jdoe\nBio' + ' x' * 400 + ' page not found') == 'lu
 r4 = g.report([(g.READ, 'https://a.b/u/jdoe', -1, [], 'HTTP 404'), (g.READ, 'https://c.d/jdoe', 0, [], '')], [])
 assert 'COMPTE ABSENT' in r4 and '0 profil(s) lu(s)' in r4 and 'Aucun profil' in r4, r4
 assert 'Aucun profil' not in g.report([(g.READ, 'https://a.b/jdoe', 0, [], 'titre : jdoe')], [])
+# anti-boucle : doublons normalisés, sites en échec écartés, journal des actions faites
+dup = '```run\n[{"read": "https://GitHub.com/jdoe/#bio"}, {"search": "JDoe Lyon"}]\n```'
+assert g.parse(dup, use, norm, known3, done={(g.READ, 'https://github.com/jdoe'), (g.SEARCH, 'jdoe lyon')})[0] == []
+ok6, ref6 = g.parse(reads, use, norm, known3, (), {'evil.example'})
+assert ok6 == [(g.READ, 'https://github.com/jdoe')] and 'change de source' in str(ref6), ref6
+fails = {}
+for _ in range(g.BAD_HOST):
+    bh = g.bad_hosts([(g.READ, 'https://x.io/a', -1, [], 'HTTP 403'), (g.READ, 'https://ok.io/', 0, [], 'titre : jdoe')], fails)
+assert bh == {'x.io'}, (bh, fails)
+seen = set()
+assert g.novelty([(g.SEARCH, 'q', 0, ['https://a/1', 'https://a/2/'], '')], seen) == 2
+assert g.novelty([(g.SEARCH, 'q2', 0, ['https://a/2'], ''), (g.READ, 'https://a/1', 0, [], 'HTTP 404')], seen) == 0
+assert g.novelty([(g.READ, 'https://b/jdoe', 0, [], 'titre : jdoe')], seen) == 1
+assert g.journal(set()) == '' and 'Sherlock : jdoe' in g.journal({('Sherlock', 'jdoe')})
+assert '(+5 autres)' in g.journal({('S', str(i)) for i in range(35)})
+r7 = g.report([(g.SEARCH, 'q', 0, [], '')], [], done_text='Déjà fait (ne pas refaire) : X', stall=True)
+assert r7.index('Déjà fait') < r7.index('recherche web'), r7
+assert 'FAITS' in g.REVIEW and 'run' in g.REVIEW
 print('OK - agent')
