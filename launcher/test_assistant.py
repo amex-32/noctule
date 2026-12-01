@@ -60,8 +60,19 @@ c = []
 assert a.ask({'provider': 'local'}, 'q', post=fake({'message': {'content': 'x'}}, c)) == 'x'
 url, h, b = c[0]
 assert url == 'http://localhost:11434/api/chat' and 'Authorization' not in h and b['model'] == 'qwen3:8b'
-assert b['stream'] is False and b['keep_alive'] == '5m' and b['messages'][0]['role'] == 'system'
-assert b['options']['num_ctx'] == a.NUM_CTX  # contexte élargi : Ollama coupe sinon à 2-4k jetons
+assert b['stream'] is True and b['keep_alive'] == '5m' and b['messages'][0]['role'] == 'system'
+assert b['options']['num_ctx'] >= 8192  # contexte élargi (selon la RAM) : Ollama coupe sinon à 2-4k jetons
+assert a.num_ctx({'num_ctx': '24576'}) == 24576 and a.num_ctx({'num_ctx': '99'}) in (8192, a.NUM_CTX, 32768)
+_flux = (b'{"message": {"content": "", "thinking": "hmm"}, "done": false}\n'
+         b'{"message": {"content": "Bon"}, "done": false}\n{"message": {"content": "jour"}, "done": false}\n'
+         b'{"message": {"content": ""}, "done": true, "eval_count": 20, "eval_duration": 2000000000, "load_duration": 3e9}\n')
+assert a.ask({'provider': 'local'}, 'q', post=lambda *x: _flux) == 'Bonjour'  # flux : morceaux recollés, réflexion ignorée
+assert a.LAST_STATS == {'tokens': 20, 'tok_s': 10.0, 'load_s': 3.0}, a.LAST_STATS
+try:
+    a.ask({'provider': 'local'}, 'q', post=lambda *x: b'{"error": "model runner crashed"}\n')
+    raise AssertionError('erreur en flux ignorée')
+except a.AssistantError as e:
+    assert 'crashed' in str(e)
 assert b['think'] is True  # mode réflexion actif, le raisonnement <think> est retiré de la réponse
 _sent = []
 def _old_ollama(u, h, body):

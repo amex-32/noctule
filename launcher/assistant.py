@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
+import hardware
 import security
 from i18n import tr
 
@@ -16,9 +17,40 @@ PROVIDERS = {
 }
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 120
-LOCAL_TIMEOUT = 600  # Ollama : chargement du modèle + réponse entière (stream désactivé), lent sans GPU
+LOCAL_TIMEOUT = 600  # Ollama : délai sans aucun jeton reçu (chargement du modèle compris) ; la réponse arrive en flux
 
-NUM_CTX = 16384  # fenêtre de contexte demandée au modèle local
+NUM_CTX = 16384  # fenêtre de contexte par défaut du modèle local
+LAST_STATS = {}  # dernier appel local : jetons générés, jetons/s, chargement (s)
+_ctx_auto = []
+
+
+def num_ctx(cfg):
+    """Contexte demandé à Ollama : réglage ai.num_ctx, sinon selon la RAM (plus de contexte = plus de mémoire)."""
+    v = str((cfg or {}).get('num_ctx') or '').strip()
+    if v.isdigit() and 2048 <= int(v) <= 131072:
+        return int(v)
+    if not _ctx_auto:
+        total = hardware.memory()[0] or 0
+        _ctx_auto.append(8192 if total and total < 12 * 1024 ** 3 else 32768 if total >= 30 * 1024 ** 3 else NUM_CTX)
+    return _ctx_auto[0]
+
+
+def _ollama_text(raw):
+    """Réponse d'Ollama, en flux (une ligne JSON par morceau) ou d'un bloc ; garde les mesures de vitesse."""
+    out, stats = [], {}
+    for line in raw.decode('utf-8').splitlines():
+        if not line.strip():
+            continue
+        j = json.loads(line)
+        if j.get('error'):
+            raise AssistantError(tr('Ollama : {v}', v=str(j['error'])[:300]))
+        out.append(j['message'].get('content') or '')  # message.thinking (réflexion) ignoré
+        if j.get('done') and j.get('eval_duration'):
+            stats = {'tokens': j.get('eval_count', 0), 'tok_s': round(j.get('eval_count', 0) / (j['eval_duration'] / 1e9), 1),
+                     'load_s': round((j.get('load_duration') or 0) / 1e9, 1)}
+    LAST_STATS.clear()
+    LAST_STATS.update(stats)
+    return ''.join(out)
 SYSTEM_PROMPT = (
     "Tu es un analyste OSINT qui aide sur une enquête autorisée. "
     "Réponds d'abord à la question posée, directement et de façon adaptée : pas de plan imposé, "
@@ -197,8 +229,9 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
     elif name == 'local':  # API native d'Ollama ; une ancienne adresse en /v1 reste acceptée
         url = (base[:-3] if base.endswith('/v1') else base) + '/api/chat'
         # Ollama coupe sans prévenir au-delà de 2-4k jetons par défaut : l'enquête et les résultats d'outils n'y tiennent pas
-        body = {'model': model, 'stream': False, 'keep_alive': (cfg.get('keep_alive') or '').strip() or '5m',
-                'options': {'num_ctx': NUM_CTX}, 'think': True,  # qwen3, deepseek : réflexion avant de répondre (plus lent, enquête plus solide)
+        # flux : le délai compte depuis le dernier jeton reçu, pas depuis l'envoi (longues réflexions sur CPU)
+        body = {'model': model, 'stream': True, 'keep_alive': (cfg.get('keep_alive') or '').strip() or '5m',
+                'options': {'num_ctx': num_ctx(cfg)}, 'think': True,  # qwen3, deepseek : réflexion avant de répondre (plus lent, enquête plus solide)
                 'messages': [{'role': 'system', 'content': system}] + hist + [now]}
     else:
         url = base + '/chat/completions'
@@ -227,11 +260,11 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
         hint = tr(' Le modèle local a mis plus de {m} min : essayez un modèle plus léger (page IA locale).', m=LOCAL_TIMEOUT // 60) if name == 'local' else ''
         raise AssistantError(tr("Délai dépassé ou service injoignable.") + hint) from None
     try:
-        j = json.loads(raw.decode('utf-8'))
+        j = None if name == 'local' else json.loads(raw.decode('utf-8'))
         if name == 'anthropic':
             out = ''.join(b.get('text', '') for b in j['content'] if b.get('type') == 'text')
         elif name == 'local':
-            out = j['message']['content']
+            out = _ollama_text(raw)
         else:
             out = j['choices'][0]['message']['content']
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):

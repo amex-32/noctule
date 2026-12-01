@@ -138,7 +138,7 @@ assert captured and 'S3CRET-KEY' not in str(captured), captured
 root.update()
 assert not page.prog.winfo_manager() and page.status.cget('text').startswith('Réponse reçue en'), page.status.cget('text')
 answers = iter(['Je vérifie.\n```run\n[{"tool": "Sherlock", "target": "john.doe"}, '
-                '{"tool": "Sherlock", "target": "inconnu"}]\n```', 'Profil GitHub confirmé.'])
+                '{"tool": "Sherlock", "target": "inconnu"}]\n```', 'Profil probable.', 'Profil GitHub confirmé.'])
 captured.clear()
 intel.assistant.ask = lambda cfg, q, data=None, history=None, **k: captured.append((q, k)) or next(answers)
 page.history = []
@@ -150,6 +150,7 @@ root.update()
 assert FakeL.runs == [('Sherlock', ['john.doe'])], FakeL.runs  # « inconnu » absent des données : refusé
 assert '```run' in captured[0][1]['extra_system'] and 'github.com/john.doe' in captured[1][0]
 assert 'refusé' in captured[1][0]
+assert captured[-1][0] == intel.agent.REVIEW  # relecture critique avant la réponse finale
 out = page.out.get('1.0', 'end')
 assert 'Profil GitHub confirmé.' in out and 'Sherlock : john.doe (1 lien(s))' in out and '```' not in out, out
 assert 'https://github.com/john.doe' in {r['value'] for r in db.results(inv)}

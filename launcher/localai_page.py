@@ -2,13 +2,15 @@
 import os
 import re
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
 import webbrowser
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import hardware
+import heretic
 import local_ai
 import model_catalog
 import settings
@@ -77,6 +79,25 @@ class LocalAIPage(ttk.Frame):
         lk = ttk.Label(ob, text=tr('Page officielle'), style='Link.TLabel', cursor='hand2')
         lk.pack(side='left', padx=10)
         lk.bind('<Button-1>', lambda e: webbrowser.open(local_ai.DOWNLOAD_PAGE))
+        self.eng_bar = ttk.Frame(self)
+        self.eng_bar.pack(fill='x', padx=16, pady=(8, 0))
+        ttk.Label(self.eng_bar, text=tr('Moteur :')).pack(side='left')
+        self.engine = tk.StringVar(value=heretic.engine(settings.ai_config()))
+        for val, txt in (('ollama', tr('Ollama seul')), ('both', tr('Ollama + Heretic')), ('heretic', tr('Heretic seul'))):
+            ttk.Radiobutton(self.eng_bar, text=txt, value=val, variable=self.engine,
+                            command=self.set_engine).pack(side='left', padx=6)
+        self.her = ttk.LabelFrame(self, text=tr('Heretic (préparation de modèles, optionnel)'))
+        self.her_txt = ttk.Label(self.her, text='', style='Muted.TLabel', wraplength=980, justify='left')
+        self.her_txt.pack(anchor='w', padx=8, pady=(4, 0))
+        hb = ttk.Frame(self.her)
+        hb.pack(fill='x', padx=8, pady=4)
+        for text, cmd in ((tr('Vérifier'), self.heretic_check), (tr('Installer Heretic'), self.heretic_install),
+                          (tr('Préparer un modèle…'), self.heretic_prepare), (tr('Importer dans Ollama…'), self.heretic_import)):
+            ttk.Button(hb, text=text, command=cmd).pack(side='left', padx=(0, 6))
+        hl = ttk.Label(hb, text=tr('Page officielle'), style='Link.TLabel', cursor='hand2')
+        hl.pack(side='left', padx=10)
+        hl.bind('<Button-1>', lambda e: webbrowser.open(heretic.PAGE))
+        self._engine_view()
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
                                           show='tree headings', height=9)
         self.tree.heading('#0', text='')
@@ -92,6 +113,7 @@ class LocalAIPage(ttk.Frame):
         self.btn = {}
         for key, text, cmd in (('pull', tr('Télécharger'), self.pull), ('cancel', tr('Annuler'), self.cancel_op),
                                ('del', tr('Supprimer'), self.remove), ('use', tr('Utiliser'), self.use),
+                               ('plan', tr('Pour la planification'), self.use_plan),
                                ('test', tr('Tester'), self.test), ('unload', tr('Libérer la mémoire'), self.unload),
                                ('lic', tr('Licence'), self.open_license)):
             self.btn[key] = ttk.Button(bar, text=text, command=cmd,
@@ -269,7 +291,7 @@ class LocalAIPage(ttk.Frame):
             return 'normal' if c else 'disabled'
         self.btn['pull'].configure(state=on(free and st['ver'] and not have and model_catalog.by_tag(tag or '')))
         self.btn['cancel'].configure(state=on(self.busy and self.cancel))
-        for k in ('del', 'use', 'test'):
+        for k in ('del', 'use', 'plan', 'test'):
             self.btn[k].configure(state=on(free and have))
         self.btn['unload'].configure(state=on(free and have and st['ver']))
         self.btn['lic'].configure(state=on(model_catalog.by_tag(tag or '')))
@@ -449,6 +471,124 @@ class LocalAIPage(ttk.Frame):
         tag = self._sel()
         if tag:
             self._run(lambda: local_ai.unload(self.base, tag), lambda r, e: self._say(e or tr('Mémoire libérée.')))
+
+    def use_plan(self):
+        """Modèle léger pour les tours de l'agent (choix des recherches) ; le modèle principal garde l'analyse."""
+        tag = self._sel()
+        if not tag:
+            return
+        same = tag == settings.ai_config()['model']
+        try:
+            settings.put('ai', 'plan_model', '' if same else tag)
+        except (ValueError, OSError) as e:
+            self.app.log.error('réglages : %s', e)
+            return messagebox.showerror(tr('IA locale'), tr("Impossible d'enregistrer le réglage."))
+        self._say(tr('Planification : même modèle que l’analyse.') if same else
+                  tr("Planification de l'agent confiée à {tag} ; l'analyse finale reste au modèle principal.", tag=tag))
+
+    # --- Heretic (optionnel, jamais lancé sans clic)
+    def set_engine(self):
+        try:
+            settings.put('ai', 'engine', self.engine.get())
+        except (ValueError, OSError) as e:
+            self.app.log.error('réglages : %s', e)
+            return messagebox.showerror(tr('IA locale'), tr("Impossible d'enregistrer le réglage."))
+        self._engine_view()
+
+    def _engine_view(self):
+        e = self.engine.get()
+        if e == 'ollama':
+            return self.her.pack_forget()
+        self.her.pack(fill='x', padx=16, pady=(8, 0), after=self.eng_bar)
+        note = tr("Heretic ne répond pas aux questions : il retire les refus d'un modèle Hugging Face et l'enregistre "
+                  "dans un dossier. Sonar l'utilise ensuite via « Importer dans Ollama… ».")
+        if e == 'heretic':
+            note += ' ' + tr("Sans Ollama, servez ce dossier avec un serveur local compatible OpenAI et réglez l'assistant "
+                             "sur le fournisseur openai avec une adresse http://localhost:…")
+        self.her_txt.configure(text=note)
+
+    def heretic_check(self):
+        self._say(tr('Vérification de Heretic…'))
+        self._run(heretic.detect, lambda r, e: self._say(e or self._her_state(r)))
+
+    def _her_state(self, r):
+        out = [tr('Heretic installé : {v}.', v=r['bin']) if r['bin'] else tr('Heretic non installé.')]
+        if 'python' in r['problems']:
+            out.append(tr('Python {v} ou plus requis (actuel : {v2}).', v='.'.join(map(str, heretic.MIN_PY)),
+                          v2='.'.join(map(str, sys.version_info[:2]))))
+        if 'torch' in r['problems']:
+            out.append(tr('PyTorch absent (installé avec Heretic).'))
+        elif 'gpu' in r['problems']:
+            out.append(tr('PyTorch {v} sans GPU (CUDA ou Metal) : la préparation prendra des heures.', v=r['torch']))
+        else:
+            out.append(tr('PyTorch {v}, accélération {v2}.', v=r['torch'], v2=r['gpu']))
+        return ' '.join(out)
+
+    def _console(self, args, cwd, msg):
+        try:
+            self.app.L.open_console(args, cwd)
+            self._say(msg)
+        except Exception as e:
+            self.app.log.error('terminal : %s', e)
+            messagebox.showerror(tr('IA locale'), tr("Impossible d'ouvrir un terminal. Lancez à la main : {v}", v=' '.join(args)))
+
+    def heretic_install(self):
+        if heretic.find():
+            return self._say(tr("Heretic est déjà installé. Rien n'est réinstallé."))
+        args = heretic.install_args()
+        if not messagebox.askyesno(tr('Installer Heretic'), tr(
+                "Heretic sera installé avec pip dans ce Python ({v}). Il télécharge PyTorch et d'autres paquets "
+                "(plusieurs Go). Licence AGPL-3.0 ; le dépôt est archivé (plus de mises à jour).\n\n"
+                "Commande : {v2}\n\nContinuer ?", v=sys.executable, v2=' '.join(args))):
+            return
+        self._console(args, os.path.expanduser('~'), tr("Terminal ouvert. Quand c'est fini, cliquez sur « Vérifier »."))
+
+    def heretic_prepare(self):
+        exe = heretic.find()
+        if not exe:
+            return messagebox.showinfo(tr('Heretic'), tr("Heretic n'est pas installé : cliquez sur « Installer Heretic »."))
+        mid = simpledialog.askstring(tr('Préparer un modèle'), tr(
+            'Modèle Hugging Face à préparer (ex. Qwen/Qwen3-4B-Instruct-2507) :'), parent=self)
+        if not mid:
+            return
+        try:
+            args = heretic.prepare_args(mid, exe)
+        except ValueError:
+            return messagebox.showerror(tr('Heretic'), tr('Identifiant invalide : attendu « éditeur/modèle ».'))
+        if not messagebox.askyesno(tr('Préparer un modèle'), tr(
+                "Heretic va télécharger {v} depuis Hugging Face puis le modifier (retrait des refus). Le modèle "
+                "obtenu peut produire du contenu dangereux ou faux ; vous restez responsable de son usage. "
+                "Compter de 30 min (GPU) à plusieurs heures (CPU).\n\nÀ la fin, choisissez « Save the model to a "
+                "local folder », puis utilisez « Importer dans Ollama… ».\n\nContinuer ?", v=mid)):
+            return
+        self._console(args, self.home or os.path.expanduser('~'), tr('Heretic tourne dans le terminal (questions en anglais).'))
+
+    def heretic_import(self):
+        ollama = local_ai.find_binary(self.home)
+        if not ollama or not self.state['ver']:
+            return messagebox.showinfo(tr('Heretic'), tr("Ollama doit être installé et démarré pour importer un modèle."))
+        folder = filedialog.askdirectory(title=tr('Dossier du modèle enregistré par Heretic'), parent=self)
+        if not folder:
+            return
+        arch, err = heretic.check_folder(folder)
+        if err:
+            return messagebox.showerror(tr('Heretic'), {
+                'config': tr('config.json introuvable : ce dossier ne contient pas de modèle.'),
+                'weights': tr('Aucun fichier .safetensors : fusionnez et enregistrez le modèle complet dans Heretic.'),
+                'arch': tr("Architecture {v} non importable par Ollama : servez-la avec un serveur compatible OpenAI.", v=arch),
+            }[err])
+        name = simpledialog.askstring(tr('Importer dans Ollama'), tr('Nom du modèle dans Ollama (ex. qwen3-heretic:4b) :'),
+                                      parent=self)
+        if not name:
+            return
+        try:
+            args, _ = heretic.import_args(folder, name.strip().lower(), ollama)
+        except ValueError:
+            return messagebox.showerror(tr('Heretic'), tr('Nom invalide (lettres minuscules, chiffres, . _ - et :).'))
+        if messagebox.askyesno(tr('Importer dans Ollama'), tr(
+                "Ollama va convertir {v} ({v2}) en {v3}, quantifié en q4_K_M (plusieurs Go sur le disque).\n\n"
+                "Commande : {v4}\n\nContinuer ?", v=folder, v2=arch, v3=name, v4=' '.join(args))):
+            self._console(args, os.path.expanduser('~'), tr("Import en cours dans le terminal. Ensuite, cliquez sur « Actualiser »."))
 
     # --- dossier des modèles
     def choose_models(self):
