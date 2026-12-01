@@ -196,6 +196,11 @@ _ABSENT = re.compile(r"not found|doesn.t exist|does not exist|no longer (availab
                      r"\b404\b|suspended|suspendu|gesperrt", re.I)
 
 
+# page anti-robot (Cloudflare, défi client...) : le profil n'a pas été vu
+_WALL = re.compile(r"client challenge|just a moment|attention required|checking your browser|verify you are human|"
+                   r"captcha|access denied|accès refusé|are you a robot", re.I)
+
+
 def verdict(rc, text):
     """'absent' (le compte n'existe pas : faux positif), 'bloqué', 'vide' (page en JavaScript) ou 'lu'."""
     if rc != 0:
@@ -204,11 +209,12 @@ def verdict(rc, text):
     if not ''.join(lines).strip():
         return 'vide'
     # en-tête (titre, méta) et début du texte : une page de profil normale n'y parle pas d'erreur
-    return 'absent' if _ABSENT.search('\n'.join(lines[:-1]) + ' ' + lines[-1][:600]) else 'lu'
+    head = '\n'.join(lines[:-1]) + ' ' + lines[-1][:600]
+    return 'bloqué' if _WALL.search(head) else 'absent' if _ABSENT.search(head) else 'lu'
 
 
 _SAY = {'absent': "COMPTE ABSENT : faux positif de l'outil, ce n'est pas un compte de la cible",
-        'bloqué': 'non vérifiable (accès refusé)', 'vide': 'non vérifiable (page chargée en JavaScript)'}
+        'bloqué': 'non vérifiable (accès refusé ou page anti-robot)', 'vide': 'non vérifiable (page chargée en JavaScript)'}
 
 
 def read_page(url, get=None):

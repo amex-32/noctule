@@ -1044,9 +1044,12 @@ class AssistantPage(ttk.Frame):
             return
         self.answer = security.redact(res, self.app.secrets())
         if ran:
-            pages = {'absent': tr("compte absent : faux positif de l'outil"), 'bloqué': tr('accès refusé, non vérifié'),
+            pages = {'absent': tr("compte absent : faux positif de l'outil"), 'bloqué': tr('accès refusé ou anti-robot, non vérifié'),
                      'vide': tr('page en JavaScript, non vérifiée'), 'lu': tr('profil lu')}
-            self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + '\n'.join(
+            v = [l for n, _, _, l in ran if n == agent.READ]
+            bilan = tr("Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n",
+                       a=v.count('lu'), b=v.count('absent'), c=len(v) - v.count('lu') - v.count('absent')) if v else ''
+            self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + bilan + '\n'.join(
                 f'- {n} : {t} ({pages[l]})' if n == agent.READ else f'- {n} : {t} ({len(l)} lien(s))' if rc == 0
                 else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]

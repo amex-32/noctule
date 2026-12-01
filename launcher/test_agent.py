@@ -73,6 +73,7 @@ assert g.auto_reads({}) == []
 assert 'Sonar a lu pour toi' in g.report([], [], auto=True) and 'Sonar a lu' not in g.report([], [])
 # verdict de page : un faux positif d'outil n'est pas un compte de la cible
 assert g.verdict(-1, 'HTTP 404') == 'absent' and g.verdict(-1, 'HTTP 403') == 'bloqué'
+assert g.verdict(0, 'titre : Client Challenge\nClient Challenge A required part') == 'bloqué'
 assert g.verdict(0, '') == 'vide' and g.verdict(0, 'titre : jdoe\nBio : dev à Lyon') == 'lu'
 assert g.verdict(0, 'titre : Profil\nMenu Login Dieses Profil ist nicht verfügbar') == 'absent'
 assert g.verdict(0, 'titre : jdoe\nBio' + ' x' * 400 + ' page not found') == 'lu'  # loin dans le texte : ignoré

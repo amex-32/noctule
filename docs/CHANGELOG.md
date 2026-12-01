@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- IA locale : le mode réflexion (qwen3, deepseek) est coupé pour l'enquête ; une enquête en plusieurs tours prend beaucoup moins de temps. Un Ollama qui refuse l'option reçoit la requête sans elle.
+- Assistant : les pages anti-robot (Cloudflare, « Client Challenge »…) comptent comme non vérifiées, plus comme profils lus ; le pied de réponse résume les pages lues (profils lus, comptes absents, non vérifiables).
+
 ## v3.4.2 (2026-12-01)
 
 - Assistant : chaque page lue reçoit un verdict (profil lu, compte absent, accès refusé, page en JavaScript). Les comptes absents sont signalés comme faux positifs des outils, au modèle comme dans le pied de réponse ; sans profil confirmé, le modèle doit le dire au lieu d'inventer des comptes.

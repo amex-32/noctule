@@ -614,7 +614,9 @@ EN = {
     '{n} élément(s)': '{n} item(s)',
     'aucune': 'none',
     "compte absent : faux positif de l'outil": 'account not found: tool false positive',
-    'accès refusé, non vérifié': 'access denied, not verified',
+    'accès refusé ou anti-robot, non vérifié': 'access denied or bot check, not verified',
+    'Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n':
+        'Pages read: {a} profile(s) read, {b} account(s) not found, {c} not verifiable.\n',
     'page en JavaScript, non vérifiée': 'JavaScript page, not verified',
     'profil lu': 'profile read',
     'Le modèle {m} réfléchit… {s} s': 'Model {m} is thinking… {s} s',
