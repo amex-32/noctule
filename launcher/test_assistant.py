@@ -114,6 +114,13 @@ assert t.count('- ') >= 30 and '\n- 19 run' not in t and '- 49 run' in t  # 30 d
 big = a.context_text({'investigation': {'notes': 'x' * 50000}}, max_chars=500)
 assert len(big) < 600 and 'tronqué' in big
 assert a.context_text({}) == '' and a.context_text(None) == ''
+# requêtes d'API des outils (Blackbird) : pas des trouvailles ; pas de rubriques imposées
+junk = ['https://api.twitter.com/i/users/email_available.json?email=a%40b.c',
+        'https://spclient.wg.spotify.com/signup/public/v1/account?validate=1&email=a@b.c',
+        'https://www.eventbriteapi.com/v3/users/lookup/', 'https://pps.services.adobe.com/api/profile/x']
+t2 = a.context_text({'results': [{'kind': 'url', 'value': u} for u in junk + ['https://github.com/jdoe']]})
+assert 'github.com/jdoe' in t2 and not any(u in t2 for u in junk), t2
+assert 'Faits (sources citées)' not in a.SYSTEM_PROMPT and 'question posée' in a.SYSTEM_PROMPT
 assert a.payload_preview(cfg, 'Qui ?', DATA).endswith('Qui ?') and a.payload_preview(cfg, 'q', None) == 'q'
 
 try:
