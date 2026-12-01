@@ -1006,7 +1006,7 @@ class AssistantPage(ttk.Frame):
                     app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
                     res = assistant.ask(cfg, msg, None, history=conv, extra_system=extra)
                     conv += [{'role': 'user', 'content': msg}]
-                    ran += [r[:4] for r in runs]
+                    ran += [r[:3] + ((agent.verdict(r[2], r[4]),) if r[0] == agent.READ else r[3:4]) for r in runs]
             final = agent.strip(res) or tr("L'IA n'a pas donné de conclusion après les outils.")
             app.ui(self._ok, cfg, question, final, active, data, ran)
         except assistant.AssistantError as e:
@@ -1044,8 +1044,10 @@ class AssistantPage(ttk.Frame):
             return
         self.answer = security.redact(res, self.app.secrets())
         if ran:
+            pages = {'absent': tr("compte absent : faux positif de l'outil"), 'bloqué': tr('accès refusé, non vérifié'),
+                     'vide': tr('page en JavaScript, non vérifiée'), 'lu': tr('profil lu')}
             self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + '\n'.join(
-                (f'- {n} : {t}' if n == agent.READ else f'- {n} : {t} ({len(l)} lien(s))') if rc == 0
+                f'- {n} : {t} ({pages[l]})' if n == agent.READ else f'- {n} : {t} ({len(l)} lien(s))' if rc == 0
                 else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
         self.history = self.history[-assistant.HISTORY_MAX:]

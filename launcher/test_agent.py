@@ -71,4 +71,12 @@ assert g.auto_reads(inv) == ['https://github.com/jdoe', 'https://forum.example/u
 assert g.auto_reads(inv, done={(g.READ, 'https://github.com/jdoe')}, limit=1) == ['https://forum.example/u/jdoe']
 assert g.auto_reads({}) == []
 assert 'Sonar a lu pour toi' in g.report([], [], auto=True) and 'Sonar a lu' not in g.report([], [])
+# verdict de page : un faux positif d'outil n'est pas un compte de la cible
+assert g.verdict(-1, 'HTTP 404') == 'absent' and g.verdict(-1, 'HTTP 403') == 'bloqué'
+assert g.verdict(0, '') == 'vide' and g.verdict(0, 'titre : jdoe\nBio : dev à Lyon') == 'lu'
+assert g.verdict(0, 'titre : Profil\nMenu Login Dieses Profil ist nicht verfügbar') == 'absent'
+assert g.verdict(0, 'titre : jdoe\nBio' + ' x' * 400 + ' page not found') == 'lu'  # loin dans le texte : ignoré
+r4 = g.report([(g.READ, 'https://a.b/u/jdoe', -1, [], 'HTTP 404'), (g.READ, 'https://c.d/jdoe', 0, [], '')], [])
+assert 'COMPTE ABSENT' in r4 and '0 profil(s) lu(s)' in r4 and 'Aucun profil' in r4, r4
+assert 'Aucun profil' not in g.report([(g.READ, 'https://a.b/jdoe', 0, [], 'titre : jdoe')], [])
 print('OK - agent')

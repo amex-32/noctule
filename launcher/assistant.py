@@ -1,5 +1,6 @@
 """Assistant d'analyse optionnel pour Sonar (stdlib uniquement, HTTP brut)."""
 import json
+import re
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
@@ -223,4 +224,5 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
             out = j['choices'][0]['message']['content']
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise AssistantError(tr("Réponse du service illisible.")) from None
-    return (out or '').strip()
+    out = re.sub(r'<think>.*?</think>', '', out or '', flags=re.S)
+    return out.split('</think>')[-1].strip()  # balise ouvrante parfois absente (qwen3)
