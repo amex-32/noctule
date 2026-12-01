@@ -690,6 +690,13 @@ class AssistantPage(ttk.Frame):
         self.tools_chk = ttk.Checkbutton(p, variable=self.use_tools, text=tr(
             "Laisser l'IA lancer les outils installés pour vérifier (recherches passives, IA locale uniquement)"))
         self.tools_chk.pack(anchor='w')
+        if hasattr(self.app, 'L') and not os.path.isfile(self.app.L.find_tor()):  # sans Tor, recherches et pages de l'IA en accès direct
+            def tor_install():
+                try:
+                    self.status.configure(text=self.app.L.install_tor())
+                except OSError as e:
+                    self.status.configure(text=str(e))
+            ttk.Button(p, text=tr('Installer Tor (recherches web anonymes)'), command=tor_install).pack(anchor='w', pady=(4, 0))
         bar = ttk.Frame(p)
         bar.pack(fill='x', pady=6)
         self.send_btn = ttk.Button(bar, text=tr('Envoyer'), style='Accent.TButton', command=self.send)
@@ -1023,7 +1030,8 @@ class AssistantPage(ttk.Frame):
                     app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
                     res = assistant.ask(cfg, msg, None, history=conv, extra_system=extra)
                     conv += [{'role': 'user', 'content': msg}]
-                    ran += [r[:3] + ((agent.verdict(r[2], r[4]),) if r[0] == agent.READ else r[3:4]) for r in runs]
+                    ran += [r[:3] + ((agent.verdict(r[2], r[4]),) if r[0] == agent.READ else r[3:4])
+                            + ((r[4] if r[2] and len(r) > 4 else ''),) for r in runs]  # + raison de l'échec
             final = agent.strip(res) or tr("L'IA n'a pas donné de conclusion après les outils.")
             app.ui(self._ok, cfg, question, final, active, data, ran)
         except assistant.AssistantError as e:
@@ -1063,14 +1071,14 @@ class AssistantPage(ttk.Frame):
         if ran:
             pages = {'absent': tr("compte absent : faux positif de l'outil"), 'bloqué': tr('accès refusé ou anti-robot, non vérifié'),
                      'vide': tr('page en JavaScript, non vérifiée'), 'lu': tr('profil lu')}
-            v = [l for n, _, _, l in ran if n == agent.READ]
+            v = [l for n, _, _, l, _ in ran if n == agent.READ]
             bilan = tr("Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n",
                        a=v.count('lu'), b=v.count('absent'), c=len(v) - v.count('lu') - v.count('absent')) if v else ''
             self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + bilan + '\n'.join(
-                f'- {n} : {t} ({pages[l]})' if n == agent.READ else
+                f'- {n} : {t} ({pages[l]}' + (f' : {why}' if why else '') + ')' if n == agent.READ else
                 f'- {n} : {t} (' + tr('{n} résultat(s)', n=len(l)) + ')' if n == agent.SEARCH and rc == 0
                 else f'- {n} : {t} ({len(l)} lien(s))' if rc == 0
-                else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
+                else f'- {n} : {t} ({why or f"code {rc}"})' for n, t, rc, l, why in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
         self.history = self.history[-assistant.HISTORY_MAX:]
         text = f'{self.BANNER}\n\n{self.answer}'

@@ -8,8 +8,10 @@ import html
 import http.client
 import ipaddress
 import json
+import os
 import re
 import socket
+import ssl
 import urllib.parse
 import urllib.request
 
@@ -252,13 +254,32 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def _ssl():
+    """Contexte TLS. Le Python de python.org sur Mac n'a pas de certificats tant que « Install Certificates » n'a pas
+    été lancé : toute page https échoue (CERTIFICATE_VERIFY_FAILED). Repli : certifi, sinon ceux du système."""
+    p = ssl.get_default_verify_paths()
+    if (p.cafile and os.path.isfile(p.cafile)) or (p.capath and os.path.isdir(p.capath) and os.listdir(p.capath)):
+        return ssl.create_default_context()
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        pass
+    for f in ('/etc/ssl/cert.pem', '/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt'):
+        if os.path.isfile(f):
+            return ssl.create_default_context(cafile=f)
+    return ssl.create_default_context()  # Windows : magasin du système
+
+
 def _get(url, ua='Mozilla/5.0 (Sonar OSINT)'):
     # shortcut: l'adresse est vérifiée avant la connexion, pas pendant (rebinding DNS possible) ; à durcir si besoin
     if not _allowed(urllib.parse.urlsplit(url).hostname or ''):
         raise ValueError('adresse non publique')
     req = urllib.request.Request(url, headers={'User-Agent': ua, 'Accept': 'text/html,text/plain',
                                                'Accept-Language': 'fr,en;q=0.8'})
-    extra = (urllib.request.ProxyHandler({}), _TorHandler) if TOR else ()  # Tor : jamais le proxy système
+    ctx = _ssl()
+    extra = ((urllib.request.ProxyHandler({}), _TorHandler(context=ctx)) if TOR  # Tor : jamais le proxy système
+             else (urllib.request.HTTPSHandler(context=ctx),))
     with urllib.request.build_opener(_Redirect, *extra).open(req, timeout=30 if TOR else 15) as r:
         ctype = r.headers.get('Content-Type', '')
         if not re.match(r'text/(html|plain)|application/xhtml', ctype or 'text/html', re.I):
