@@ -2,6 +2,11 @@
 
 ## Non publié
 
+## v3.2.1 (2026-12-01)
+
+### IA locale
+- Retirés du catalogue : `dolphin3`, `dolphin-mistral`, `huihui_ai/qwen3-abliterated:8b` (modèles de discussion libre et de roleplay, hors sujet pour l'OSINT). Reste un seul modèle sans restriction, orienté cybersécurité : `huihui_ai/foundation-sec-abliterated:8b`.
+
 ## v3.2.0 (2026-12-01)
 
 ### IA locale
