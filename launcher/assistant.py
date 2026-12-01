@@ -79,7 +79,7 @@ def context_text(data, max_chars=30000):
     byid = {e.get('id'): e.get('value', '?') for e in ents}
     out = []
     for key, label in (('name', 'Enquête'), ('target', 'Cible'), ('scope', 'Périmètre'),
-                       ('notes', 'Notes'), ('description', 'Description')):
+                       ('notes', "Notes de l'utilisateur (peuvent contenir d'anciennes réponses d'IA non vérifiées)"), ('description', 'Description')):
         if inv.get(key):
             out.append(f"{label} : {inv[key]}")
     res = data.get('results') or []

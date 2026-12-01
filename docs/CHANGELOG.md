@@ -2,6 +2,12 @@
 
 ## Non publié
 
+## v3.4.1 (2026-12-01)
+
+- Assistant : si le modèle ne demande aucune action (petits modèles locaux), Sonar lit lui-même jusqu'à 4 profils trouvés (ceux qui portent le pseudo d'abord) et lui demande de les analyser, au lieu d'une réponse générique.
+- Liens parasites retirés des résultats et du contexte de l'IA : fichiers statiques (images, scripts) et liens de dons des auteurs d'outils.
+- Les notes de l'enquête sont présentées à l'IA comme notes de l'utilisateur, pouvant contenir d'anciennes réponses non vérifiées.
+
 ## v3.4.0 (2026-12-01)
 
 ### Assistant
