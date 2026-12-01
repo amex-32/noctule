@@ -685,4 +685,6 @@ EN = {
         '\n\n---\nAI actions (results added to the investigation):\n',
     "L'IA n'a pas donné de conclusion après les outils.": 'The AI gave no conclusion after running the tools.',
     "L'IA lit {u}…": 'The AI is reading {u}…',
+    "L'IA cherche {q} sur le web…": 'The AI is searching the web for {q}…',
+    '{n} résultat(s)': '{n} result(s)',
 }

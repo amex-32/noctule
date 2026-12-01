@@ -980,8 +980,10 @@ class AssistantPage(ttk.Frame):
                 for rnd in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
                     auto = rnd == 0 and not todo and not refused
-                    if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar lit lui-même les profils trouvés
-                        todo = [(agent.READ, u) for u in agent.auto_reads(data, done)]
+                    if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar cherche la cible et lit les profils trouvés
+                        target = str(((data or {}).get('investigation') or {}).get('target') or '').strip()
+                        todo = ([(agent.SEARCH, f'"{target}"')] if target else []) + [
+                            (agent.READ, u) for u in agent.auto_reads(data, done)]
                     if (not todo and not refused) or self.cancel.is_set():  # refus : le modèle corrige
                         break
                     runs = []
@@ -994,6 +996,16 @@ class AssistantPage(ttk.Frame):
                             self._event(active, 'lecture', agent.READ, target if rc == 0 else f'{target} : {text}')
                             done.add((agent.READ, target))
                             runs.append((agent.READ, target, rc, [], text))
+                            continue
+                        if tool == agent.SEARCH:  # requête envoyée au moteur de recherche (DuckDuckGo), sans Tor
+                            app.ui(self._step, tr("L'IA cherche {q} sur le web…", q=target))
+                            rc, hits = agent.search(target)
+                            text = hits if rc else agent.hits_text(hits)
+                            urls = [] if rc else [u for _, u, _ in hits]
+                            self._event(active, 'recherche', agent.SEARCH,
+                                        f'{target} : ' + (text if rc else tr('{n} résultat(s)', n=len(urls))))
+                            done.add((agent.SEARCH, target))
+                            runs.append((agent.SEARCH, target, rc, urls, text))
                             continue
                         app.ui(self._step, tr("L'IA lance {t} sur {v}…", t=tool['name'], v=target))
                         rc, links = self._run_tool(tool, target, active)
@@ -1050,7 +1062,9 @@ class AssistantPage(ttk.Frame):
             bilan = tr("Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n",
                        a=v.count('lu'), b=v.count('absent'), c=len(v) - v.count('lu') - v.count('absent')) if v else ''
             self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + bilan + '\n'.join(
-                f'- {n} : {t} ({pages[l]})' if n == agent.READ else f'- {n} : {t} ({len(l)} lien(s))' if rc == 0
+                f'- {n} : {t} ({pages[l]})' if n == agent.READ else
+                f'- {n} : {t} (' + tr('{n} résultat(s)', n=len(l)) + ')' if n == agent.SEARCH and rc == 0
+                else f'- {n} : {t} ({len(l)} lien(s))' if rc == 0
                 else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
         self.history = self.history[-assistant.HISTORY_MAX:]

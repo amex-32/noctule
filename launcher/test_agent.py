@@ -70,7 +70,29 @@ inv = {'investigation': {'target': 'jdoe@ex.com'},
 assert g.auto_reads(inv) == ['https://github.com/jdoe', 'https://forum.example/u/jdoe', 'https://forum.example/u/other'], g.auto_reads(inv)
 assert g.auto_reads(inv, done={(g.READ, 'https://github.com/jdoe')}, limit=1) == ['https://forum.example/u/jdoe']
 assert g.auto_reads({}) == []
-assert 'Sonar a lu pour toi' in g.report([], [], auto=True) and 'Sonar a lu' not in g.report([], [])
+assert 'Sonar a cherché' in g.report([], [], auto=True) and 'Sonar a cherché' not in g.report([], [])
+# recherche web : seulement sur une donnée connue, résultats DuckDuckGo décodés, pubs et liens internes écartés
+srch = ('```run\n[{"search": "\\"jdoe\\" Lyon"}, {"search": "site:github.com jdoe"}, {"search": "victime inconnue"},'
+        ' {"search": "jd"}, {"search": "\\"jdoe\\"  Lyon"}]\n```')
+ok5, ref5 = g.parse(srch, use, norm, known)
+assert ok5 == [(g.SEARCH, '"jdoe" Lyon'), (g.SEARCH, 'site:github.com jdoe')], ok5
+assert len(ref5) == 2 and all('requête sans donnée' in r for _, r in ref5), ref5
+many_s = '```run\n[' + ', '.join(f'{{"search": "jdoe {i}"}}' for i in range(5)) + ']\n```'
+assert len(g.parse(many_s, use, norm, known)[0]) == g.MAX_SEARCH
+assert '{"search"' in g.prompt(use)
+ddg = ('<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fjdoe&amp;rut=x">John <b>Doe</b></a>'
+       '<a class="result__snippet" href="x">Dev &amp; runner, Lyon</a>'
+       '<a class="result__a" href="https://duckduckgo.com/y.js?ad_domain=pub">Pub</a>'
+       '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fforum.example%2Fu%2Fjdoe">Forum</a>')
+rc, hits = g.search('"jdoe"', get=lambda u: ddg)
+assert rc == 0 and hits == [('John Doe', 'https://github.com/jdoe', 'Dev & runner, Lyon'),
+                            ('Forum', 'https://forum.example/u/jdoe', '')], hits
+assert g.search('x', get=lambda u: '<html>anomaly detected</html>') == (-1, 'moteur de recherche bloqué (anti-robot)')
+assert g.search('x', get=lambda u: '<html>rien</html>') == (0, [])
+assert g.search('x', get=lambda u: (_ for _ in ()).throw(OSError('boom'))) == (-1, 'boom')
+r5 = g.report([(g.SEARCH, '"jdoe"', 0, [h[1] for h in hits], g.hits_text(hits)), (g.SEARCH, 'jdoe x', 0, [], '')], [])
+assert 'recherche web "jdoe" : 2 résultat(s)' in r5 and 'John Doe — https://github.com/jdoe : Dev & runner' in r5
+assert 'rien trouvé' in r5, r5
 # verdict de page : un faux positif d'outil n'est pas un compte de la cible
 assert g.verdict(-1, 'HTTP 404') == 'absent' and g.verdict(-1, 'HTTP 403') == 'bloqué'
 assert g.verdict(0, 'titre : Client Challenge\nClient Challenge A required part') == 'bloqué'
