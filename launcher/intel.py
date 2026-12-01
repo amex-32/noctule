@@ -945,6 +945,12 @@ class AssistantPage(ttk.Frame):
         return agent.usable(L.TOOLS, lambda t: plugins.is_enabled(state, t['name'])
                             and (not t.get('folder') or os.path.isdir(L.tool_folder(t))))
 
+    def _event(self, inv_id, kind, name, detail):
+        try:
+            self.app.db.event(inv_id, kind, name, detail)
+        except Exception:
+            self.app.log.exception('Base de données : événement %s', name)
+
     def _run_tool(self, tool, target, inv_id):
         """Lance un outil comme la page Outils (rapport, résultats, chronologie). Retourne (code, liens)."""
         db = self.app.db
@@ -971,7 +977,7 @@ class AssistantPage(ttk.Frame):
             if tools and active:
                 conv = hist + [{'role': 'user', 'content': assistant._user_text(question, data)}]
                 known, done = question + '\n' + assistant.context_text(data, max_chars=10 ** 7), set()
-                for _ in range(agent.MAX_ROUNDS):
+                for rnd in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done)
                     if (not todo and not refused) or self.cancel.is_set():  # refus : le modèle corrige
                         break
@@ -979,17 +985,25 @@ class AssistantPage(ttk.Frame):
                     for tool, target in todo:
                         if self.cancel.is_set():
                             break
+                        if tool == agent.READ:
+                            app.ui(self._step, tr("L'IA lit {u}…", u=target))
+                            rc, text = agent.read_page(target)
+                            self._event(active, 'lecture', agent.READ, target if rc == 0 else f'{target} : {text}')
+                            done.add((agent.READ, target))
+                            runs.append((agent.READ, target, rc, [], text))
+                            continue
                         app.ui(self._step, tr("L'IA lance {t} sur {v}…", t=tool['name'], v=target))
                         rc, links = self._run_tool(tool, target, active)
                         done.add((tool['name'], target))
                         runs.append((tool['name'], target, rc, links))
-                    msg = security.redact(agent.report(runs, refused, tools), app.secrets())
+                    last = rnd == agent.MAX_ROUNDS - 1
+                    msg = security.redact(agent.report(runs, refused, tools, last), app.secrets())
                     known += '\n' + msg  # une trouvaille peut être approfondie au tour suivant
                     conv += [{'role': 'assistant', 'content': res}]
                     app.ui(self._step, tr("Le modèle {m} analyse les résultats des outils…", m=self.model_name))
                     res = assistant.ask(cfg, msg, None, history=conv, extra_system=extra)
                     conv += [{'role': 'user', 'content': msg}]
-                    ran += runs
+                    ran += [r[:4] for r in runs]
             final = agent.strip(res) or tr("L'IA n'a pas donné de conclusion après les outils.")
             app.ui(self._ok, cfg, question, final, active, data, ran)
         except assistant.AssistantError as e:
@@ -1027,8 +1041,9 @@ class AssistantPage(ttk.Frame):
             return
         self.answer = security.redact(res, self.app.secrets())
         if ran:
-            self.answer += tr("\n\n---\nOutils lancés par l'IA (résultats ajoutés à l'investigation) :\n") + '\n'.join(
-                f'- {n} : {t} ({len(l)} lien(s))' if rc == 0 else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
+            self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + '\n'.join(
+                (f'- {n} : {t}' if n == agent.READ else f'- {n} : {t} ({len(l)} lien(s))') if rc == 0
+                else f'- {n} : {t} (code {rc})' for n, t, rc, l in ran)
         self.history += [{'role': 'user', 'content': question}, {'role': 'assistant', 'content': self.answer}]
         self.history = self.history[-assistant.HISTORY_MAX:]
         text = f'{self.BANNER}\n\n{self.answer}'
