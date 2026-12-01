@@ -51,15 +51,28 @@ _API_PATH = re.compile(r'/(api|v\d+(\.\d+)?|graphql|signup|signin|login|auth|loo
                        r'|email_available|\.json$', re.I)
 
 
+# liens d'auto-promotion des outils (bannières, dons), pas des résultats
+NOISE = ('github.com/megadose', 'github.com/soxoj', 'github.com/p1ngul1n0', 'github.com/kaifcodec',
+         'github.com/N0rz3', 'github.com/khast3x', 'khast3x.club', 'osintsearch.org', 'nmap.org',
+         'user-scanner.app', 'rapidproxy.io', 'github.com/sherlock-project', 'joshschiavone.com',
+         'github.com/josh0xA', 'github.com/sundowndev', 'buymeacoffee.com/megadose', 'npcap.org',
+         'dashboard.ngrok.com', 'github.com/0x0be', 'github.com/MikeMeliz', 'github.com/k4m4', 'proxy-seller.com',
+         'patreon.com/soxoj')
+_ASSET = re.compile(r'\.(png|jpe?g|gif|svg|webp|ico|bmp|css|js|woff2?|ttf|mp4|mp3)$', re.I)
+
+
 def endpoint_url(url):
-    """Vrai pour une URL d'API ou de formulaire interrogée par un outil (Blackbird...), pas un profil trouvé."""
+    """Vrai pour un lien qui n'est pas un profil trouvé : requête d'API ou de formulaire d'un outil (Blackbird...),
+    fichier statique (image, script), lien d'auto-promotion d'un outil."""
+    if any(n.lower() in url.lower() for n in NOISE):
+        return True
     try:
         p = urllib.parse.urlsplit(url)
     except ValueError:
         return False
     host = (p.hostname or '').lower()
     query = urllib.parse.unquote(p.query).lower()
-    return bool(host.split('.')[0] in _API_HOSTS or _API_PATH.search(p.path)
+    return bool(host.split('.')[0] in _API_HOSTS or _API_PATH.search(p.path) or _ASSET.search(p.path)
                 or '@' in query or 'email=' in query)
 
 
