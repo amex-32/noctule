@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Assistant : chaque page lue reçoit un verdict (profil lu, compte absent, accès refusé, page en JavaScript). Les comptes absents sont signalés comme faux positifs des outils, au modèle comme dans le pied de réponse ; sans profil confirmé, le modèle doit le dire au lieu d'inventer des comptes.
+- Le raisonnement interne des modèles (balises `<think>` de qwen3, deepseek) n'apparaît plus dans les réponses.
+
 ## v3.4.1 (2026-12-01)
 
 - Assistant : si le modèle ne demande aucune action (petits modèles locaux), Sonar lit lui-même jusqu'à 4 profils trouvés (ceux qui portent le pseudo d'abord) et lui demande de les analyser, au lieu d'une réponse générique.
