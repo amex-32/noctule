@@ -216,8 +216,11 @@ class GraphPage(ttk.Frame):
         ttk.Button(bar2, text=tr('Exporter'), command=self.export).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Comparer'), command=self.compare).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Suggestions IA'), command=self.ai_suggest).pack(side='left', padx=4)
+        ttk.Button(bar2, text=tr('Réorganiser par IA'), command=self.ai_reorg).pack(side='left', padx=4)
         self.cl_info = tk.StringVar()
         ttk.Label(bar2, textvariable=self.cl_info, style='Muted.TLabel').pack(side='left', padx=8)
+        self.ai_status = ttk.Label(bar2, style='Muted.TLabel')
+        self.ai_status.pack(side='left', padx=8)
 
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True, padx=12)
@@ -269,6 +272,7 @@ class GraphPage(ttk.Frame):
         ttk.Button(d, text=tr('Supprimer le lien'), command=self._del_link).pack(fill='x', padx=6)
         self.btn_open = ttk.Button(d, text=tr('Ouvrir'), command=self._open)
         self.btn_open.pack(fill='x', padx=6, pady=2)
+        ttk.Button(d, text=tr('Fusionner avec…'), command=self._merge).pack(fill='x', padx=6, pady=2)
         ttk.Button(d, text=tr("Supprimer l'entité"), style='Danger.TButton', command=self._del_ent).pack(
             fill='x', padx=6, pady=(2, 6))
         self.a_kind, self.a_value, self.a_conf = tk.StringVar(value='pseudo'), tk.StringVar(), \
@@ -315,10 +319,20 @@ class GraphPage(ttk.Frame):
 
     # --- onglet « Lien » : origine, source, date, confiance, justification, historique
     def _build_link_tab(self, f):
-        self.l_rel, self.l_meta, self.l_conf = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        self.l_rel, self.l_meta, self.l_conf, self.l_relation = (tk.StringVar() for _ in range(4))
         ttk.Label(f, textvariable=self.l_rel, style='H2.TLabel', wraplength=270).pack(anchor='w', padx=6, pady=(6, 0))
         ttk.Label(f, textvariable=self.l_meta, style='Muted.TLabel', wraplength=270, justify='left').pack(
             anchor='w', padx=6)
+        ttk.Label(f, text=tr('Relation')).pack(anchor='w', padx=6)
+        self.l_rel_e = ttk.Entry(f, textvariable=self.l_relation)
+        self.l_rel_e.pack(fill='x', padx=6, pady=2)
+        theme.hint(self.l_rel_e, tr('ex. : utilise, appartient à, même personne que'))
+        ends = ttk.Frame(f)
+        ends.pack(fill='x', padx=6, pady=2)
+        self.btn_swap = ttk.Button(ends, text=tr('Inverser le sens'), command=self._swap_link)
+        self.btn_swap.pack(side='left', fill='x', expand=True, padx=(0, 2))
+        self.btn_ends = ttk.Button(ends, text=tr('Changer les entités…'), command=self._reattach)
+        self.btn_ends.pack(side='left', fill='x', expand=True, padx=(2, 0))
         self.l_cb = ttk.Combobox(f, textvariable=self.l_conf, values=store.CONFIDENCE, state='readonly')
         self.l_cb.pack(fill='x', padx=6, pady=2)
         theme.hint(self.l_cb, tr('Fiabilité : vérifié, possible ou hypothèse'))
@@ -340,15 +354,18 @@ class GraphPage(ttk.Frame):
         self.l_reason.delete('1.0', 'end')
         self.l_hist.configure(state='normal')
         self.l_hist.delete('1.0', 'end')
-        for w in (self.btn_lsave, self.btn_valid, self.l_cb):
+        for w in (self.btn_lsave, self.btn_valid, self.l_cb, self.l_rel_e, self.btn_swap, self.btn_ends):
             w.state(['disabled'] if ln is None else ['!disabled'])
         if ln is None:
             self.l_rel.set(tr('Aucun lien sélectionné'))
             self.l_meta.set(tr("Choisissez un lien dans l'onglet Entité (liste « Liens de cette entité »)."))
             self.l_conf.set('')
+            self.l_relation.set('')
         else:
             hyp = tr(' (hypothèse)') if ln['confidence'] == 'hypothèse' else ''
-            self.l_rel.set(ln['relation'] + hyp)
+            name = lambda i: (self.ents.get(i) or {}).get('value', '?')[:30]  # noqa: E731
+            self.l_rel.set(f"{name(ln['src'])} → {name(ln['dst'])}{hyp}")
+            self.l_relation.set(ln['relation'])
             self.l_meta.set(tr('Origine : {v}\nSource : {v2}\nDate : {v3}', v=ln.get('origin') or 'inconnue', v2=ln['source'] or '—', v3=ln['created']))
             self.l_conf.set(ln['confidence'])
             self.l_reason.insert('1.0', ln.get('reason') or '')
@@ -369,11 +386,89 @@ class GraphPage(ttk.Frame):
             self._fill_link()
             self.nb.select(1)
 
+    def _edit_link(self, **fields):
+        """Modifie le lien sélectionné ; doublon, boucle ou relation vide : message, rien n'est changé."""
+        if self.sel_link not in self.lnks:
+            return
+        try:
+            self.app.db.update_link(self.sel_link, **fields)
+        except ValueError as e:
+            messagebox.showerror(tr('Lien'), tr(str(e)) if 'Champs' not in str(e) else tr('Relation vide.'))
+            return
+        self.refresh()
+
     def _save_link(self):
-        if self.sel_link in self.lnks:
-            self.app.db.update_link(self.sel_link, confidence=self.l_conf.get(),
-                                    reason=self.l_reason.get('1.0', 'end').strip())
-            self.refresh()
+        self._edit_link(relation=self.l_relation.get().strip(), confidence=self.l_conf.get(),
+                        reason=self.l_reason.get('1.0', 'end').strip())
+
+    def _swap_link(self):
+        ln = self.lnks.get(self.sel_link)
+        if ln:
+            self._edit_link(src=ln['dst'], dst=ln['src'])
+
+    def _ent_label(self, i):
+        e = self.ents[i]
+        return f"{e['kind']} : {e['value'][:50]}"
+
+    def _reattach(self):
+        """Rattache le lien à d'autres entités (De / Vers)."""
+        ln = self.lnks.get(self.sel_link)
+        if not ln:
+            return
+        ids = sorted(self.ents, key=lambda i: (self.ents[i]['kind'], self.ents[i]['value'].lower()))
+        labels = [self._ent_label(i) for i in ids]
+        top = tk.Toplevel(self)
+        top.title(tr('Changer les entités du lien'))
+        top.transient(self.winfo_toplevel())
+        src, dst = tk.StringVar(value=self._ent_label(ln['src'])), tk.StringVar(value=self._ent_label(ln['dst']))
+        for text, var in ((tr('De'), src), (tr('Vers'), dst)):
+            ttk.Label(top, text=text).pack(anchor='w', padx=12, pady=(10, 2))
+            ttk.Combobox(top, textvariable=var, values=labels, state='readonly', width=50).pack(fill='x', padx=12)
+
+        def ok():
+            top.destroy()
+            self._edit_link(src=ids[labels.index(src.get())], dst=ids[labels.index(dst.get())])
+        ttk.Button(top, text=tr('Enregistrer le lien'), style='Accent.TButton', command=ok).pack(pady=12)
+        top.bind('<Escape>', lambda e: top.destroy())
+        try:
+            top.grab_set()
+        except tk.TclError:
+            pass
+
+    def _merge(self):
+        """Fusionne une autre entité dans l'entité sélectionnée (doublon écrit autrement)."""
+        e = self.ents.get(self.sel)
+        if not e:
+            return
+        others = sorted((i for i in self.ents if i != self.sel),
+                        key=lambda i: (self.ents[i]['kind'] != e['kind'], self.ents[i]['value'].lower()))
+        if not others:
+            return
+        top = tk.Toplevel(self)
+        top.title(tr('Fusionner avec…'))
+        top.transient(self.winfo_toplevel())
+        ttk.Label(top, text=tr("Entité à fondre dans « {v} » : ses liens, sources et notes passent sur celle-ci, "
+                               "puis elle est supprimée.", v=e['value'][:40]), wraplength=380).pack(padx=12, pady=(12, 4))
+        lb = tk.Listbox(top, width=55, height=min(len(others), 12), exportselection=False)
+        lb.pack(padx=12, pady=4)
+        for i in others:
+            lb.insert('end', self._ent_label(i))
+
+        def ok():
+            if not lb.curselection():
+                return
+            drop = others[lb.curselection()[0]]
+            top.destroy()
+            if messagebox.askyesno(tr('Fusionner'), tr('Fusionner « {v} » dans « {v2} » ? Cette action est définitive.',
+                                                         v=self.ents[drop]['value'][:40], v2=e['value'][:40])):
+                self.app.db.merge_entities(self.sel, drop)
+                self.refresh()
+        ttk.Button(top, text=tr('Fusionner'), style='Accent.TButton', command=ok).pack(pady=(4, 12))
+        top.bind('<Escape>', lambda ev: top.destroy())
+        try:
+            top.grab_set()
+        except tk.TclError:
+            pass
 
     def _validate_link(self):
         ln = self.lnks.get(self.sel_link)
@@ -606,6 +701,55 @@ class GraphPage(ttk.Frame):
         page = self.app.pages['assistant']
         page.nb.select(page.t_sug)
         page.ai_suggest()
+
+    def ai_reorg(self):
+        """L'IA relit le graphe et propose fusions, relations, confiances, suppressions ; rien sans revue."""
+        self.app.pages['assistant'].ai_reorg(self.ai_status, self._review_reorg)
+
+    def _review_reorg(self, inv, props):
+        if not self.winfo_exists():
+            return
+        if not props:
+            messagebox.showinfo(tr('Réorganiser par IA'), tr("L'IA ne propose aucun changement."))
+            return
+        top = tk.Toplevel(self)
+        top.title(tr('Réorganiser par IA'))
+        top.transient(self.winfo_toplevel())
+        ttk.Label(top, text=tr("Propositions de l'IA, à vérifier : sélectionnez celles à appliquer. Les contradictions "
+                               "sont seulement signalées."), wraplength=640).pack(anchor='w', padx=12, pady=(12, 4))
+        tree = ttk.Treeview(top, columns=('t', 'e', 'r'), show='headings', height=min(len(props), 14))
+        for col, text, w in (('t', tr('Type'), 100), ('e', tr('Élément'), 300), ('r', tr('Raison'), 300)):
+            tree.heading(col, text=text)
+            tree.column(col, width=w)
+        tree.pack(fill='both', expand=True, padx=12, pady=4)
+        kinds = {'merge': tr('fusion'), 'relation': tr('relation'), 'confidence': tr('confiance'),
+                 'delete': tr('suppression'), 'contradiction': tr('contradiction')}
+        for n, p in enumerate(props):
+            tree.insert('', 'end', iid=str(n), values=(kinds[p['type']], p['label'], p['reason']))
+        tree.selection_set([str(n) for n, p in enumerate(props) if p['type'] != 'contradiction'])
+        self.reorg_tree = tree
+
+        def apply():
+            import analysis  # import tardif : analysis importe graph
+            chosen = [props[int(i)] for i in tree.selection() if props[int(i)]['type'] != 'contradiction']
+            if not chosen or not self.app.db.get(inv):
+                return
+            name = self.app.db.get(inv)['name']
+            if not messagebox.askyesno(tr('Réorganiser par IA'), tr(
+                    'Appliquer {v} changement(s) au graphe de « {name} » ? Les fusions et suppressions sont définitives.',
+                    v=len(chosen), name=name)):
+                return
+            done, skipped = analysis.apply_reorg(self.app.db, inv, chosen)
+            top.destroy()
+            self.refresh()
+            self.ai_status.configure(text=tr('{v} changement(s) appliqué(s)', v=done)
+                                     + (tr(' · {v} ignoré(s)', v=skipped) if skipped else ''))
+        bar = ttk.Frame(top)
+        bar.pack(pady=(4, 12))
+        ttk.Button(bar, text=tr('Appliquer la sélection'), style='Accent.TButton', command=apply).pack(side='left', padx=4)
+        ttk.Button(bar, text=tr('Fermer'), command=top.destroy).pack(side='left', padx=4)
+        top.bind('<Escape>', lambda e: top.destroy())
+        self.reorg_apply = apply
 
     def relayout(self):
         self.pos.clear()

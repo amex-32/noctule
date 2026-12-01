@@ -276,8 +276,10 @@ class Store:
             con.close()
 
     def update_link(self, link_id, **fields):
-        """Modifie confidence / reason / relation ; chaque changement est journalisé (ancienne -> nouvelle valeur)."""
-        if set(fields) - {'confidence', 'reason', 'relation'} or fields.get('confidence', 'possible') not in RANK:
+        """Modifie confidence / reason / relation / src / dst ; chaque changement est journalisé (ancienne -> nouvelle
+        valeur). ValueError si le lien deviendrait une boucle, un doublon ou pointerait hors de l'investigation."""
+        if set(fields) - {'confidence', 'reason', 'relation', 'src', 'dst'} \
+                or fields.get('confidence', 'possible') not in RANK or not str(fields.get('relation', 'x')).strip():
             raise ValueError(f'Champs invalides : {fields}')
         con = connect(self.path)
         try:
@@ -285,11 +287,59 @@ class Store:
                 old = con.execute('SELECT * FROM links WHERE id = ?', (link_id,)).fetchone()
                 if old is None:
                     raise KeyError(link_id)
-                for k, v in fields.items():
-                    if old[k] != v:
-                        con.execute(f'UPDATE links SET {k} = ? WHERE id = ?', (v, link_id))
-                        con.execute('INSERT INTO link_history (link_id, ts, action, detail) VALUES (?,?,?,?)',
-                                    (link_id, now(), k, f'{old[k]} -> {v}'))
+                src, dst = fields.get('src', old['src']), fields.get('dst', old['dst'])
+                if src == dst:
+                    raise ValueError('Un lien relie deux entités différentes')
+                names = {r['id']: r['value'] for r in con.execute(
+                    'SELECT id, value FROM entities WHERE inv_id = ? AND id IN (?,?,?,?)',
+                    (old['inv_id'], old['src'], old['dst'], src, dst))}
+                if src not in names or dst not in names:
+                    raise ValueError('Entité absente de cette investigation')
+                try:
+                    for k, v in fields.items():
+                        if old[k] != v:
+                            con.execute(f'UPDATE links SET {k} = ? WHERE id = ?', (v, link_id))
+                            a, b = (names[old[k]], names[v]) if k in ('src', 'dst') else (old[k], v)
+                            con.execute('INSERT INTO link_history (link_id, ts, action, detail) VALUES (?,?,?,?)',
+                                        (link_id, now(), k, f'{a} -> {b}'))
+                except sqlite3.IntegrityError:
+                    raise ValueError('Ce lien existe déjà') from None
+        finally:
+            con.close()
+
+    def merge_entities(self, keep, drop):
+        """Fusionne drop dans keep (même investigation) : liens déplacés (doublons et boucles retirés), sources et
+        notes réunies, confiance la plus haute gardée, puis drop supprimée. Retourne le nombre de liens déplacés."""
+        if keep == drop:
+            raise ValueError('Fusion avec elle-même')
+        con = connect(self.path)
+        try:
+            with con:
+                k = con.execute('SELECT * FROM entities WHERE id = ?', (keep,)).fetchone()
+                d = con.execute('SELECT * FROM entities WHERE id = ?', (drop,)).fetchone()
+                if k is None or d is None or k['inv_id'] != d['inv_id']:
+                    raise ValueError('Entités introuvables ou de deux investigations')
+                moved = 0
+                for ln in con.execute('SELECT * FROM links WHERE src = ? OR dst = ?', (drop, drop)).fetchall():
+                    src = keep if ln['src'] == drop else ln['src']
+                    dst = keep if ln['dst'] == drop else ln['dst']
+                    if src == dst or con.execute('SELECT 1 FROM links WHERE src=? AND dst=? AND relation=?',
+                                                 (src, dst, ln['relation'])).fetchone():
+                        continue  # boucle ou doublon : part avec drop (cascade)
+                    con.execute('UPDATE links SET src = ?, dst = ? WHERE id = ?', (src, dst, ln['id']))
+                    con.execute('INSERT INTO link_history (link_id, ts, action, detail) VALUES (?,?,?,?)',
+                                (ln['id'], now(), 'fusion', f"{d['value']} -> {k['value']}"))
+                    moved += 1
+                sources = [s for s in (k['source'] + ', ' + d['source']).split(', ') if s]
+                notes = [n for n in (k['note'], d['note']) if n]
+                conf = min(k['confidence'], d['confidence'], key=RANK.get)
+                con.execute('UPDATE entities SET source = ?, note = ?, confidence = ? WHERE id = ?',
+                            (', '.join(dict.fromkeys(sources)), '\n'.join(dict.fromkeys(notes)), conf, keep))
+                con.execute('DELETE FROM entities WHERE id = ?', (drop,))
+                con.execute('INSERT INTO events (inv_id, ts, kind, tool, detail) VALUES (?,?,?,?,?)',
+                            (k['inv_id'], now(), 'graphe', 'fusion',
+                             f"{d['kind']} « {d['value']} » fusionnée dans {k['kind']} « {k['value']} »"))
+                return moved
         finally:
             con.close()
 

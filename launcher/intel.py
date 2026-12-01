@@ -1200,6 +1200,21 @@ class AssistantPage(ttk.Frame):
             return
         self._start(lambda: analysis.ai_suggestions(cfg, data), lambda r: self._set_sugs(inv, r), self.sug_status)
 
+    def ai_reorg(self, status, done):
+        """Propositions de réorganisation du graphe (page Graphe) : même confirmation d'envoi que les suggestions ;
+        done(inv, propositions) est appelé dans le fil Tk, rien n'est appliqué ici."""
+        cfg = settings.ai_config()
+        if not assistant.enabled(cfg):
+            messagebox.showinfo(tr('Assistant IA'), tr('Assistant désactivé : configure un fournisseur dans Paramètres.'))
+            return
+        inv = self._active()
+        if not inv or self.busy:
+            return
+        data = security.redact_all(self.app.db.export(inv), self.app.secrets())
+        if not self._confirm_external(cfg, assistant.payload_preview(cfg, analysis.REORG_QUESTION, data)):
+            return
+        self._start(lambda: analysis.reorg_proposals(cfg, data), lambda r: done(inv, r), status)
+
     def _selected(self):
         return [int(i) for i in self.sug_tree.selection()]
 
