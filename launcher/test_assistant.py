@@ -62,7 +62,7 @@ url, h, b = c[0]
 assert url == 'http://localhost:11434/api/chat' and 'Authorization' not in h and b['model'] == 'qwen3:8b'
 assert b['stream'] is False and b['keep_alive'] == '5m' and b['messages'][0]['role'] == 'system'
 assert b['options']['num_ctx'] == a.NUM_CTX  # contexte élargi : Ollama coupe sinon à 2-4k jetons
-assert b['think'] is False  # mode réflexion coupé : 5 tours d'enquête sinon trop lents
+assert b['think'] is True  # mode réflexion actif, le raisonnement <think> est retiré de la réponse
 _sent = []
 def _old_ollama(u, h, body):
     _sent.append(json.loads(body))
