@@ -1,4 +1,5 @@
 """Enrichissement passif (API publiques, aucun scan). Stdlib seulement."""
+import hashlib
 import ipaddress
 import json
 import re
@@ -237,6 +238,93 @@ def leakcheck(target, key, fetch):
     return [_f('fuite', _clean(s.get('name') or '?', 120), 'présent dans la fuite', 'possible', 'LeakCheck',
                f'{s.get("date") or "?"} ; types de données (toutes fuites confondues) : {types}')
             for s in (d.get('sources') or [])[:200]]
+
+
+# --- EmailRep (clé gratuite requise : l'API sans clé est fermée) ---
+def emailrep(target, key, fetch):
+    d = _json(fetch, f'https://emailrep.io/{_q(target)}', {'Key': key}, 'emailrep.io', empty404=True)
+    if not isinstance(d, dict) or d.get('status') == 'fail':
+        return []
+    s, det = 'EmailRep', d.get('details') or {}
+    flags = ', '.join(k for k in ('data_breach', 'credentials_leaked', 'malicious_activity', 'spam', 'disposable')
+                      if det.get(k))
+    out = [_f('alerte', f'réputation {_clean(d.get("reputation"), 20) or "?"}', 'réputation de l\'email', 'possible', s,
+              f'suspect : {"oui" if d.get("suspicious") else "non"} ; {d.get("references", 0)} référence(s)'
+              + (f' ; {flags}' if flags else ''))]
+    for prof in (det.get('profiles') or [])[:30]:
+        out.append(_f('profil', _clean(prof, 60), 'compte sur ce service (EmailRep)', 'possible', s))
+    for field, rel in (('first_seen', 'vu pour la première fois'), ('last_seen', 'vu pour la dernière fois')):
+        v = _clean(det.get(field), 20)
+        if v and v != 'never':
+            out.append(_f('date', v, rel, 'possible', s))
+    return out
+
+
+# --- URLScan (recherche publique, sans clé) ---
+def urlscan(target, key, fetch):
+    d = _json(fetch, f'https://urlscan.io/api/v1/search/?q={_q("page.domain:" + target)}&size=20', {},
+              'urlscan.io') or {}
+    s, out, ips = 'URLScan', [], set()
+    for r in (d.get('results') or [])[:20]:
+        task, page = r.get('task') or {}, r.get('page') or {}
+        url = _clean(page.get('url') or task.get('url'), 500)
+        if url.lower().startswith(('http://', 'https://')):
+            out.append(_f('url', url, 'page analysée (URLScan)', 'possible', s,
+                          f'{_clean(task.get("time"), 10)} ; serveur {_clean(page.get("server"), 60) or "?"} ; '
+                          f'{_clean(page.get("asnname"), 80)}'))
+        ip = _clean(page.get('ip'), 45)
+        if ip and ip not in ips and _is_ip(ip):
+            ips.add(ip)
+            out.append(_f('ip', ip, 'hébergé sur (URLScan)', 'possible', s))
+    return out
+
+
+# --- AlienVault OTX (menaces connues, sans clé) ---
+def otx(target, key, fetch):
+    kind = 'domain' if not _is_ip(target) else 'IPv6' if ':' in target else 'IPv4'
+    d = _json(fetch, f'https://otx.alienvault.com/api/v1/indicators/{kind}/{_q(target)}/general', {},
+              'otx.alienvault.com', empty404=True) or {}
+    pulses = (d.get('pulse_info') or {}).get('pulses') or []
+    return [_f('alerte', _clean(p.get('name'), 150) or '?', 'cité dans une alerte (OTX)', 'possible', 'AlienVault OTX',
+               f'{_clean(p.get("created"), 10)} ; mots-clés : {", ".join(_clean(t, 30) for t in (p.get("tags") or [])[:8])}')
+            for p in pulses[:30]]
+
+
+# --- ipinfo (sans clé, quota limité) ---
+def ipinfo(target, key, fetch):
+    d = _json(fetch, f'https://ipinfo.io/{_q(target)}/json', {}, 'ipinfo.io') or {}
+    if d.get('bogon'):
+        return []
+    s, out = 'ipinfo', []
+    place = ', '.join(_clean(d.get(k), 80) for k in ('city', 'region') if d.get(k))
+    for kind, v, rel in (('domaine', d.get('hostname'), 'nom d\'hôte'), ('adresse', place, 'situé à (approximatif)'),
+                         ('pays', d.get('country'), 'situé en'), ('organisation', d.get('org'), 'appartient à'),
+                         ('coordonnées', d.get('loc'), 'position approximative')):
+        v = _clean(v, 120)
+        if v:
+            out.append(_f(kind, v, rel, 'possible', s))
+    return out
+
+
+# --- Gravatar (profil public lié à l'email, sans clé) ---
+def gravatar(target, key, fetch):
+    h = hashlib.sha256(target.strip().lower().encode()).hexdigest()
+    d = _json(fetch, f'https://api.gravatar.com/v3/profiles/{h}', {}, 'api.gravatar.com', empty404=True)
+    if not isinstance(d, dict) or not d.get('profile_url'):
+        return []
+    s = 'Gravatar'
+    out = [_f('profil', _clean(d['profile_url'], 300), 'profil Gravatar', 'vérifié', s)]
+    for field, kind, rel in (('display_name', 'nom', 'nom affiché'), ('location', 'adresse', 'localisation déclarée'),
+                             ('company', 'organisation', 'entreprise déclarée'), ('job_title', 'autre', 'poste déclaré'),
+                             ('avatar_url', 'url', 'photo de profil')):
+        v = _clean(d.get(field), 300)
+        if v:
+            out.append(_f(kind, v, rel, 'possible', s, 'déclaré par la personne'))
+    for a in (d.get('verified_accounts') or [])[:20]:
+        u = _clean(a.get('url'), 300)
+        if u.lower().startswith(('http://', 'https://')) and not a.get('is_hidden'):
+            out.append(_f('profil', u, f'compte {_clean(a.get("service_label"), 30)} vérifié par Gravatar', 'possible', s))
+    return out
 
 
 # --- Shodan ---
@@ -503,6 +591,16 @@ MODULES = {
              'service': 'haveibeenpwned.com', 'fn': hibp},
     'leakcheck': {'label': 'Fuites de données (LeakCheck, public)', 'inputs': ('email', 'username'), 'key': None,
                   'service': 'leakcheck.io', 'fn': leakcheck},
+    'emailrep': {'label': 'Réputation de l\'email (EmailRep)', 'inputs': ('email',), 'key': ('emailrep', 'api_key'),
+                 'service': 'emailrep.io', 'fn': emailrep},
+    'gravatar': {'label': 'Profil Gravatar', 'inputs': ('email',), 'key': None,
+                 'service': 'api.gravatar.com', 'fn': gravatar},
+    'urlscan': {'label': 'Analyses publiques du site (URLScan)', 'inputs': ('domain',), 'key': None,
+                'service': 'urlscan.io', 'fn': urlscan},
+    'otx': {'label': 'Menaces connues (AlienVault OTX)', 'inputs': ('domain', 'ip'), 'key': None,
+            'service': 'otx.alienvault.com', 'fn': otx},
+    'ipinfo': {'label': 'Localisation et opérateur de l\'IP (ipinfo)', 'inputs': ('ip',), 'key': None,
+               'service': 'ipinfo.io', 'fn': ipinfo},
     'shodan': {'label': 'Shodan (ports exposés connus, sans scan)', 'inputs': ('ip',), 'key': ('shodan', 'api_key'),
                'service': 'api.shodan.io', 'fn': shodan},
     'nominatim': {'label': 'Adresse -> coordonnées (OpenStreetMap)', 'inputs': ('address', 'username'), 'key': None,
