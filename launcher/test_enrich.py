@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import urllib.error
@@ -36,6 +37,28 @@ def fake(url, headers):
     if 'haveibeenpwned' in url:
         assert headers['hibp-api-key'] == KEY
         return json.dumps([{'Name': 'Adobe', 'BreachDate': '2013-10-04', 'DataClasses': ['Emails', 'Passwords']}]).encode()
+    if 'emailrep.io' in url:
+        assert headers['Key'] == KEY
+        return json.dumps({'reputation': 'high', 'suspicious': False, 'references': 3,
+                           'details': {'profiles': ['twitter', 'github'], 'data_breach': True,
+                                       'first_seen': '07/01/2008', 'last_seen': 'never'}}).encode()
+    if 'gravatar' in url:
+        if '/profiles/' + hashlib.sha256(b'absent@b.fr').hexdigest() in url:
+            raise http(404)
+        return json.dumps({'profile_url': 'https://gravatar.com/jd', 'display_name': 'J D', 'avatar_url': 'https://0.gravatar.com/avatar/x',
+                           'verified_accounts': [{'url': 'https://x.com/jd', 'service_label': 'X', 'is_hidden': False},
+                                                 {'url': 'javascript:alert(1)', 'service_label': 'Y'}]}).encode()
+    if 'urlscan.io' in url:
+        assert 'page.domain%3Aexample.com' in url
+        return json.dumps({'results': [{'task': {'time': '2026-01-02T00:00:00Z'}, 'page': {'url': 'https://example.com/', 'ip': '1.2.3.4', 'server': 'nginx'}},
+                                       {'task': {}, 'page': {'url': 'https://example.com/b', 'ip': '1.2.3.4'}}]}).encode()
+    if 'otx.alienvault' in url:
+        assert ('/IPv4/' in url) or ('/domain/' in url)
+        return json.dumps({'pulse_info': {'pulses': [{'name': 'Phishing', 'created': '2025-01-01T00', 'tags': ['phish']}]}}).encode()
+    if 'ipinfo.io' in url:
+        if '10.0.0.1' in url:
+            return b'{"ip": "10.0.0.1", "bogon": true}'
+        return json.dumps({'hostname': 'h.example.com', 'city': 'Paris', 'country': 'FR', 'org': 'AS1 X', 'loc': '48.8,2.3'}).encode()
     if 'leakcheck.io' in url:
         if 'absent' in url:
             return b'{"success": false, "error": "Not found"}'
@@ -71,9 +94,19 @@ def err(fn):
 assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('::1') == 'ip'
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
-assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'webtech']
-assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'email_dns']
+assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech']
+assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns']
 assert 'leakcheck' in modules_for('jdoe42')
+r = check('emailrep', 'a@b.fr', KEY, minimum=4)
+assert 'data_breach' in r[0]['detail'] and not any(x['value'] == 'never' for x in r)
+assert 'manquante' in err(lambda: run('emailrep', 'a@b.fr', None, fake))
+r = check('gravatar', 'a@b.fr', minimum=4)
+assert r[0]['value'] == 'https://gravatar.com/jd' and not any('javascript' in x['value'] for x in r)
+assert run('gravatar', 'absent@b.fr', None, fake) == []
+r = check('urlscan', 'example.com', minimum=3)
+assert [x['kind'] for x in r].count('ip') == 1  # IP dédoublonnée
+assert check('otx', 'example.com')[0]['value'] == 'Phishing' and check('otx', '1.2.3.4')
+assert len(check('ipinfo', '1.2.3.4', minimum=5)) == 5 and run('ipinfo', '10.0.0.1', None, fake) == []
 r = check('leakcheck', 'a@b.fr', minimum=2)
 assert r[0]['value'] == 'Adobe.com' and r[0]['source'] == 'LeakCheck' and 'password' in r[0]['detail']
 assert run('leakcheck', 'absent@b.fr', None, fake) == []
@@ -140,7 +173,7 @@ assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' 
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') != 'phone' and kind_of('fe80::1%eth0') != 'ip'
 assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github'] and modules_for('+33612345678') == ['phone']
-assert modules_for('1.2.3.4') == ['rdap', 'shodan', 'ptr', 'asn']
+assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
 DNS13 = {
