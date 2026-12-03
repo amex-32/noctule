@@ -718,7 +718,7 @@ class App(tk.Tk):
         self.quick_var = tk.StringVar()
         qe = ttk.Entry(quick, textvariable=self.quick_var)
         qe.pack(side='left', fill='x', expand=True)
-        qe.bind('<Return>', lambda e: self.quick_search())
+        qe.bind('<Return>', lambda e: self.quick_search(launch=True))
         theme.hint(qe, tr('Recherche rapide : e-mail, pseudo, téléphone, domaine, IP, URL ou nom complet'))
         ttk.Button(quick, text=tr('Chercher'), style='Accent.TButton', command=self.quick_search).pack(side='left', padx=(8, 0))
         ttk.Button(quick, text=tr('Enrichir'), command=self.quick_enrich).pack(side='left', padx=(6, 0))
@@ -863,7 +863,7 @@ class App(tk.Tk):
                 log.exception('Guide : réglage non enregistré')
         return dashboard.guide(self, seen)
 
-    def quick_search(self):
+    def quick_search(self, launch=False):
         text = self.quick_var.get().strip()
         if not text:
             return
@@ -876,10 +876,16 @@ class App(tk.Tk):
         self.current = None
         for t in found:
             self.tool_list.insert('end', tool_label(t))
-        if found:
-            self.tool_list.selection_set(0)
-            self.show_tool()
-            self.fields[0][2].set(text)
+        if not found:
+            return
+        # Entrée : la série « Tous les outils » du type, sinon l'outil s'il est seul et passif
+        series = [i for i, t in enumerate(found) if t.get('all')]
+        pick = series[0] if series else 0
+        self.tool_list.selection_set(pick)
+        self.show_tool()
+        self.fields[0][2].set(text)
+        if launch and (series or (len(found) == 1 and found[0]['input'] != 'host')):  # Nmap : scan actif, jamais seul
+            self.run()
 
     def quick_enrich(self):
         text = self.quick_var.get().strip()
