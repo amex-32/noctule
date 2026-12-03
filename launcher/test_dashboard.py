@@ -185,5 +185,13 @@ with tempfile.TemporaryDirectory() as tmp:
     top.update()
     [w for w in top.winfo_children()[2].winfo_children() if w.cget('text') == 'Passer'][0].invoke()
     assert puts == [('ui', 'onboarded', '1')], puts
+    # recherche rapide : outils filtrés par type, saisie préremplie ; « Enrichir » ouvre l'enrichissement
+    app.quick_var.set('jdoe@example.com')
+    app.quick_search()
+    assert app._tools_view and all(t['input'] == 'email' for t in app._tools_view)
+    assert app.fields[0][2].get() == 'jdoe@example.com' and 'email' in app.quick_lbl.cget('text')
+    app.quick_enrich()
+    assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
+    assert 'leakcheck' in app.pages['enrich'].mods
     app.destroy()
 print('TEST DASHBOARD OK')

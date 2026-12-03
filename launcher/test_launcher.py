@@ -350,3 +350,10 @@ settings.put('ai', 'MODEL', 'm2', cfg)
 settings.put('ai', 'Model', 'm3', cfg)
 assert settings.get('ai', 'model', cfg) == 'm3' and open(cfg, encoding='utf-8').read().lower().count('model') == 1
 print('OK - paramètres')
+T = [{'name': 'S', 'input': 'pseudo'}, {'name': 'H', 'input': 'email'}, {'name': 'N', 'input': 'host'},
+     {'name': 'D', 'input': 'domain'}, {'name': 'Q', 'input': 'query'}, {'name': 'X', 'input': 'pseudo', 'extra': ['phone']}]
+assert ol.tools_for('a@b.fr', T) == ('email', [T[1]])
+assert ol.tools_for('jdoe42', T) == ('username', [T[0], T[4]])  # X : deux saisies, exclu
+assert ol.tools_for('example.com', T) == ('domain', [T[3], T[2]])
+assert ol.tools_for('1.2.3.4', T)[1] == [T[2]]
+print('OK - recherche rapide')

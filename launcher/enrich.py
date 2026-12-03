@@ -226,6 +226,19 @@ def hibp(target, key, fetch):
             for b in (d or [])]
 
 
+# --- LeakCheck (API publique, sans clé : noms des fuites et types de données, jamais les données) ---
+def leakcheck(target, key, fetch):
+    d = _json(fetch, f'https://leakcheck.io/api/public?check={_q(target)}', {}, 'leakcheck.io') or {}
+    if not d.get('success'):
+        if str(d.get('error', '')).lower() == 'not found':
+            return []
+        raise EnrichError('LeakCheck : ' + _clean(d.get('error') or 'réponse inattendue', 120))
+    types = ', '.join(_clean(f, 40) for f in (d.get('fields') or [])[:30])
+    return [_f('fuite', _clean(s.get('name') or '?', 120), 'présent dans la fuite', 'possible', 'LeakCheck',
+               f'{s.get("date") or "?"} ; types de données (toutes fuites confondues) : {types}')
+            for s in (d.get('sources') or [])[:200]]
+
+
 # --- Shodan ---
 def shodan(target, key, fetch):
     url = f'https://api.shodan.io/shodan/host/{_q(target)}?key={_q(key)}'
@@ -488,6 +501,8 @@ MODULES = {
                 'service': 'web.archive.org', 'fn': wayback},
     'hibp': {'label': 'Fuites de données (Have I Been Pwned)', 'inputs': ('email',), 'key': ('hibp', 'api_key'),
              'service': 'haveibeenpwned.com', 'fn': hibp},
+    'leakcheck': {'label': 'Fuites de données (LeakCheck, public)', 'inputs': ('email', 'username'), 'key': None,
+                  'service': 'leakcheck.io', 'fn': leakcheck},
     'shodan': {'label': 'Shodan (ports exposés connus, sans scan)', 'inputs': ('ip',), 'key': ('shodan', 'api_key'),
                'service': 'api.shodan.io', 'fn': shodan},
     'nominatim': {'label': 'Adresse -> coordonnées (OpenStreetMap)', 'inputs': ('address', 'username'), 'key': None,
