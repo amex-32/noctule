@@ -13,6 +13,7 @@ FIELDS = [
     ('ui', 'lang', "Langue de l'interface : fr ou en (redémarrage nécessaire)", False),
     ('hibp', 'api_key', 'Have I Been Pwned : clé API', True),
     ('shodan', 'api_key', 'Shodan : clé API', True),
+    ('emailrep', 'api_key', 'EmailRep : clé API (gratuite)', True),
     ('ai', 'provider', 'Assistant : fournisseur (anthropic, openai, local ou vide)', False),
     ('ai', 'model', 'Assistant : modèle (vide = défaut)', False),
     ('ai', 'endpoint', 'Assistant : adresse du service (vide = défaut)', False),

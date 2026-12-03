@@ -456,6 +456,7 @@ EN = {
     'Nmap à travers Tor, en conteneur Docker. Nécessite Docker.': 'Nmap through Tor, in a Docker container. Requires Docker.',
     'Cherche le mot-clé sur les moteurs de recherche .onion (via Tor). Résultats aussi en CSV.': 'Searches the keyword on .onion search engines (through Tor). Results also in CSV.',
     'Shodan : clé API': 'Shodan: API key',
+    'EmailRep : clé API (gratuite)': 'EmailRep: API key (free)',
     'Framework de crawling dark web (Python 3.7 à 3.10, Docker). Configuration manuelle.': 'Dark web crawling framework (Python 3.7 to 3.10, Docker). Manual configuration.',
     'Lance tous les outils de cette section à la suite, chacun avec son rapport, puis une synthèse PDF avec tous les liens trouvés. « Arrêter » stoppe toute la série.': 'Runs all the tools of this section in sequence, each with its report, then a PDF summary with all the links found. "Stop" stops the whole series.',
     'Enquête dark web assistée par IA. Nécessite une clé API de LLM : configuration manuelle (README).': 'AI-assisted dark web investigation. Requires an LLM API key: manual configuration (README).',
