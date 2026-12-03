@@ -697,6 +697,13 @@ class AssistantPage(ttk.Frame):
                 except OSError as e:
                     self.status.configure(text=str(e))
             ttk.Button(p, text=tr('Installer Tor (recherches web anonymes)'), command=tor_install).pack(anchor='w', pady=(4, 0))
+        self._ex_frame = ttk.Frame(p)
+        self._ex_frame.pack(fill='x', pady=(6, 0))
+        for ex in self._examples():
+            lab = tk.Label(self._ex_frame, text='• ' + ex, cursor='hand2', bg=theme.C['bg'],
+                           fg=theme.C['link'], font=self.app.fonts['base'])
+            lab.pack(anchor='w')
+            lab.bind('<Button-1>', lambda _e, t=ex: self._fill(t))
         bar = ttk.Frame(p)
         bar.pack(fill='x', pady=6)
         self.send_btn = ttk.Button(bar, text=tr('Envoyer'), style='Accent.TButton', command=self.send)
@@ -893,6 +900,17 @@ class AssistantPage(ttk.Frame):
     def new_chat(self):
         self.history = []
         self.clear()
+
+    def _examples(self):
+        return [tr('Quels comptes semblent liés à cet e-mail ?'),
+                tr('Trouve les points communs entre les sources.'),
+                tr('Existe-t-il une contradiction entre les sources ?'),
+                tr('Résume ce que nous savons de la cible.')]
+
+    def _fill(self, text):
+        self.q.delete('1.0', 'end')
+        self.q.insert('1.0', text)
+        self.q.focus_set()
 
     def _show(self, text):
         mdview.render(self.out, text)
