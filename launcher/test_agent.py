@@ -14,6 +14,7 @@ TOOLS = [{'name': 'Sherlock', 'input': 'pseudo'}, {'name': 'Holehe', 'input': 'e
          {'name': 'Absent', 'input': 'pseudo'}, {'name': 'Deux', 'input': 'pseudo', 'extra': ['phone']}]
 use = g.usable(TOOLS, lambda t: t['name'] != 'Absent')
 assert [t['name'] for t in use] == ['Sherlock', 'Holehe'], use  # scan actif, séries, absents : exclus
+assert [t['name'] for t in g.usable([{'name': 'OnionSearch', 'input': 'query', 'tor': True}], bool)] == ['OnionSearch']
 assert 'Sherlock (saisie : pseudo)' in g.prompt(use) and '```run' in g.prompt(use)
 
 known = 'Cible : jdoe\nhttps://github.com/jdoe2'
