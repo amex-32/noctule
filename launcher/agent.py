@@ -18,7 +18,7 @@ import urllib.request
 import security
 from enrich import RE_HIDDEN
 
-PASSIVE = ('email', 'pseudo', 'phone', 'domain', 'name')
+PASSIVE = ('email', 'pseudo', 'phone', 'domain', 'name', 'query', 'url')
 MAX_RUNS = 4      # outils lancés par tour
 MAX_READS = 4     # pages lues par tour
 MAX_ROUNDS = 16   # plafond de tours (actions -> résultats) ; l'enquête s'arrête avant si elle n'apprend plus rien
