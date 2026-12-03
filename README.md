@@ -99,7 +99,7 @@ Historique détaillé : [docs/CHANGELOG.md](docs/CHANGELOG.md) ; audit et feuill
 | Dark web | recherche sur Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus et d'autres (voir plus bas) |
 | Bibliothèques | à utiliser dans vos scripts | instagrapi, twint, socid-extractor, stem, torrequest |
 
-La liste exacte, avec l'état de chaque outil, est dans les pages « Recherche » et « Outils » de l'application. En haut de « Recherche », une barre unique détecte le type de la saisie (e-mail, pseudo, téléphone, domaine, IP, URL, nom) et propose les outils adaptés ; « Enrichir » envoie la même saisie à l'enrichissement.
+La liste exacte, avec l'état de chaque outil, est dans les pages « Recherche » et « Outils » de l'application. En haut de « Recherche », une barre unique détecte le type de la saisie (e-mail, pseudo, téléphone, domaine, IP, URL, nom) et propose les outils adaptés ; Entrée lance aussitôt la série « Tous les outils » de ce type (jamais Nmap, scan actif) ; « Enrichir » envoie la même saisie à l'enrichissement.
 
 ## Investigations
 

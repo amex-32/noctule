@@ -190,6 +190,14 @@ with tempfile.TemporaryDirectory() as tmp:
     app.quick_search()
     assert app._tools_view and all(t['input'] == 'email' for t in app._tools_view)
     assert app.fields[0][2].get() == 'jdoe@example.com' and 'email' in app.quick_lbl.cget('text')
+    ran = []
+    app.run = lambda: ran.append(app.current['name'])
+    app.quick_search(launch=True)
+    assert len(ran) == 1 and app.current.get('all') and app.current['input'] == 'email', ran
+    app.quick_var.set('8.8.8.8')
+    app.quick_search(launch=True)
+    assert len(ran) == 1, ran  # IP : Nmap seul = scan actif, jamais lancé par Entrée
+    app.quick_var.set('jdoe@example.com')
     app.quick_enrich()
     assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
     assert 'leakcheck' in app.pages['enrich'].mods
