@@ -78,7 +78,7 @@ Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux
 - **Recherche par nom et prénom** : liens de recherche (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) et pseudos probables testés avec Sherlock et Maigret.
 - **« ★ Tous les outils »** : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés.
 - **Dark web** : démarrage automatique de Tor (proxy SOCKS, port 9050) pour les outils concernés.
-- **Enrichissement passif**, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), LeakCheck public (noms des fuites seulement, sans clé), OpenStreetMap Nominatim, DNS de l'email, profil GitHub, numéro de téléphone (hors ligne), DNS inverse, ASN, technologies web.
+- **Enrichissement passif**, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), LeakCheck public (noms des fuites seulement, sans clé), EmailRep (clé gratuite), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, DNS de l'email, profil GitHub, numéro de téléphone (hors ligne), DNS inverse, ASN, technologies web.
 - **Gestionnaire d'outils** : état (installé, absent, système), version, installation des dépendances, plugins.
 - **Analyse** : corrélations automatiques (même pseudo sur plusieurs sites, email et pseudo, domaines...), suggestions à valider, analyse de plusieurs investigations par lots.
 - **Interface sombre** avec menu latéral, guide de démarrage au premier lancement, notifications non bloquantes.
