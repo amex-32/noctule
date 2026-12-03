@@ -36,6 +36,13 @@ def fake(url, headers):
     if 'haveibeenpwned' in url:
         assert headers['hibp-api-key'] == KEY
         return json.dumps([{'Name': 'Adobe', 'BreachDate': '2013-10-04', 'DataClasses': ['Emails', 'Passwords']}]).encode()
+    if 'leakcheck.io' in url:
+        if 'absent' in url:
+            return b'{"success": false, "error": "Not found"}'
+        if 'limite' in url:
+            return b'{"success": false, "error": "Too many requests"}'
+        return json.dumps({'success': True, 'found': 2, 'fields': ['username', 'password'],
+                           'sources': [{'name': 'Adobe.com', 'date': '2013-10'}, {'name': 'X', 'date': ''}]}).encode()
     if 'shodan' in url:
         return json.dumps({'ports': [443, 80], 'org': 'Org X', 'country_name': 'France', 'hostnames': ['h.example.com'],
                            'data': [{'port': 80, 'product': 'nginx'}]}).encode()
@@ -65,7 +72,12 @@ assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
 assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'webtech']
-assert modules_for('a@b.fr') == ['hibp', 'email_dns']
+assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'email_dns']
+assert 'leakcheck' in modules_for('jdoe42')
+r = check('leakcheck', 'a@b.fr', minimum=2)
+assert r[0]['value'] == 'Adobe.com' and r[0]['source'] == 'LeakCheck' and 'password' in r[0]['detail']
+assert run('leakcheck', 'absent@b.fr', None, fake) == []
+assert 'Too many' in err(lambda: run('leakcheck', 'limite@b.fr', None, fake))
 
 r = check('dns', 'example.com', minimum=4)
 assert {x['kind'] for x in r} == {'ip', 'mx', 'ns', 'txt'} and all(x['confidence'] == 'vérifié' for x in r)
@@ -127,7 +139,7 @@ import urllib.parse as up
 assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' and kind_of('a') == 'address'
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') != 'phone' and kind_of('fe80::1%eth0') != 'ip'
-assert modules_for('johndoe') == ['nominatim', 'github'] and modules_for('+33612345678') == ['phone']
+assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github'] and modules_for('+33612345678') == ['phone']
 assert modules_for('1.2.3.4') == ['rdap', 'shodan', 'ptr', 'asn']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
