@@ -22,6 +22,7 @@ import zipfile
 from tkinter import ttk, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import enrich  # noqa: E402
 import name_search as ns  # noqa: E402
 import plugins  # noqa: E402
 import report_runner as rr  # noqa: E402
@@ -296,6 +297,19 @@ def tool_folder(tool):
 
 def tool_inputs(tool):
     return ([tool['input']] + tool.get('extra', [])) if tool.get('input') else []
+
+
+# recherche rapide : type détecté par enrich.kind_of -> saisies d'outils acceptées, dans l'ordre de préférence
+KIND_INPUTS = {'email': ('email',), 'phone': ('phone',), 'domain': ('domain', 'host'), 'ip': ('host',),
+               'url': ('url',), 'username': ('pseudo', 'query'), 'address': ('name', 'query')}
+
+
+def tools_for(text, tools):
+    """(type détecté, outils dont l'unique saisie accepte ce texte), triés par saisie préférée."""
+    kind = enrich.kind_of(text)
+    kinds = KIND_INPUTS.get(kind, ())
+    found = [t for t in tools if len(tool_inputs(t)) == 1 and t['input'] in kinds]
+    return kind, sorted(found, key=lambda t: kinds.index(t['input']))
 
 
 def normalize_target(kind, raw):
@@ -698,6 +712,19 @@ class App(tk.Tk):
         search = ttk.Frame(self.content)
         self.pages['search'] = search
 
+        # recherche rapide : une seule barre, le type est détecté et les outils adaptés sont proposés
+        quick = ttk.Frame(search, padding=(8, 8, 8, 0))
+        quick.pack(side='top', fill='x')
+        self.quick_var = tk.StringVar()
+        qe = ttk.Entry(quick, textvariable=self.quick_var)
+        qe.pack(side='left', fill='x', expand=True)
+        qe.bind('<Return>', lambda e: self.quick_search())
+        theme.hint(qe, tr('Recherche rapide : e-mail, pseudo, téléphone, domaine, IP, URL ou nom complet'))
+        ttk.Button(quick, text=tr('Chercher'), style='Accent.TButton', command=self.quick_search).pack(side='left', padx=(8, 0))
+        ttk.Button(quick, text=tr('Enrichir'), command=self.quick_enrich).pack(side='left', padx=(6, 0))
+        self.quick_lbl = ttk.Label(quick, text='', style='Muted.TLabel')
+        self.quick_lbl.pack(side='left', padx=8)
+
         left = ttk.Frame(search, padding=8)
         left.pack(side='left', fill='y')
         ttk.Label(left, text=tr('Usage')).pack(anchor='w')
@@ -835,6 +862,32 @@ class App(tk.Tk):
             except (OSError, ValueError):
                 log.exception('Guide : réglage non enregistré')
         return dashboard.guide(self, seen)
+
+    def quick_search(self):
+        text = self.quick_var.get().strip()
+        if not text:
+            return
+        state = plugins.load_state()
+        kind, found = tools_for(text, [t for t in TOOLS if plugins.is_enabled(state, state_key(t['name']))])
+        self.quick_lbl.configure(text=tr('Type détecté : {v} ; {n} outil(s)', v=kind, n=len(found)))
+        self.cat_list.selection_clear(0, 'end')
+        self._tools_view = found
+        self.tool_list.delete(0, 'end')
+        self.current = None
+        for t in found:
+            self.tool_list.insert('end', tool_label(t))
+        if found:
+            self.tool_list.selection_set(0)
+            self.show_tool()
+            self.fields[0][2].set(text)
+
+    def quick_enrich(self):
+        text = self.quick_var.get().strip()
+        if text:
+            self.show('enrich')
+            page = self.pages['enrich']
+            page.var.set(text)
+            page.analyse()
 
     def search_category(self, cat):
         self.cat_list.selection_clear(0, 'end')
