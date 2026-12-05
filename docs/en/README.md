@@ -111,7 +111,7 @@ Each target has its own investigation, stored in `Data/noctule.db` (local SQLite
 
 ## Entity graph
 
-Verified facts (green), possible matches (orange) and hypotheses (purple) are **always kept apart**. Pan, zoom, filters, clusters, manual addition of entities and relations with a justification, import of the profiles found by the tools, export to JSON / GraphML / DOT, comparison of two investigations. Each relation keeps its origin, source, date, confidence, justification and history; a relation proposed by the AI stays a hypothesis (dashed) until you validate it.
+Verified facts (lime), possible matches (amber) and hypotheses (purple) are **always kept apart**. Pan, zoom, filters, clusters, manual addition of entities and relations with a justification, import of the profiles found by the tools, export to JSON / GraphML / DOT, comparison of two investigations. Each relation keeps its origin, source, date, confidence, justification and history; a relation proposed by the AI stays a hypothesis (dashed) until you validate it.
 
 ![Entity graph](../images/graph.png)
 

@@ -109,7 +109,7 @@ Chaque cible a son investigation, enregistrée dans `Data/noctule.db` (SQLite lo
 
 ## Graphe d'entités
 
-Faits vérifiés (vert), correspondances possibles (orange) et hypothèses (violet) sont **toujours distingués**. Déplacement, zoom, filtres, clusters, ajout manuel d'entités et de relations avec justification, import des profils trouvés par les outils, export JSON / GraphML / DOT, comparaison de deux investigations. Chaque relation garde origine, source, date, confiance, justification et historique ; une relation proposée par l'IA reste une hypothèse (en pointillés) tant que vous ne la validez pas.
+Faits vérifiés (citron), correspondances possibles (ambre) et hypothèses (violet) sont **toujours distingués**. Déplacement, zoom, filtres, clusters, ajout manuel d'entités et de relations avec justification, import des profils trouvés par les outils, export JSON / GraphML / DOT, comparaison de deux investigations. Chaque relation garde origine, source, date, confiance, justification et historique ; une relation proposée par l'IA reste une hypothèse (en pointillés) tant que vous ne la validez pas.
 
 ![Graphe d'entités](docs/images/graph.png)
 

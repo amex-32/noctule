@@ -273,7 +273,7 @@ class LocalAIPage(ttk.Frame):
         cur = next((i for i, d in enumerate(done) if not d), len(done))
         for i, lb in enumerate(self.step_lbl):
             if i == cur:
-                lb.configure(bg=theme.C['accent2'], fg='#ffffff')
+                lb.configure(bg=theme.C['accent2'], fg=theme.C['on_accent'])
             else:
                 lb.configure(bg=theme.C['panel'], fg=theme.C['fg'] if done[i] else theme.C['muted'])
 
