@@ -152,7 +152,7 @@ try:
     raise AssertionError
 except la.OllamaError:
     pass
-# dossier des modèles : choix > OLLAMA_MODELS > défaut ; transmis au service démarré par Sonar
+# dossier des modèles : choix > OLLAMA_MODELS > défaut ; transmis au service démarré par Noctule
 import subprocess
 import tempfile
 assert la.models_dir('D:/m') == 'D:/m'

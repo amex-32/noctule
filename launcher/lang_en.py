@@ -7,13 +7,13 @@ EN = {
     '1. Créer une investigation': '1. Create an investigation',
     "Une investigation regroupe tout ce que vous trouvez sur une cible (email, pseudo, domaine...). Ouvrez « Investigations », puis « Nouvelle » : donnez un nom et la cible. N'enquêtez que sur ce que la loi et votre cadre vous permettent.": 'An investigation gathers everything you find about a target (email, username, domain...). Open "Investigations", then "New": give it a name and the target. Only investigate what the law and your authorization allow.',
     '2. Lancer une recherche par catégorie': '2. Run a search by category',
-    "Dans le menu de gauche, choisissez Email, Téléphone, Domaine / Web, IP / Réseau ou Dark web. Sonar propose les outils adaptés : saisissez la cible et cliquez sur « Lancer ». Les résultats rejoignent l'investigation active.": 'In the left menu, choose Email, Phone, Domain / Web, IP / Network or Dark web. Sonar offers the matching tools: enter the target and click "Run". Results join the active investigation.',
+    "Dans le menu de gauche, choisissez Email, Téléphone, Domaine / Web, IP / Réseau ou Dark web. Noctule propose les outils adaptés : saisissez la cible et cliquez sur « Lancer ». Les résultats rejoignent l'investigation active.": 'In the left menu, choose Email, Phone, Domain / Web, IP / Network or Dark web. Noctule offers the matching tools: enter the target and click "Run". Results join the active investigation.',
     '3. Générer un rapport': '3. Generate a report',
-    "Ouvrez « Rapports », choisissez le format et le modèle, puis générez. Facultatif : l'Assistant IA (Paramètres, section Essentiel) peut résumer l'investigation ; Sonar fonctionne très bien sans lui.": 'Open "Reports", choose the format and template, then generate. Optional: the AI Assistant (Settings, Essential section) can summarize the investigation; Sonar works very well without it.',
+    "Ouvrez « Rapports », choisissez le format et le modèle, puis générez. Facultatif : l'Assistant IA (Paramètres, section Essentiel) peut résumer l'investigation ; Noctule fonctionne très bien sans lui.": 'Open "Reports", choose the format and template, then generate. Optional: the AI Assistant (Settings, Essential section) can summarize the investigation; Noctule works very well without it.',
     'modèle par défaut': 'default model',
-    'Aucun assistant (désactivé). Sonar fonctionne sans IA.': 'No assistant (disabled). Sonar works without AI.',
+    'Aucun assistant (désactivé). Noctule fonctionne sans IA.': 'No assistant (disabled). Noctule works without AI.',
     'Local : {model}': 'Local: {model}',
-    'Bienvenue dans Sonar': 'Welcome to Sonar',
+    'Bienvenue dans Noctule': 'Welcome to Noctule',
     "aujourd'hui": 'today',
     'Passer': 'Skip',
     'Étape {v} sur {v2}': 'Step {v} of {v2}',
@@ -174,7 +174,7 @@ EN = {
     'Analyser': 'Analyze',
     'Type détecté : {v}': 'Detected type: {v}',
     "Gestionnaire d'outils": 'Tool manager',
-    "Un plugin n'est lançable qu'après approbation (manifeste lu et accepté) et s'il est activé. Sonar ne lance jamais un outil sans ton clic.": 'A plugin can only be run after approval (manifest read and accepted) and if it is enabled. Sonar never runs a tool without your click.',
+    "Un plugin n'est lançable qu'après approbation (manifeste lu et accepté) et s'il est activé. Noctule ne lance jamais un outil sans ton clic.": 'A plugin can only be run after approval (manifest read and accepted) and if it is enabled. Noctule never runs a tool without your click.',
     'console': 'console',
     'manuel': 'manual',
     'Impossible de lancer {v} : {e}': 'Cannot run {v}: {e}',
@@ -185,7 +185,7 @@ EN = {
     'IA locale (recommandé, rien ne quitte ce PC)': 'Local AI (recommended, nothing leaves this PC)',
     'IA externe (Anthropic / OpenAI)': 'External AI (Anthropic / OpenAI)',
     '  Attention : vos questions et les données jointes sont envoyées à un service tiers.': '  Warning: your questions and attached data are sent to a third-party service.',
-    'Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent sans assistant, le reste de Sonar aussi.': 'Or continue without AI: correlations (Suggestions tab) work without an assistant, and so does the rest of Sonar.',
+    'Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent sans assistant, le reste de Noctule aussi.': 'Or continue without AI: correlations (Suggestions tab) work without an assistant, and so does the rest of Noctule.',
     'Effacer': 'Clear',
     'Nouvelle discussion': 'New discussion',
     "Les suggestions ne sont ajoutées au graphe qu'après votre validation.": 'Suggestions are only added to the graph after your validation.',
@@ -256,7 +256,7 @@ EN = {
     "Modèle : {tag}\nTaille : environ {v:.1f} Go\nLicence : {v2}\nLien : {v3}\nDossier : {v4}\nEspace libre :{v5}\n\nLe téléchargement peut être long ; s'il est interrompu, le relancer le reprend. Continuer ?": 'Model: {tag}\nSize: about {v:.1f} GB\nLicense: {v2}\nLink: {v3}\nFolder: {v4}\nFree space:{v5}\n\nThe download can be long; if interrupted, running it again resumes it. Continue?',
     'Supprimer {tag} de cet ordinateur ? Il faudra le retélécharger.': 'Delete {tag} from this computer? It will have to be downloaded again.',
     'Réponse : « {v} » en {v2} s. Le modèle fonctionne.': 'Answer: "{v}" in {v2} s. The model works.',
-    "Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\nOllama l'utilisera même lancé hors de Sonar (au démarrage de Windows). Pas besoin des droits administrateur.": "Also save this folder in your account's Windows OLLAMA_MODELS variable?\nOllama will use it even when started outside Sonar (at Windows startup). No administrator rights needed.",
+    "Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\nOllama l'utilisera même lancé hors de Noctule (au démarrage de Windows). Pas besoin des droits administrateur.": "Also save this folder in your account's Windows OLLAMA_MODELS variable?\nOllama will use it even when started outside Noctule (at Windows startup). No administrator rights needed.",
     ' Variable OLLAMA_MODELS enregistrée.': ' OLLAMA_MODELS variable saved.',
     'Durée': 'Duration',
     'Durée invalide : exemples 5m, 30s, 1h, ou 0.': 'Invalid duration: examples 5m, 30s, 1h, or 0.',
@@ -325,7 +325,7 @@ EN = {
     "{v} n'a pas de commande automatique.": '{v} has no automatic command.',
     '{v} : {v2} refusé (script lancé via cmd.exe).': '{v}: {v2} refused (script run through cmd.exe).',
     'Lance à la suite : ': 'Runs in sequence: ',
-    'Sonar': 'Sonar',
+    'Noctule': 'Noctule',
     'Notifications': 'Notifications',
     'Comptes / profils trouvés': 'Accounts / profiles found',
     '{v} en cours...': '{v} running...',
@@ -349,7 +349,7 @@ EN = {
     '{name} a échoué (code {rc}), voir Outils': '{name} failed (code {rc}), see Tools',
     '<sessionid configuré>': '<sessionid set>',
     '<sessionid manquant>': '<sessionid missing>',
-    'SONAR': 'SONAR',
+    'NOCTULE': 'NOCTULE',
     'Dossier Reports': 'Reports folder',
     'Consensus': 'Consensus',
     'Exemple {v} : {v2}  -  {v3}': 'Example {v}: {v2}  -  {v3}',
@@ -408,7 +408,7 @@ EN = {
     ' Synthèse IA ignorée : assistant non configuré.': ' AI summary skipped: assistant not configured.',
     'Rapport enregistré : {v}.{note}': 'Report saved: {v}.{note}',
     'Avancé : clés API, adresses, dossiers (masquer)': 'Advanced: API keys, addresses, folders (hide)',
-    'Enregistré. Redémarrez Sonar pour appliquer la langue.': 'Saved. Restart Sonar to apply the language.',
+    'Enregistré. Redémarrez Noctule pour appliquer la langue.': 'Saved. Restart Noctule to apply the language.',
     'Enregistré': 'Saved',
     'Clé effacée': 'Key cleared',
     'Nouvelle recherche': 'New search',
@@ -524,13 +524,13 @@ EN = {
     "Mémoire estimée disponible pour l'IA : {budget:.0f} Go. Aucun modèle conseillé ne tient ; préférez l'IA externe ou « Sans IA ».": 'Estimated memory available for AI: {budget:.0f} GB. No recommended model fits; prefer external AI or "No AI".',
     'Ollama : erreur {code}': 'Ollama: error {code}',
     'Téléchargement interrompu avant la fin. Relancer le téléchargement le reprendra.': 'Download interrupted before the end. Running it again resumes it.',
-    "Sur Linux, le script officiel d'Ollama installe un service système : il demande le mot de passe administrateur (sudo). Sonar ouvre un terminal avec la commande officielle ; tapez votre mot de passe quand il est demandé.": "On Linux, Ollama's official script installs a system service: it asks for the administrator password (sudo). Sonar opens a terminal with the official command; type your password when asked.",
+    "Sur Linux, le script officiel d'Ollama installe un service système : il demande le mot de passe administrateur (sudo). Noctule ouvre un terminal avec la commande officielle ; tapez votre mot de passe quand il est demandé.": "On Linux, Ollama's official script installs a system service: it asks for the administrator password (sudo). Noctule opens a terminal with the official command; type your password when asked.",
     'Installateur lancé : suivez ses étapes, puis cliquez sur « Actualiser ».': 'Installer started: follow its steps, then click "Refresh".',
     'Ollama installé dans ~/Applications et ouvert.': 'Ollama installed in ~/Applications and opened.',
     'Installation automatique indisponible sur ce système.': 'Automatic installation is not available on this system.',
     'Le moteur local doit tourner sur cet ordinateur (localhost).': 'The local engine must run on this computer (localhost).',
-    "Sonar télécharge l'installateur officiel d'Ollama (ollama.com), vérifie sa signature numérique, puis le lance. L'installation se fait dans votre dossier utilisateur.": "Sonar downloads Ollama's official installer (ollama.com), checks its digital signature, then runs it. It installs into your user folder.",
-    "Sonar télécharge l'application officielle Ollama (ollama.com), vérifie sa signature Apple, l'installe dans votre dossier Applications personnel puis l'ouvre.": 'Sonar downloads the official Ollama app (ollama.com), checks its Apple signature, installs it in your personal Applications folder, then opens it.',
+    "Noctule télécharge l'installateur officiel d'Ollama (ollama.com), vérifie sa signature numérique, puis le lance. L'installation se fait dans votre dossier utilisateur.": "Noctule downloads Ollama's official installer (ollama.com), checks its digital signature, then runs it. It installs into your user folder.",
+    "Noctule télécharge l'application officielle Ollama (ollama.com), vérifie sa signature Apple, l'installe dans votre dossier Applications personnel puis l'ouvre.": 'Noctule downloads the official Ollama app (ollama.com), checks its Apple signature, installs it in your personal Applications folder, then opens it.',
     'Adresse de téléchargement non autorisée.': 'Download address not allowed.',
     'Téléchargement incomplet.': 'Incomplete download.',
     'Ollama est déjà installé : rien à faire.': 'Ollama is already installed: nothing to do.',
@@ -648,31 +648,31 @@ EN = {
     'Méthode : archive officielle ; les fichiers remplacés sont sauvegardés dans Data/updates.':
         'Method: official archive; replaced files are backed up in Data/updates.',
     'Installation de la mise à jour…': 'Installing the update…',
-    "Sonar {v} est disponible (vous avez {cur}).\n\n{notes}\n\n{how}\nVos réglages, investigations et "
+    "Noctule {v} est disponible (vous avez {cur}).\n\n{notes}\n\n{how}\nVos réglages, investigations et "
     "rapports ne sont pas touchés.\n\nInstaller maintenant ?":
-        'Sonar {v} is available (you have {cur}).\n\n{notes}\n\n{how}\nYour settings, investigations and '
+        'Noctule {v} is available (you have {cur}).\n\n{notes}\n\n{how}\nYour settings, investigations and '
         'reports are not touched.\n\nInstall now?',
-    "Vérifier automatiquement les mises à jour au démarrage ?\n\nSonar lit seulement le numéro de la "
+    "Vérifier automatiquement les mises à jour au démarrage ?\n\nNoctule lit seulement le numéro de la "
     "dernière version sur GitHub (api.github.com). Aucune donnée d'enquête n'est envoyée. Rien n'est "
     "installé sans votre accord.\n\nModifiable dans Paramètres.":
-        'Check for updates automatically at startup?\n\nSonar only reads the latest version number on GitHub '
+        'Check for updates automatically at startup?\n\nNoctule only reads the latest version number on GitHub '
         '(api.github.com). No investigation data is sent. Nothing is installed without your consent.'
         '\n\nCan be changed in Settings.',
-    'Sonar est à jour (version {v}).': 'Sonar is up to date (version {v}).',
-    'Sonar {v} est disponible.': 'Sonar {v} is available.',
+    'Noctule est à jour (version {v}).': 'Noctule is up to date (version {v}).',
+    'Noctule {v} est disponible.': 'Noctule {v} is available.',
     'Vérifier au démarrage (lit seulement la dernière version sur GitHub)':
         'Check at startup (only reads the latest version on GitHub)',
     'Vérifier maintenant': 'Check now',
     'Version installée : {v}': 'Installed version: {v}',
-    "Sonar {v} installé. Redémarrez Sonar pour l'utiliser.": 'Sonar {v} installed. Restart Sonar to use it.',
+    "Noctule {v} installé. Redémarrez Noctule pour l'utiliser.": 'Noctule {v} installed. Restart Noctule to use it.',
     'Version illisible : {v}': 'Unreadable version: {v}',
     'Adresse refusée : {v}': 'Address refused: {v}',
     'Réponse trop grosse.': 'Response too large.',
     'git introuvable : installez git ou utilisez une archive.': 'git not found: install git or use an archive.',
     'git status a échoué : {v}': 'git status failed: {v}',
-    'Des fichiers de Sonar ont été modifiés : mise à jour annulée pour ne rien perdre. '
+    'Des fichiers de Noctule ont été modifiés : mise à jour annulée pour ne rien perdre. '
     'Enregistrez-les ailleurs, ou utilisez « git stash », puis réessayez.':
-        'Sonar files were modified: update cancelled so nothing is lost. Save them elsewhere, or use '
+        'Noctule files were modified: update cancelled so nothing is lost. Save them elsewhere, or use '
         '"git stash", then try again.',
     'git pull a échoué : {v}': 'git pull failed: {v}',
     'Archive refusée : fichier VERSION absent.': 'Archive refused: VERSION file missing.',
@@ -715,7 +715,7 @@ EN = {
     "Heretic est déjà installé. Rien n'est réinstallé.": 'Heretic is already installed. Nothing is reinstalled.',
     'Heretic installé : {v}.': 'Heretic installed: {v}.',
     "Heretic n'est pas installé : cliquez sur « Installer Heretic ».": 'Heretic is not installed: click "Install Heretic".',
-    "Heretic ne répond pas aux questions : il retire les refus d'un modèle Hugging Face et l'enregistre dans un dossier. Sonar l'utilise ensuite via « Importer dans Ollama… ».": 'Heretic does not answer questions: it removes the refusals of a Hugging Face model and saves it to a folder. Sonar then uses it through "Import into Ollama…".',
+    "Heretic ne répond pas aux questions : il retire les refus d'un modèle Hugging Face et l'enregistre dans un dossier. Noctule l'utilise ensuite via « Importer dans Ollama… ».": 'Heretic does not answer questions: it removes the refusals of a Hugging Face model and saves it to a folder. Noctule then uses it through "Import into Ollama…".',
     'Heretic non installé.': 'Heretic not installed.',
     "Heretic sera installé avec pip dans ce Python ({v}). Il télécharge PyTorch et d'autres paquets (plusieurs Go). Licence AGPL-3.0 ; le dépôt est archivé (plus de mises à jour).\n\nCommande : {v2}\n\nContinuer ?": 'Heretic will be installed with pip into this Python ({v}). It downloads PyTorch and other packages (several GB). AGPL-3.0 license; the repository is archived (no more updates).\n\nCommand: {v2}\n\nContinue?',
     'Heretic seul': 'Heretic only',

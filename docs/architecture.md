@@ -1,4 +1,4 @@
-# Architecture technique de Sonar
+# Architecture technique de Noctule
 
 Lanceur de bureau (Python 3.12, Tkinter, bibliothèque standard + `reportlab` pour le PDF). Aucun serveur, aucune télémétrie.
 
@@ -8,7 +8,7 @@ Lanceur de bureau (Python 3.12, Tkinter, bibliothèque standard + `reportlab` po
 |---|---|
 | `osint_launcher.py` | fenêtre `App`, liste `TOOLS`, lancement des outils (liste d'arguments, jamais de shell), navigation |
 | `pages.py`, `dashboard.py`, `graph.py`, `intel.py`, `localai_page.py` | pages de l'interface (contrat : `docs/ui-contract.md`) |
-| `store.py` | base SQLite (`Data/sonar.db`), migrations, export / import JSON |
+| `store.py` | base SQLite (`Data/noctule.db`), migrations, export / import JSON |
 | `report_runner.py`, `exports.py` | nettoyage de la sortie des outils, rapports PDF / HTML / JSON / CSV (`Reports/`) |
 | `enrich.py`, `analysis.py`, `assistant.py` | enrichissement passif, corrélations, fournisseurs d'IA (local ou externe) |
 | `local_ai.py`, `hardware.py`, `model_catalog.py` | Ollama : état, téléchargement de modèles, matériel, catalogue |
@@ -53,8 +53,8 @@ Linux sans écran : `xvfb-run -a python run_tests.py`. Les tests unitaires utili
 
 `VERSION` (racine) est la version unique. `python launcher/build_release.py [windows|mac|linux] [--out dossier]` écrit `dist/sonar-<version>-<système>.zip` (dossier `dist/` ignoré par git) à partir de `git ls-files` : seuls les fichiers suivis, avec les mêmes exclusions par système que `.github/workflows/branches-os.yml`, `.github` retiré, fins de ligne LF pour `.sh` / `.command`. Le contenu archivé est celui de l'arbre de travail ; un fichier non suivi par git (par exemple `VERSION` avant son premier commit) n'y figure pas. `.github/workflows/release.yml` (tag `v*` seulement) construit les trois archives et les joint au run comme artefacts ; il ne crée pas de release.
 
-Utilisateur débutant : télécharger l'archive de son système, lancer l'installateur (`Installer.cmd`, `Installer.command`, `install.sh`), qui crée le raccourci. Utilisateur avancé : cloner le dépôt, `pip install -r requirements.txt`, puis `python launcher/osint_launcher.py` (ou `Sonar.bat`, `sonar.sh`, `Sonar.command`).
+Utilisateur débutant : télécharger l'archive de son système, lancer l'installateur (`Installer.cmd`, `Installer.command`, `install.sh`), qui crée le raccourci. Utilisateur avancé : cloner le dépôt, `pip install -r requirements.txt`, puis `python launcher/osint_launcher.py` (ou `Noctule.bat`, `noctule.sh`, `Noctule.command`).
 
 ## Mise à jour et désinstallation
 
-Aucun mécanisme automatique. Mise à jour : `git pull` (branche de son système) ou nouvelle archive extraite par-dessus, puis relancer l'installateur (les outils déjà présents sont sautés). `launcher/config.ini`, `Data/` et `Reports/` ne sont jamais écrasés par l'installateur ni présents dans les archives ; les migrations de la base s'appliquent au prochain démarrage. Désinstallation : supprimer le dossier de Sonar (après avoir sauvegardé `Data/` et `Reports/` si besoin), le raccourci du Bureau (`Sonar.lnk`, `sonar.desktop`, `Sonar.app`) et, sous Linux, `~/.local/share/applications/sonar.desktop`. Les paquets Python installés par `pip` et les outils installés par ailleurs (Ollama, Nmap, Tor) restent en place.
+Aucun mécanisme automatique. Mise à jour : `git pull` (branche de son système) ou nouvelle archive extraite par-dessus, puis relancer l'installateur (les outils déjà présents sont sautés). `launcher/config.ini`, `Data/` et `Reports/` ne sont jamais écrasés par l'installateur ni présents dans les archives ; les migrations de la base s'appliquent au prochain démarrage. Désinstallation : supprimer le dossier de Noctule (après avoir sauvegardé `Data/` et `Reports/` si besoin), le raccourci du Bureau (`Noctule.lnk`, `noctule.desktop`, `Noctule.app`) et, sous Linux, `~/.local/share/applications/noctule.desktop`. Les paquets Python installés par `pip` et les outils installés par ailleurs (Ollama, Nmap, Tor) restent en place.

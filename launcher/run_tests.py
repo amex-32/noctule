@@ -19,7 +19,7 @@ def collect(integration=False):
 
 
 def run(name):
-    env = dict(os.environ, PYTHONUTF8='1', SONAR_LANG='fr')  # les tests attendent l'interface française
+    env = dict(os.environ, PYTHONUTF8='1', NOCTULE_LANG='fr')  # les tests attendent l'interface française
     t0 = time.time()
     try:
         p = subprocess.run([sys.executable, name], cwd=HERE, env=env, capture_output=True, text=True,

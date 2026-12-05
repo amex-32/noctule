@@ -93,7 +93,7 @@ def popen_group_kwargs():
 
 def track(proc):
     """Windows : place l'outil dans un « job » ; tuer le job tue aussi les enfants, même si le parent
-    est déjà sorti (taskkill /T ne les retrouve plus). Le job meurt aussi si Sonar se ferme."""
+    est déjà sorti (taskkill /T ne les retrouve plus). Le job meurt aussi si Noctule se ferme."""
     if not WIN:
         return
     import ctypes
@@ -115,7 +115,7 @@ def track(proc):
     if job and k32.SetInformationJobObject(wintypes.HANDLE(job), 9, ctypes.byref(info), ctypes.sizeof(info)) \
             and k32.AssignProcessToJobObject(wintypes.HANDLE(job), wintypes.HANDLE(int(proc._handle))):
         # shortcut: un enfant créé avant l'assignation (quelques ms) échappe au job ; taskkill /T le couvre
-        proc.sonar_job = (k32, job)
+        proc.noctule_job = (k32, job)
 
 
 def kill_tree(proc, grace=5):
@@ -124,7 +124,7 @@ def kill_tree(proc, grace=5):
         if proc.poll() is None:
             subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000)
-        job = getattr(proc, 'sonar_job', None)
+        job = getattr(proc, 'noctule_job', None)
         if job:
             from ctypes import wintypes
             job[0].TerminateJobObject(wintypes.HANDLE(job[1]), 1)
@@ -160,7 +160,7 @@ def setup_log(path, secrets_fn):
     handler = logging.handlers.RotatingFileHandler(path, maxBytes=1_000_000, backupCount=3, encoding='utf-8')
     handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
     handler.addFilter(RedactFilter(secrets_fn))
-    log = logging.getLogger('sonar')
+    log = logging.getLogger('noctule')
     log.setLevel(logging.INFO)
     log.addHandler(handler)
     private(os.path.dirname(path))

@@ -1,6 +1,6 @@
 # Plugins
 
-Un plugin ajoute un outil à Sonar sans modifier le code : un fichier JSON (le manifeste) dans `sonar/plugins/<id>.json`.
+Un plugin ajoute un outil à Noctule sans modifier le code : un fichier JSON (le manifeste) dans `noctule/plugins/<id>.json`.
 Gestion dans la page **Outils** (installer, mettre à jour, activer, approuver, catalogue).
 
 ## Manifeste
@@ -10,7 +10,7 @@ Gestion dans la page **Outils** (installer, mettre à jour, activer, approuver, 
 | `id` | oui | `[a-z0-9_-]`, 40 caractères au plus ; égal au nom du fichier (`<id>.json`) ; ni `state`, `catalog`, nom de périphérique Windows (`con`, `nul`, `com1`...) ni nom d'un outil intégré |
 | `name` | oui | nom affiché (60 caractères), unique parmi les outils |
 | `description` | non | 500 caractères |
-| `category` | oui | une catégorie de Sonar ou une nouvelle (30 caractères) |
+| `category` | oui | une catégorie de Noctule ou une nouvelle (30 caractères) |
 | `version` | oui | texte (30 caractères) |
 | `input` | oui | type de saisie : `email`, `pseudo`, `phone`, `host`, `domain`, `name`, `url`... (clés de `INPUTS`) |
 | `extra` | non | saisies suivantes (2 au plus), pour `{target2}`, `{target3}` |
@@ -55,7 +55,7 @@ Un plugin devient un outil de la page Recherche seulement s'il est **valide, app
 
 - **Approuver** montre le manifeste complet, la commande et les conditions d'utilisation. L'approbation enregistre le
   sha256 du fichier. Si le fichier change, l'approbation tombe : le plugin est de nouveau « non approuvé ».
-- L'état est dans `sonar/plugins/state.json` (ignoré par git) : pour chaque outil (nom pour un outil intégré, `id` pour
+- L'état est dans `noctule/plugins/state.json` (ignoré par git) : pour chaque outil (nom pour un outil intégré, `id` pour
   un plugin) `enabled`, `approved_sha256`, `last_run` (date, code retour, rapport), `last_error` (dernières lignes de
   la sortie si le code retour n'est pas 0, secrets masqués). Écriture atomique.
 - **Désactiver** un outil intégré le masque de la page Recherche (le code ne change pas).
@@ -75,7 +75,7 @@ Un plugin devient un outil de la page Recherche seulement s'il est **valide, app
 ## Ajouter un plugin
 
 - **Ajouter un plugin…** : choisis un fichier `.json`. Il est validé puis copié dans `plugins/<id>.json`, non approuvé.
-  Si l'`id` existe déjà, Sonar demande confirmation avant de remplacer (nouvelle approbation nécessaire).
+  Si l'`id` existe déjà, Noctule demande confirmation avant de remplacer (nouvelle approbation nécessaire).
 - **Catalogue…** : liste `plugins/catalog.json` (livré, entrées marquées « exemple »). « Ajouter » écrit le manifeste,
   non approuvé, sans rien télécharger ni lancer.
 - Catalogue distant : renseigne `catalog_url` dans la section `[plugins]` de `config.ini` (Paramètres), puis

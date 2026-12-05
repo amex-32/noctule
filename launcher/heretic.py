@@ -1,7 +1,7 @@
 """Heretic (https://heretic-project.org/) : moteur optionnel de PRÉPARATION de modèles, à côté d'Ollama.
 
 Heretic n'est pas un moteur de dialogue : il retire les refus d'un modèle Hugging Face (« abliteration ») et
-enregistre un dossier de modèle (format transformers). Sonar sert ensuite ce dossier avec Ollama
+enregistre un dossier de modèle (format transformers). Noctule sert ensuite ce dossier avec Ollama
 (« ollama create ») ou un serveur local compatible OpenAI. Ce module ne fait que détecter et construire les
 commandes : rien n'est installé, téléchargé ni modifié sans clic de l'utilisateur (commandes lancées dans
 une console visible, Heretic étant interactif).
@@ -90,7 +90,7 @@ def import_args(folder, name, ollama, quant='q4_K_M', tmp=None):
     """« ollama create » depuis le dossier : (commande, chemin du Modelfile écrit dans un dossier temporaire)."""
     if not OLLAMA_NAME.fullmatch(name or ''):
         raise ValueError('name')
-    path = os.path.join(tmp or tempfile.mkdtemp(prefix='sonar-heretic-'), 'Modelfile')
+    path = os.path.join(tmp or tempfile.mkdtemp(prefix='noctule-heretic-'), 'Modelfile')
     with open(path, 'w', encoding='utf-8') as f:
         f.write(f'FROM {os.path.abspath(folder)}\n')
     return [ollama, 'create', name, '-q', quant, '-f', path], path

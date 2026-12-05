@@ -199,7 +199,7 @@ class EnrichPage(ttk.Frame):
 
 
 class ToolsPage(ttk.Frame):
-    """Outils intégrés et plugins (manifestes JSON dans sonar/plugins, voir docs/plugins.md)."""
+    """Outils intégrés et plugins (manifestes JSON dans noctule/plugins, voir docs/plugins.md)."""
     STATES = ['Tous', 'installé', 'absent', 'système', 'non trouvé', 'désactivé', 'non approuvé', 'invalide']
 
     def __init__(self, master, app, plugins_dir=None, tools_dir=None):
@@ -251,7 +251,7 @@ class ToolsPage(ttk.Frame):
         frame.pack(fill='x', padx=16, pady=4)
         ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
                   text=tr("Un plugin n'est lançable qu'après approbation (manifeste lu et accepté) et s'il est activé. "
-                       "Sonar ne lance jamais un outil sans ton clic.")).pack(anchor='w', padx=16, pady=(0, 12))
+                       "Noctule ne lance jamais un outil sans ton clic.")).pack(anchor='w', padx=16, pady=(0, 12))
 
     # --- données
     def _rows(self):
@@ -649,7 +649,7 @@ class AssistantPage(ttk.Frame):
         ttk.Label(ext, text=tr("  Attention : vos questions et les données jointes sont envoyées à un service tiers."),
                   style='Muted.TLabel').pack(side='left')
         ttk.Label(self.choices, text=tr('Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent '
-                                     'sans assistant, le reste de Sonar aussi.'), style='Muted.TLabel').pack(anchor='w')
+                                     'sans assistant, le reste de Noctule aussi.'), style='Muted.TLabel').pack(anchor='w')
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill='both', expand=True, padx=16, pady=(6, 14))
         self.t_chat, self.t_sug, self.t_batch = (ttk.Frame(self.nb) for _ in range(3))
@@ -1009,7 +1009,7 @@ class AssistantPage(ttk.Frame):
                 for rnd in range(agent.MAX_ROUNDS):
                     todo, refused = agent.parse(res, tools, app.L.normalize_target, known, done, bad)
                     auto = rnd == 0 and not todo and not refused
-                    if auto:  # le modèle n'a rien demandé (petits modèles) : Sonar cherche la cible et lit les profils trouvés
+                    if auto:  # le modèle n'a rien demandé (petits modèles) : Noctule cherche la cible et lit les profils trouvés
                         target = str(((data or {}).get('investigation') or {}).get('target') or '').strip()
                         todo = ([(agent.SEARCH, f'"{target}"')] if target else []) + [
                             (agent.READ, u) for u in agent.auto_reads(data, done)]

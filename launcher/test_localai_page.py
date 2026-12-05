@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as d:
     page.mdir = old
     page.set_home(home)
     assert saved[('ai', 'models_dir')] == old and page._models() == old  # compatibilité : modèles existants gardés
-# avertissement : dossier de l'application Ollama différent du dossier de Sonar
+# avertissement : dossier de l'application Ollama différent du dossier de Noctule
 page._app_dir_warning(os.path.join(page._models(), 'ailleurs'))
 assert page.app_warn.winfo_manager() and 'Model location' in page.app_warn.cget('text')
 page._app_dir_warning(page._models())

@@ -7,7 +7,7 @@ __pycache__/
 Tools/
 *.pyc
 .env
-launcher/sonar.log
+launcher/noctule.log
 # Base des investigations et journal (données d'enquête)
 Data/
 

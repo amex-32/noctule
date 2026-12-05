@@ -1,16 +1,16 @@
-# Install Sonar on Windows
+# Install Noctule on Windows
 
-Status: **Available**. Windows is the system tested locally by the author (automated tests and visual checks). The commands in this guide come from the repository scripts (`Installer.cmd`, `install.ps1`, `launcher/Sonar.bat`).
+Status: **Available**. Windows is the system tested locally by the author (automated tests and visual checks). The commands in this guide come from the repository scripts (`Installer.cmd`, `install.ps1`, `launcher/Noctule.bat`).
 
-Contents: [1. Download](#1-download-sonar) · [2. Version](#2-choose-the-right-version) · [3. Requirements](#3-check-the-requirements) · [4. Python](#4-install-python-and-git-if-needed) · [5. Dependencies](#5-install-the-dependencies) · [6. Installer](#6-run-the-official-installer) · [7. Start](#7-start-sonar) · [8. First setup](#8-first-setup) · [9. OSINT tools](#9-configure-the-osint-tools) · [10. Local AI](#10-install-local-ai-optional) · [11. Model](#11-download-an-ai-model) · [12. First test](#12-first-test) · [Windows warnings](#windows-warnings-smartscreen) · [From source](#installation-from-source-advanced-users)
+Contents: [1. Download](#1-download-noctule) · [2. Version](#2-choose-the-right-version) · [3. Requirements](#3-check-the-requirements) · [4. Python](#4-install-python-and-git-if-needed) · [5. Dependencies](#5-install-the-dependencies) · [6. Installer](#6-run-the-official-installer) · [7. Start](#7-start-noctule) · [8. First setup](#8-first-setup) · [9. OSINT tools](#9-configure-the-osint-tools) · [10. Local AI](#10-install-local-ai-optional) · [11. Model](#11-download-an-ai-model) · [12. First test](#12-first-test) · [Windows warnings](#windows-warnings-smartscreen) · [From source](#installation-from-source-advanced-users)
 
-## 1. Download Sonar
+## 1. Download Noctule
 
-Sonar is on GitHub: <https://github.com/amex-32/sonar>. No release is published for now: you download the `windows` branch, which only contains the files needed for Windows.
+Noctule is on GitHub: <https://github.com/amex-32/sonar>. No release is published for now: you download the `windows` branch, which only contains the files needed for Windows.
 
 - **With Git** (recommended, lets you update with `git pull`):
   ```bat
-  git clone -b windows https://github.com/amex-32/sonar sonar
+  git clone -b windows https://github.com/amex-32/sonar noctule
   ```
 - **Without Git**: on the GitHub page, choose the `windows` branch, then **Code** > **Download ZIP**, and extract the archive. Git is still needed at step 6 (the installer clones the OSINT tools).
 
@@ -55,17 +55,17 @@ Close and reopen the command prompt, then run the two check commands again. If `
 
 ## 5. Install the dependencies
 
-Sonar's only dependency is `reportlab` (PDF reports), listed in `requirements.txt`. The installer in step 6 installs it itself. To do it by hand:
+Noctule's only dependency is `reportlab` (PDF reports), listed in `requirements.txt`. The installer in step 6 installs it itself. To do it by hand:
 
 ```bat
 python -m pip install -r requirements.txt
 ```
 
-The dependencies of each OSINT tool are installed by the installer (or by Sonar's "Install dependencies" button).
+The dependencies of each OSINT tool are installed by the installer (or by Noctule's "Install dependencies" button).
 
 ## 6. Run the official installer
 
-In the Sonar folder, **double-click `Installer.cmd`**. It runs `install.ps1` and leaves the window open at the end.
+In the Noctule folder, **double-click `Installer.cmd`**. It runs `install.ps1` and leaves the window open at the end.
 
 What it does:
 - clones each tool into the right folder under `Tools/`;
@@ -73,16 +73,16 @@ What it does:
 - downloads the Windows executables of PhoneInfoga and xurlfind3r into `bin/`;
 - downloads the latest Consensus release package into `Tools/Consensus/`;
 - skips tools already present: it is safe to run again;
-- offers a "Sonar" Desktop shortcut, with the application logo.
+- offers a "Noctule" Desktop shortcut, with the application logo.
 
 From a command prompt, a single tool: `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock` (delete its folder in `Tools/` first for a fresh clone). The `-ExecutionPolicy Bypass` option only applies to this command; it does not change any Windows security setting.
 
 Some tools may fail (network, a third-party tool that changed). The installer then prints "Échecs :" (its list of failures) with their names, and you can run it again.
 
-## 7. Start Sonar
+## 7. Start Noctule
 
-- The "Sonar" Desktop shortcut (if it was created), or
-- double-click `launcher\Sonar.bat` (runs `pythonw osint_launcher.py`, with no black window).
+- The "Noctule" Desktop shortcut (if it was created), or
+- double-click `launcher\Noctule.bat` (runs `pythonw osint_launcher.py`, with no black window).
 
 ## 8. First setup
 
@@ -104,7 +104,7 @@ The interface language is also chosen in **Settings**.
 
 ## 10. Install local AI (optional)
 
-AI is **off by default** and Sonar works without it. For an AI that stays on your PC: **Local AI** page, **Install Ollama** button. Sonar downloads the official installer, checks its signature, then runs it (no administrator rights). Details: [Local AI](local-ai.md).
+AI is **off by default** and Noctule works without it. For an AI that stays on your PC: **Local AI** page, **Install Ollama** button. Noctule downloads the official installer, checks its signature, then runs it (no administrator rights). Details: [Local AI](local-ai.md).
 
 ## 11. Download an AI model
 
@@ -116,19 +116,19 @@ Follow the [quick start](../QUICKSTART.md): create an investigation on a target 
 
 ## Windows warnings (SmartScreen)
 
-Sonar is not digitally signed. The `Installer.cmd` and `Sonar.bat` files are plain text scripts that you can open and read in Notepad before running them. Depending on how you downloaded them, Windows may show:
+Noctule is not digitally signed. The `Installer.cmd` and `Noctule.bat` files are plain text scripts that you can open and read in Notepad before running them. Depending on how you downloaded them, Windows may show:
 
-- **"Windows protected your PC" (SmartScreen)**: the publisher is unknown. Check that you downloaded from <https://github.com/amex-32/sonar>, read the script if you wish, and only if you trust the source: **More info** > **Run anyway**. Do not turn off SmartScreen or your antivirus to install Sonar.
-- **An antivirus flags an OSINT tool**: some third-party tools (scanners, Nmap, dark web tools) are sometimes detected as suspicious because of what they do. Check their original repository; Sonar does not need you to turn off protection.
-- **Windows Firewall**: may ask for permission when Ollama or Tor starts; allow private/local networks only if possible, Sonar talks to Ollama on `localhost`.
+- **"Windows protected your PC" (SmartScreen)**: the publisher is unknown. Check that you downloaded from <https://github.com/amex-32/sonar>, read the script if you wish, and only if you trust the source: **More info** > **Run anyway**. Do not turn off SmartScreen or your antivirus to install Noctule.
+- **An antivirus flags an OSINT tool**: some third-party tools (scanners, Nmap, dark web tools) are sometimes detected as suspicious because of what they do. Check their original repository; Noctule does not need you to turn off protection.
+- **Windows Firewall**: may ask for permission when Ollama or Tor starts; allow private/local networks only if possible, Noctule talks to Ollama on `localhost`.
 
 This behavior has not been reproduced on every configuration: the exact messages vary with the Windows version.
 
 ## Installation from source (advanced users)
 
 ```bat
-git clone https://github.com/amex-32/sonar sonar
-cd sonar
+git clone https://github.com/amex-32/sonar noctule
+cd noctule
 python -m pip install -r requirements.txt
 python launcher\osint_launcher.py
 ```
@@ -140,4 +140,4 @@ cd launcher
 python run_tests.py
 ```
 
-Update, backup and uninstall: [FAQ](../FAQ.md#how-do-i-update-sonar).
+Update, backup and uninstall: [FAQ](../FAQ.md#how-do-i-update-noctule).

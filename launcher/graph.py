@@ -93,7 +93,7 @@ def export_graph(entities, links, fmt):
                        + ''.join(f'<data key="e_{k}">{_xml(ln.get(k))}</data>' for k in ekeys) + '</edge>')
         return '\n'.join(out + ['  </graph>', '</graphml>', ''])
     if fmt == 'dot':
-        out = ['digraph sonar {']
+        out = ['digraph noctule {']
         for e in entities:
             out.append(f'  n{int(e["id"])} [label="{_dot(e["kind"])}: {_dot(e["value"])}\\n({_dot(e["confidence"])})"];')
         for ln in links:

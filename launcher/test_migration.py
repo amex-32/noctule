@@ -55,4 +55,11 @@ with tempfile.TemporaryDirectory() as d:
            'results': [{'kind': 'url', 'value': 'https://b.fr', 'tools': 'Maigret', 'first_seen': 'c'}]}
     new_id = s1.import_(old)
     assert s1.get(new_id)['name'] == 'ancien' and s1.entities(new_id) == [] and len(s1.results(new_id)) == 1
+
+# base de l'ancien nom (Data/sonar.db) reprise sous Data/noctule.db au premier accès, données comprises
+with tempfile.TemporaryDirectory() as d:
+    old, new = os.path.join(d, 'sonar.db'), os.path.join(d, 'noctule.db')
+    store.Store(old).create('ancienne', 'cible')
+    assert [i['name'] for i in store.Store(new).search()] == ['ancienne']
+    assert not os.path.exists(old) and os.path.exists(new)
 print('OK')
