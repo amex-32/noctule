@@ -278,6 +278,11 @@ import store
 db = store.Store(os.path.join(tempfile.mkdtemp(), 'noctule.db'))
 a = db.create('Enquête A', 'jdupont92', categories='Pseudo', scope='autorisé')
 assert db.by_target('jdupont92')['id'] == a
+_d = db.create('Casse', 'Exemple.com')
+_p = db.create('Pseudo', 'JDoe')
+assert db.by_target('exemple.com')['id'] == _d and db.by_target('jdoe') is None and db.by_target('JDoe')['id'] == _p
+db.delete(_d)
+db.delete(_p)
 db.add_results(a, 'Sherlock', ['https://x.com/j', 'https://y.com/j', 'https://x.com/j'])
 db.add_results(a, 'Maigret', ['https://x.com/j'])
 res = {r['value']: r['tools'] for r in db.results(a)}

@@ -136,7 +136,9 @@ class Store:
 
     def by_target(self, target):
         """Investigation active la plus récente sur cette cible, ou None."""
-        return self._q('SELECT * FROM investigations WHERE lower(target) = lower(?) AND archived = 0 '
+        import enrich  # local : enrich n'importe pas store
+        col = 'lower(target) = lower(?)' if enrich.kind_of(target) in ('domain', 'email') else 'target = ?'
+        return self._q(f'SELECT * FROM investigations WHERE {col} AND archived = 0 '
                        'ORDER BY updated DESC LIMIT 1', (target,), one=True)
 
     def update(self, inv_id, **fields):

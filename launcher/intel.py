@@ -143,7 +143,7 @@ class EnrichPage(ttk.Frame):
             text = self.app.L.CONSENT.format(target) + '\n\n' + text
         if not messagebox.askyesno(tr('Cadre légal et envoi') if new else tr("Confirmer l'envoi"), text):
             return
-        inv = self.app.ensure_investigation(target, 'Enrichissement', confirmed=True)
+        inv = self.app.ensure_investigation(target, 'Enrichissement', confirmed=new)
         if inv is None:
             return
         self.running = True
@@ -472,7 +472,7 @@ class ToolsPage(ttk.Frame):
             return
         m = r['rec']['manifest']
         if not plugins.is_approved(plugins.load_state(self.pdir), r['rec']):
-            messagebox.showinfo(title, tr("Approuve d'abord le plugin."))
+            messagebox.showinfo(title, tr("Approuvez d'abord le plugin."))
             return
         try:
             args, cwd = planner(m, self.tdir, self.app.L.PYTHON)
