@@ -751,7 +751,7 @@ class App(tk.Tk):
         self.quick_lbl.pack(side='left', padx=8)
         # outils proposés pendant la frappe, sous la barre
         self.suggest = ttk.Frame(search, padding=(8, 0, 8, 0))
-        self.suggest.pack(side='top', fill='x')
+        self._quick_bar = quick  # le cadre des cartes se place juste dessous quand il est affiché
         self._suggest_job = None
         self.quick_var.trace_add('write', lambda *_: self._suggest_later())
 
@@ -925,6 +925,10 @@ class App(tk.Tk):
             w.destroy()
         text = self.quick_var.get().strip()
         found = self._quick_tools(text)[1] if text else []
+        if not found:  # cadre vide masqué : Tk garderait sinon la hauteur des anciennes cartes
+            self.suggest.pack_forget()
+            return
+        self.suggest.pack(side='top', fill='x', after=self._quick_bar)
         bg, fg, muted = theme.C['panel'], theme.C['fg'], theme.C['muted']
         for i, t in enumerate(found[:self.SUGGEST_MAX]):
             card = tk.Frame(self.suggest, bg=bg, padx=10, pady=6, highlightthickness=1,
