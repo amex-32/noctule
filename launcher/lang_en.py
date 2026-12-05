@@ -134,6 +134,9 @@ EN = {
     'Corrélations': 'Correlations',
     'Suggestions IA': 'AI suggestions',
     'Ajouter la sélection au graphe': 'Add the selection to the graph',
+    "Aucune suggestion : lance d'abord Corrélations ou Suggestions IA.":
+        'No suggestions: run Correlations or AI suggestions first.',
+    'Sélectionne au moins une ligne (Ctrl ou Maj pour plusieurs).': 'Select at least one row (Ctrl or Shift for several).',
     'Élément': 'Item',
     'Raison': 'Reason',
     'Envoyer vers Suggestions': 'Send to Suggestions',
