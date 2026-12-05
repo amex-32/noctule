@@ -536,6 +536,38 @@ def webtech(target, key, fetch):
     return out
 
 
+# --- Shodan InternetDB (sans clé : ports, CPE, failles connues ; données Shodan mises à jour chaque semaine) ---
+def internetdb(target, key, fetch):
+    d = _json(fetch, f'https://internetdb.shodan.io/{_q(target)}', {}, 'internetdb.shodan.io', empty404=True)
+    if not isinstance(d, dict):
+        return []
+    s = 'Shodan InternetDB'
+    out = [_f('port', p, 'port ouvert (InternetDB)', 'possible', s) for p in sorted(d.get('ports') or [])[:100]]
+    out += [_f('alerte', _clean(v, 30), 'faille connue (CVE)', 'possible', s) for v in (d.get('vulns') or [])[:100]]
+    out += [_f('service', _clean(c, 120), 'logiciel détecté (CPE)', 'possible', s) for c in (d.get('cpes') or [])[:50]]
+    out += [_f('domaine', _clean(h, 253), 'nom d\'hôte', 'possible', s) for h in (d.get('hostnames') or [])[:50]]
+    if d.get('tags'):
+        out.append(_f('alerte', ', '.join(_clean(t, 30) for t in d['tags'][:10]), 'étiquettes Shodan', 'possible', s))
+    return out
+
+
+# --- Hudson Rock Cavalier (sans clé : machines infectées par un infostealer ; données masquées par le service) ---
+def hudsonrock(target, key, fetch):
+    by = 'email' if '@' in target else 'username'
+    url = f'https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-{by}?{by}={_q(target)}'
+    d = _json(fetch, url, {}, 'cavalier.hudsonrock.com', empty404=True)
+    if not isinstance(d, dict):
+        return []
+    s, out = 'Hudson Rock', []
+    for st in (d.get('stealers') or [])[:50]:
+        date = _clean(st.get('date_compromised'), 10) or '?'
+        out.append(_f('fuite', f'infostealer {date}', 'machine infectée liée à la cible', 'possible', s,
+                      f'OS : {_clean(st.get("operating_system"), 80) or "?"} ; '
+                      f'{st.get("total_user_services", 0)} identifiant(s) perso, '
+                      f'{st.get("total_corporate_services", 0)} pro ; IP (masquée) : {_clean(st.get("ip"), 40) or "?"}'))
+    return out
+
+
 def service_of(name, target=None):
     """Service affiché dans la confirmation ; pour webtech : le domaine cible lui-même."""
     if name == 'webtech' and target:
@@ -617,6 +649,10 @@ MODULES = {
             'service': 'cloudflare-dns.com', 'fn': asn},
     'webtech': {'label': 'Technologies web (GET sur le site)', 'inputs': ('domain',), 'key': None,
                 'service': 'le domaine cible', 'fn': webtech},
+    'internetdb': {'label': 'Ports et failles connus (Shodan InternetDB, sans clé)', 'inputs': ('ip',), 'key': None,
+                   'service': 'internetdb.shodan.io', 'fn': internetdb},
+    'hudsonrock': {'label': 'Infostealers : machine infectée liée ? (Hudson Rock)', 'inputs': ('email', 'username'),
+                   'key': None, 'service': 'cavalier.hudsonrock.com', 'fn': hudsonrock},
 }
 
 
