@@ -87,9 +87,9 @@ def draw_histogram(canvas, data, width=420, height=110):
         canvas.create_rectangle(x0, base - h, x0 + slot - 4, base, outline='',
                                 fill=theme.C['accent'] if v else theme.C['border'])
         if v:
-            canvas.create_text(x0 + (slot - 4) / 2, base - h - 7, text=str(v), fill=theme.C['muted'], font=(None, 7))
-    canvas.create_text(pad, height - 7, anchor='w', text=data[0][0][5:], fill=theme.C['muted'], font=(None, 7))
-    canvas.create_text(width - pad, height - 7, anchor='e', text=tr("aujourd'hui"), fill=theme.C['muted'], font=(None, 7))
+            canvas.create_text(x0 + (slot - 4) / 2, base - h - 7, text=str(v), fill=theme.C['muted'], font=(None, 9))
+    canvas.create_text(pad, height - 7, anchor='w', text=data[0][0][5:], fill=theme.C['muted'], font=(None, 9))
+    canvas.create_text(width - pad, height - 7, anchor='e', text=tr("aujourd'hui"), fill=theme.C['muted'], font=(None, 9))
 
 
 def guide(root, on_close=None):
@@ -99,11 +99,11 @@ def guide(root, on_close=None):
     top.geometry('520x300')
     top.transient(root)
     title = ttk.Label(top, style='Title.TLabel')
-    title.pack(anchor='w', padx=18, pady=(16, 6))
+    title.pack(anchor='w', padx=18, pady=(16, 8))
     body = ttk.Label(top, wraplength=480, justify='left')
     body.pack(anchor='w', padx=18)
     bar = ttk.Frame(top)
-    bar.pack(side='bottom', fill='x', padx=18, pady=14)
+    bar.pack(side='bottom', fill='x', padx=18, pady=16)
     state = {'i': 0}
 
     def close(_e=None):

@@ -31,7 +31,7 @@ def _tree(master, cols, widths=None, **kw):
     """Treeview défilant ; cols = [(id, titre, largeur)]. Retourne (cadre, arbre)."""
     frame, tv = theme.scrolled(master, ttk.Treeview, columns=[c[0] for c in cols], show='headings', **kw)
     for cid, title, w in cols:
-        tv.heading(cid, text=title)
+        tv.heading(cid, text=title, anchor='w')
         tv.column(cid, width=w, anchor='w')
     return frame, tv
 
@@ -55,7 +55,7 @@ class _Page(ttk.Frame):
     def __init__(self, master, app, title):
         super().__init__(master, padding=14)
         self.app = app
-        ttk.Label(self, text=title, style='Title.TLabel').pack(anchor='w', pady=(0, 10))
+        ttk.Label(self, text=title, style='Title.TLabel').pack(anchor='w', pady=(0, 12))
 
 
 def _notify(app, text, level='info'):
@@ -82,29 +82,29 @@ class DashboardPage(_Page):
             self.nums[key].pack(anchor='w')
             ttk.Label(card, text=label, style='Panel.TLabel').pack(anchor='w')
         bar = ttk.Frame(self)
-        bar.pack(anchor='w', pady=(10, 4))
+        bar.pack(anchor='w', pady=(12, 4))
         ttk.Button(bar, text=tr('Nouvelle recherche'), style='Accent.TButton',
-                   command=lambda: app.show('search')).pack(side='left', padx=(0, 6))
-        ttk.Button(bar, text=tr('Investigations'), command=lambda: app.show('investigations')).pack(side='left', padx=6)
-        ttk.Button(bar, text=tr('Graphe'), command=lambda: app.show('graph')).pack(side='left', padx=6)
-        ttk.Button(bar, text=tr('Guide de démarrage'), command=self._guide).pack(side='left', padx=6)
+                   command=lambda: app.show('search')).pack(side='left', padx=(0, 8))
+        ttk.Button(bar, text=tr('Investigations'), command=lambda: app.show('investigations')).pack(side='left', padx=8)
+        ttk.Button(bar, text=tr('Graphe'), command=lambda: app.show('graph')).pack(side='left', padx=8)
+        ttk.Button(bar, text=tr('Guide de démarrage'), command=self._guide).pack(side='left', padx=8)
         ext = ttk.Frame(self)
         ext.pack(anchor='w', pady=(0, 4))
         ttk.Label(ext, text=tr('Outils externes'), style='H2.TLabel').pack(side='left', padx=(0, 8))
-        ttk.Button(ext, text=tr('Consensus'), command=self._consensus).pack(side='left', padx=(0, 6))
+        ttk.Button(ext, text=tr('Consensus'), command=self._consensus).pack(side='left', padx=(0, 8))
         self.foca_btn = ttk.Button(ext, text=tr('FOCA'), command=self._foca)
-        self.foca_btn.pack(side='left', padx=6)
+        self.foca_btn.pack(side='left', padx=8)
         if os.name != 'nt':
             self.foca_btn.configure(state='disabled')
             ttk.Label(ext, text=tr('Windows uniquement'), style='Muted.TLabel').pack(side='left')
         ttk.Label(ext, text=tr("Les rapports HTML de Consensus sont dans Reports/ : importez-les depuis une investigation."),
                   style='Muted.TLabel').pack(side='left', padx=8)
         mid = ttk.Frame(self)
-        mid.pack(fill='x', pady=(6, 0))
+        mid.pack(fill='x', pady=(8, 0))
         mid.columnconfigure(0, weight=3, uniform='m')
         mid.columnconfigure(1, weight=2, uniform='m')
         left, right = ttk.Frame(mid), ttk.Frame(mid)
-        left.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
+        left.grid(row=0, column=0, sticky='nsew', padx=(0, 12))
         right.grid(row=0, column=1, sticky='nsew')
         ttk.Label(left, text=tr('Résultats collectés sur 14 jours'), style='H2.TLabel').pack(anchor='w', pady=(0, 3))
         self.chart = tk.Canvas(left, width=420, height=110, bg=theme.C['panel'])
@@ -122,12 +122,12 @@ class DashboardPage(_Page):
         self.ai_lbl.pack(anchor='w')
         self.local_lbl = ttk.Label(right, text='', style='Muted.TLabel', wraplength=300, justify='left')
         self.local_lbl.pack(anchor='w', pady=(2, 0))
-        ttk.Label(right, text=tr('Outils en échec'), style='H2.TLabel').pack(anchor='w', pady=(10, 3))
+        ttk.Label(right, text=tr('Outils en échec'), style='H2.TLabel').pack(anchor='w', pady=(12, 3))
         self.fail_lbl = tk.Label(right, text='', anchor='w', justify='left', wraplength=300, cursor='hand2',
                                  bg=theme.C['bg'], fg=theme.C['link'], font=app.fonts['base'])
         self.fail_lbl.pack(anchor='w', fill='x')
         self.fail_lbl.bind('<Button-1>', self._tools)
-        ttk.Label(self, text=tr('Dernières opérations'), style='H2.TLabel').pack(anchor='w', pady=(10, 3))
+        ttk.Label(self, text=tr('Dernières opérations'), style='H2.TLabel').pack(anchor='w', pady=(12, 3))
         frame, self.tv = _tree(self, [('ts', tr('Date'), 140), ('inv', tr('Investigation'), 180), ('kind', tr('Type'), 100),
                                       ('tool', tr('Outil'), 120), ('detail', tr('Détail'), 420)], height=6)
         frame.pack(fill='both', expand=True)
@@ -239,7 +239,7 @@ class InvestigationsPage(_Page):
         frame.pack(fill='both', expand=True)
         self.tv.bind('<<TreeviewSelect>>', self._select)
         btns = ttk.Frame(left)
-        btns.pack(fill='x', pady=(6, 0))
+        btns.pack(fill='x', pady=(8, 0))
         for text, cmd in ((tr('Nouvelle'), self._new), (tr('Importer'), self._import), (tr('Comparer'), self._compare)):
             ttk.Button(btns, text=text, command=cmd).pack(side='left', padx=(0, 4))
         # détail
@@ -264,18 +264,18 @@ class InvestigationsPage(_Page):
                 e = ttk.Entry(grid, textvariable=var)
                 e.grid(row=r, column=1, sticky='ew', pady=2)
                 theme.hint(e, ex)
-        ttk.Label(self.detail, text=tr('Notes')).pack(anchor='w', pady=(6, 0))
+        ttk.Label(self.detail, text=tr('Notes')).pack(anchor='w', pady=(8, 0))
         self.notes = tk.Text(self.detail, height=4, wrap='word', font=app.fonts['base'])
         self.notes.pack(fill='x')
         theme.hint(self.notes, tr('Vos observations, pistes à suivre, décisions…'))
         acts = ttk.Frame(self.detail)
-        acts.pack(fill='x', pady=6)
+        acts.pack(fill='x', pady=8)
         ttk.Button(acts, text=tr('Enregistrer'), style='Accent.TButton', command=self._save).pack(side='left')
         self.arch_btn = ttk.Button(acts, text=tr('Archiver'), command=self._toggle_arch)
-        self.arch_btn.pack(side='left', padx=6)
+        self.arch_btn.pack(side='left', padx=8)
         ttk.Button(acts, text=tr('Exporter (JSON)'), command=self._export).pack(side='left')
-        ttk.Button(acts, text=tr('Importer un résultat…'), command=self._import_result).pack(side='left', padx=6)
-        ttk.Button(acts, text=tr('Supprimer'), style='Danger.TButton', command=self._delete).pack(side='left', padx=6)
+        ttk.Button(acts, text=tr('Importer un résultat…'), command=self._import_result).pack(side='left', padx=8)
+        ttk.Button(acts, text=tr('Supprimer'), style='Danger.TButton', command=self._delete).pack(side='left', padx=8)
         nb = ttk.Notebook(self.detail)
         nb.pack(fill='both', expand=True)
         # chronologie
@@ -409,7 +409,7 @@ class InvestigationsPage(_Page):
         top.transient(self.winfo_toplevel())
         var, out = tk.StringVar(value='Consensus'), []
         for s, label in (('Consensus', 'Consensus'), ('FOCA', 'FOCA'), ('Autre', tr('Autre'))):
-            ttk.Radiobutton(top, text=label, value=s, variable=var).pack(anchor='w', padx=14, pady=2)
+            ttk.Radiobutton(top, text=label, value=s, variable=var).pack(anchor='w', padx=16, pady=2)
 
         def ok():
             out.append(var.get())
@@ -476,13 +476,13 @@ class InvestigationsPage(_Page):
                 ('target', tr('Cible'), tr('ex. : jean@exemple.com, exemple.com, 93.184.216.34, jdoe42, Jean Dupont')),
                 ('description', tr('Description'), tr("Contexte de l'investigation en une phrase")),
                 ('scope', tr("Cadre d'autorisation"), tr('ex. : source publique, mandat du client, consentement écrit')))):
-            ttk.Label(top, text=label).grid(row=r, column=0, sticky='w', padx=10, pady=4)
+            ttk.Label(top, text=label).grid(row=r, column=0, sticky='w', padx=12, pady=4)
             vars_[key] = tk.StringVar()
             e = ttk.Entry(top, textvariable=vars_[key], width=48)
-            e.grid(row=r, column=1, padx=10, pady=4, sticky='ew')
+            e.grid(row=r, column=1, padx=12, pady=4, sticky='ew')
             theme.hint(e, ex)
         ttk.Label(top, text=tr("Le cadre (mandat, consentement, source publique…) est obligatoire."),
-                  style='Muted.TLabel').grid(row=4, column=0, columnspan=2, padx=10, sticky='w')
+                  style='Muted.TLabel').grid(row=4, column=0, columnspan=2, padx=12, sticky='w')
 
         def ok():
             v = {k: s.get().strip() for k, s in vars_.items()}
@@ -494,7 +494,7 @@ class InvestigationsPage(_Page):
             self.app.set_active(inv_id)
             self.refresh()
         bar = ttk.Frame(top)
-        bar.grid(row=5, column=0, columnspan=2, sticky='e', padx=10, pady=10)
+        bar.grid(row=5, column=0, columnspan=2, sticky='e', padx=12, pady=12)
         ttk.Button(bar, text=tr('Annuler'), command=top.destroy).pack(side='right', padx=4)
         ttk.Button(bar, text=tr('Créer'), style='Accent.TButton', command=ok).pack(side='right')
         top.grab_set()
@@ -533,22 +533,22 @@ class ReportsPage(_Page):
         self.msg = ttk.Frame(self)
         ttk.Label(self.msg, text=tr("Aucune investigation active."), style='Muted.TLabel').pack(anchor='w')
         ttk.Button(self.msg, text=tr('Choisir une investigation'),
-                   command=lambda: app.show('investigations')).pack(anchor='w', pady=6)
+                   command=lambda: app.show('investigations')).pack(anchor='w', pady=8)
         self.body = ttk.Frame(self)
         ttk.Label(self.body, text=tr("Rapport d'investigation"), style='H2.TLabel').pack(anchor='w')
         self.fmt = tk.StringVar(value='pdf')
         row = ttk.Frame(self.body)
-        row.pack(anchor='w', pady=6)
+        row.pack(anchor='w', pady=8)
         for f in exports.FORMATS:
-            ttk.Radiobutton(row, text=FORMAT_LABELS.get(f, f.upper()), value=f, variable=self.fmt).pack(side='left', padx=(0, 10))
+            ttk.Radiobutton(row, text=FORMAT_LABELS.get(f, f.upper()), value=f, variable=self.fmt).pack(side='left', padx=(0, 12))
         self.gen = ttk.Button(row, text=tr('Générer'), style='Accent.TButton', command=self._generate)
-        self.gen.pack(side='left', padx=10)
+        self.gen.pack(side='left', padx=12)
         opt = ttk.Frame(self.body)
-        opt.pack(anchor='w', pady=(0, 6))
-        ttk.Label(opt, text=tr('Modèle :')).pack(side='left', padx=(0, 6))
+        opt.pack(anchor='w', pady=(0, 8))
+        ttk.Label(opt, text=tr('Modèle :')).pack(side='left', padx=(0, 8))
         self.tpl = tk.StringVar(value=exports.TEMPLATE_LABELS['complet'])
         ttk.Combobox(opt, textvariable=self.tpl, state='readonly', width=14,
-                     values=list(exports.TEMPLATE_LABELS.values())).pack(side='left', padx=(0, 14))
+                     values=list(exports.TEMPLATE_LABELS.values())).pack(side='left', padx=(0, 16))
         self.ai = tk.BooleanVar(value=False)
         ttk.Checkbutton(opt, text=tr('Ajouter une synthèse IA (facultatif)'), variable=self.ai).pack(side='left')
         self.status = ttk.Label(self.body, text='', style='Muted.TLabel')
@@ -559,7 +559,7 @@ class ReportsPage(_Page):
         f, self.tv = _tree(self.body, [('ts', tr('Date'), 140), ('tool', tr('Outil'), 160), ('file', tr('Fichier'), 360)])
         f.pack(fill='both', expand=True)
         self.tv.bind('<Double-1>', self._open)
-        ttk.Button(self.body, text=tr('Ouvrir le dossier'), command=self._folder).pack(anchor='w', pady=6)
+        ttk.Button(self.body, text=tr('Ouvrir le dossier'), command=self._folder).pack(anchor='w', pady=8)
         self._rows = []
 
     def _dir(self, inv):
@@ -678,23 +678,23 @@ class SettingsPage(_Page):
         self.adv_btn = ttk.Button(self, text=tr('Avancé : clés API, adresses, dossiers (afficher)'), command=self._toggle)
         self.adv_btn.pack(anchor='w', pady=(12, 4))
         bar = ttk.Frame(self)
-        bar.pack(anchor='w', pady=10)
+        bar.pack(anchor='w', pady=12)
         ttk.Button(bar, text=tr('Enregistrer'), style='Accent.TButton', command=self._save).pack(side='left')
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
-        self.status.pack(side='left', padx=10)
-        ttk.Label(self, text=tr('Mises à jour'), style='H2.TLabel').pack(anchor='w', pady=(14, 4))
+        self.status.pack(side='left', padx=12)
+        ttk.Label(self, text=tr('Mises à jour'), style='H2.TLabel').pack(anchor='w', pady=(16, 4))
         row = ttk.Frame(self)
         row.pack(anchor='w')
         self.upd = tk.BooleanVar()
         ttk.Checkbutton(row, text=tr('Vérifier au démarrage (lit seulement la dernière version sur GitHub)'),
                         variable=self.upd, command=self._upd_toggle).pack(side='left')
-        ttk.Button(row, text=tr('Vérifier maintenant'), command=lambda: app.check_update(quiet=False)).pack(side='left', padx=10)
+        ttk.Button(row, text=tr('Vérifier maintenant'), command=lambda: app.check_update(quiet=False)).pack(side='left', padx=12)
         ttk.Label(self, text=tr('Version installée : {v}', v=updater.current()), style='Muted.TLabel').pack(anchor='w')
-        ttk.Label(self, text=tr('Journal et données'), style='H2.TLabel').pack(anchor='w', pady=(14, 4))
+        ttk.Label(self, text=tr('Journal et données'), style='H2.TLabel').pack(anchor='w', pady=(16, 4))
         row = ttk.Frame(self)
         row.pack(anchor='w')
         ttk.Button(row, text=tr('Ouvrir le dossier Data'), command=lambda: app.L.open_path(store.DATA_DIR)).pack(side='left')
-        ttk.Button(row, text=tr('Ouvrir le journal'), command=self._log).pack(side='left', padx=6)
+        ttk.Button(row, text=tr('Ouvrir le journal'), command=self._log).pack(side='left', padx=8)
 
     def _upd_toggle(self):
         try:
@@ -703,7 +703,7 @@ class SettingsPage(_Page):
             messagebox.showerror(tr('Paramètres'), str(exc))
 
     def _row(self, grid, r, sec, key, label, secret):
-        ttk.Label(grid, text=tr(label)).grid(row=r, column=0, sticky='w', pady=3, padx=(0, 10))
+        ttk.Label(grid, text=tr(label)).grid(row=r, column=0, sticky='w', pady=3, padx=(0, 12))
         var = self.vars[sec, key] = tk.StringVar()
         if (sec, key) == ('ai', 'provider'):
             w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['', 'anthropic', 'openai', 'local'])
@@ -714,7 +714,7 @@ class SettingsPage(_Page):
         w.grid(row=r, column=1, sticky='ew', pady=3)
         if secret:
             lbl = self.state_lbl[sec, key] = ttk.Label(grid, text='', style='Muted.TLabel', width=14)
-            lbl.grid(row=r, column=2, padx=6)
+            lbl.grid(row=r, column=2, padx=8)
             ttk.Button(grid, text=tr('Effacer'), command=lambda s=sec, k=key: self._clear(s, k)).grid(row=r, column=3)
         if sec in settings.TERMS:
             link = ttk.Label(grid, text=tr('Conditions'), style='Link.TLabel', cursor='hand2')
