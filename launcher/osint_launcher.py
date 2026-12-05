@@ -689,7 +689,9 @@ class App(tk.Tk):
     def __init__(self, onboarding=False):
         super().__init__()
         self.title(tr('Noctule'))
-        self.iconphoto(True, tk.PhotoImage(file=os.path.join(HERE, 'icon.png')))
+        # pas d'iconbitmap : icon.ico contient des images PNG que Tk affiche en icône générique
+        logo = tk.PhotoImage(file=os.path.join(HERE, 'icon.png'))
+        self.iconphoto(True, logo, logo.subsample(max(1, logo.width() // 32)))  # grande + 32 px (barre de titre)
         self.geometry('1080x720')
         self.minsize(900, 600)
         self.proc = None
@@ -747,6 +749,11 @@ class App(tk.Tk):
         ttk.Button(quick, text=tr('Enrichir'), command=self.quick_enrich).pack(side='left', padx=(8, 0))
         self.quick_lbl = ttk.Label(quick, text='', style='Muted.TLabel')
         self.quick_lbl.pack(side='left', padx=8)
+        # outils proposés pendant la frappe, sous la barre
+        self.suggest = ttk.Frame(search, padding=(8, 0, 8, 0))
+        self.suggest.pack(side='top', fill='x')
+        self._suggest_job = None
+        self.quick_var.trace_add('write', lambda *_: self._suggest_later())
 
         left = ttk.Frame(search, padding=8)
         left.pack(side='left', fill='y')
@@ -900,12 +907,65 @@ class App(tk.Tk):
                 log.exception('Guide : réglage non enregistré')
         return dashboard.guide(self, seen)
 
+    def _quick_tools(self, text):
+        state = plugins.load_state()
+        return tools_for(text, [t for t in TOOLS if plugins.is_enabled(state, state_key(t['name']))])
+
+    def _suggest_later(self):
+        if self._suggest_job:
+            self.after_cancel(self._suggest_job)
+        self._suggest_job = self.after(250, self.suggest_tools)
+
+    SUGGEST_MAX = 6
+
+    def suggest_tools(self):
+        """Cartes des outils adaptés à la saisie (au plus SUGGEST_MAX) ; un clic choisit l'outil sans le lancer."""
+        self._suggest_job = None
+        for w in self.suggest.winfo_children():
+            w.destroy()
+        text = self.quick_var.get().strip()
+        found = self._quick_tools(text)[1] if text else []
+        bg, fg, muted = theme.C['panel'], theme.C['fg'], theme.C['muted']
+        for i, t in enumerate(found[:self.SUGGEST_MAX]):
+            card = tk.Frame(self.suggest, bg=bg, padx=10, pady=6, highlightthickness=1,
+                            highlightbackground=theme.C['border'], cursor='hand2')
+            card.grid(row=i // 3, column=i % 3, sticky='nsew', padx=(0, 8), pady=(8, 0))
+            card.columnconfigure(0, weight=1)
+            desc = tr(t['desc']).split('. ')[0].rstrip('.') + '.'  # première phrase : carte basse
+            labels = [tk.Label(card, text=tr(t['cat']).upper(), bg=bg, fg=theme.C['accent'], font=self.fonts['small']),
+                      tk.Label(card, text=tool_label(t), bg=bg, fg=fg, font=self.fonts['h2']),
+                      tk.Label(card, text=desc, bg=bg, fg=muted, font=self.fonts['small'], wraplength=300,
+                               justify='left', anchor='w')]
+            for r, lbl in enumerate(labels):
+                lbl.grid(row=r, column=0, columnspan=1 if r == 0 else 2, sticky='w')
+            ttk.Button(card, text=tr('Choisir'), command=lambda k=i: self.pick_suggestion(k)
+                       ).grid(row=0, column=1, sticky='e', padx=(8, 0))
+            card.bind('<Configure>', lambda e, d=labels[2]: d.configure(wraplength=max(e.width - 24, 120)), add='+')
+            for w in [card] + labels:  # toute la carte est cliquable ; le bouton reste pour le clavier
+                w.bind('<Button-1>', lambda _e, k=i: self.pick_suggestion(k))
+        for c in range(3):
+            self.suggest.columnconfigure(c, weight=1, uniform='sug' if found else '')
+        if len(found) > self.SUGGEST_MAX:
+            ttk.Label(self.suggest, style='Muted.TLabel',
+                      text=tr('{n} autre(s) : cliquez sur Chercher pour tout voir', n=len(found) - self.SUGGEST_MAX)
+                      ).grid(row=2, column=0, columnspan=3, sticky='w', pady=(6, 0))
+
+    def pick_suggestion(self, index):
+        """Remplit la liste comme « Chercher », puis sélectionne l'outil de la carte (sans le lancer)."""
+        text = self.quick_var.get().strip()
+        self.quick_search()
+        if index < len(self._tools_view):
+            self.tool_list.selection_clear(0, 'end')
+            self.tool_list.selection_set(index)
+            self.tool_list.see(index)
+            self.show_tool()
+            self.fields[0][2].set(text)
+
     def quick_search(self, launch=False):
         text = self.quick_var.get().strip()
         if not text:
             return
-        state = plugins.load_state()
-        kind, found = tools_for(text, [t for t in TOOLS if plugins.is_enabled(state, state_key(t['name']))])
+        kind, found = self._quick_tools(text)
         if found:
             msg = tr('Type détecté : {v} ; {n} outil(s)', v=enrich.kind_label(kind), n=len(found))
         elif KIND_INPUTS.get(kind):
@@ -1282,4 +1342,7 @@ class App(tk.Tk):
 
 
 if __name__ == '__main__':
+    if sys.platform == 'win32':  # sans identifiant propre, Windows groupe la fenêtre sous l'icône de Python
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('amex32.Noctule')
     App(onboarding=True).mainloop()
