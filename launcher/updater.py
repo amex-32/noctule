@@ -1,4 +1,4 @@
-"""Mise à jour de Sonar depuis les releases GitHub officielles (amex-32/sonar).
+"""Mise à jour de Noctule depuis les releases GitHub officielles (amex-32/sonar).
 Vérifier = un GET sur api.github.com (aucune donnée d'enquête envoyée). Installer = seulement sur clic confirmé :
 - copie git : `git pull --ff-only` (refusé si des fichiers suivis sont modifiés) ;
 - copie issue d'une archive : télécharge l'archive du système, l'extrait à côté puis copie par-dessus.
@@ -64,7 +64,7 @@ def _get(url, limit, timeout):
     if not _ok_url(url):
         raise ValueError(tr('Adresse refusée : {v}', v=url[:120]))
     opener = urllib.request.build_opener(_KnownHosts)
-    req = urllib.request.Request(url, headers={'User-Agent': 'Sonar-updater', 'Accept': 'application/octet-stream, application/json'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'Noctule-updater', 'Accept': 'application/octet-stream, application/json'})
     try:
         with opener.open(req, timeout=timeout) as r:
             raw = r.read(limit + 1)
@@ -80,6 +80,7 @@ def latest(get=None, timeout=15):
     data = json.loads((get or _get)(API, 2_000_000, timeout).decode('utf-8'))
     ver = str(data.get('tag_name', ''))
     parse(ver)
+    # shortcut: archives toujours nommées sonar-* (nom d'avant Noctule) pour que les anciennes versions se mettent à jour ; à renommer quand plus personne n'est sous 3.4.x
     want = f'sonar-{ver.lstrip("v")}-{os_name()}.zip'
     asset = next((a.get('browser_download_url', '') for a in data.get('assets') or [] if a.get('name') == want), '')
     page = str(data.get('html_url', ''))
@@ -98,7 +99,7 @@ def apply_git(root=ROOT, run=subprocess.run):
     if st.returncode:
         raise ValueError(tr('git status a échoué : {v}', v=(st.stderr or '').strip()[:200]))
     if st.stdout.strip():
-        raise ValueError(tr('Des fichiers de Sonar ont été modifiés : mise à jour annulée pour ne rien perdre. '
+        raise ValueError(tr('Des fichiers de Noctule ont été modifiés : mise à jour annulée pour ne rien perdre. '
                             'Enregistrez-les ailleurs, ou utilisez « git stash », puis réessayez.'))
     p = run(['git', 'pull', '--ff-only'], cwd=root, capture_output=True, text=True)
     if p.returncode:
@@ -167,7 +168,7 @@ def install(info, root=ROOT, get=None, run=subprocess.run):
             raise ValueError(tr("Pas d'archive pour ce système dans la release : téléchargez-la depuis {v}", v=info['page']))
         apply_zip((get or _get)(info['asset'], MAX_ZIP, 120), info['version'], root)
     after = open(req, 'rb').read() if os.path.isfile(req) else b''
-    msg = tr('Sonar {v} installé. Redémarrez Sonar pour l\'utiliser.', v=info['version'])
+    msg = tr('Noctule {v} installé. Redémarrez Noctule pour l\'utiliser.', v=info['version'])
     if before != after:
         msg += ' ' + tr('Les dépendances ont changé : relancez l\'installateur.')
     return msg

@@ -18,12 +18,12 @@ STEPS = [
      "N'enquêtez que sur ce que la loi et votre cadre vous permettent.")),
     (tr('2. Lancer une recherche par catégorie'),
      tr("Dans le menu de gauche, choisissez Email, Téléphone, Domaine / Web, IP / Réseau ou Dark web. "
-     "Sonar propose les outils adaptés : saisissez la cible et cliquez sur « Lancer ». "
+     "Noctule propose les outils adaptés : saisissez la cible et cliquez sur « Lancer ». "
      "Les résultats rejoignent l'investigation active.")),
     (tr('3. Générer un rapport'),
      tr("Ouvrez « Rapports », choisissez le format et le modèle, puis générez. "
      "Facultatif : l'Assistant IA (Paramètres, section Essentiel) peut résumer l'investigation ; "
-     "Sonar fonctionne très bien sans lui.")),
+     "Noctule fonctionne très bien sans lui.")),
 ]
 
 
@@ -73,7 +73,7 @@ def ai_status(cfg):
     provider = (cfg or {}).get('provider', '') or ''
     model = (cfg or {}).get('model', '') or tr('modèle par défaut')
     if not provider:
-        return tr("Aucun assistant (désactivé). Sonar fonctionne sans IA.")
+        return tr("Aucun assistant (désactivé). Noctule fonctionne sans IA.")
     if provider == 'local':
         return tr('Local : {model}', model=model)
     return tr('Externe ({provider}) : {model}. Chaque envoi est confirmé avant.', provider=provider, model=model)
@@ -99,7 +99,7 @@ def draw_histogram(canvas, data, width=420, height=110):
 def guide(root, on_close=None):
     """Fenêtre « Bienvenue » en 3 étapes (Suivant / Passer). Retourne la fenêtre."""
     top = tk.Toplevel(root)
-    top.title(tr('Bienvenue dans Sonar'))
+    top.title(tr('Bienvenue dans Noctule'))
     top.geometry('520x300')
     top.transient(root)
     title = ttk.Label(top, style='Title.TLabel')

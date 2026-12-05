@@ -24,8 +24,8 @@ Seule la dernière version publiée reçoit des correctifs. / Only the latest re
 
 ## Périmètre / Scope
 
-Sonar tourne en local et n'a pas de serveur. Sont dans le périmètre : le lanceur (`launcher/`), les scripts
+Noctule tourne en local et n'a pas de serveur. Sont dans le périmètre : le lanceur (`launcher/`), les scripts
 d'installation et les plugins fournis. Les outils tiers (`Tools/`) relèvent de leurs propres auteurs.
 
-Sonar runs locally and has no server. In scope: the launcher (`launcher/`), install scripts and bundled
+Noctule runs locally and has no server. In scope: the launcher (`launcher/`), install scripts and bundled
 plugins. Third-party tools (`Tools/`) belong to their own authors.

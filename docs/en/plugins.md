@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin adds a tool to Sonar without changing the code: a JSON file (the manifest) in `sonar/plugins/<id>.json`.
+A plugin adds a tool to Noctule without changing the code: a JSON file (the manifest) in `noctule/plugins/<id>.json`.
 Managed from the **Tools** page (install, update, enable, approve, catalog).
 
 ## Manifest
@@ -10,7 +10,7 @@ Managed from the **Tools** page (install, update, enable, approve, catalog).
 | `id` | yes | `[a-z0-9_-]`, at most 40 characters; equal to the file name (`<id>.json`); not `state`, `catalog`, a Windows device name (`con`, `nul`, `com1`...) or the name of a built-in tool |
 | `name` | yes | display name (60 characters), unique among tools |
 | `description` | no | 500 characters |
-| `category` | yes | an existing Sonar category or a new one (30 characters) |
+| `category` | yes | an existing Noctule category or a new one (30 characters) |
 | `version` | yes | text (30 characters) |
 | `input` | yes | input type: `email`, `pseudo`, `phone`, `host`, `domain`, `name`, `url`... (keys of `INPUTS`) |
 | `extra` | no | additional inputs (2 at most), for `{target2}`, `{target3}` |
@@ -57,7 +57,7 @@ A plugin becomes a tool of the Search page only if it is **valid, approved and e
 
 - **Approve** shows the full manifest, the command and the terms of use. Approval records the
   sha256 of the file. If the file changes, the approval lapses: the plugin is "not approved" again.
-- State is in `sonar/plugins/state.json` (ignored by git): for each tool (name for a built-in tool, `id` for
+- State is in `noctule/plugins/state.json` (ignored by git): for each tool (name for a built-in tool, `id` for
   a plugin) `enabled`, `approved_sha256`, `last_run` (date, return code, report), `last_error` (last lines of
   the output if the return code is not 0, secrets masked). Atomic write.
 - **Disabling** a built-in tool hides it from the Search page (the code does not change).
@@ -77,7 +77,7 @@ A plugin becomes a tool of the Search page only if it is **valid, approved and e
 ## Adding a plugin
 
 - **Add a plugin…**: choose a `.json` file. It is validated then copied to `plugins/<id>.json`, not approved.
-  If the `id` already exists, Sonar asks for confirmation before replacing it (a new approval is needed).
+  If the `id` already exists, Noctule asks for confirmation before replacing it (a new approval is needed).
 - **Catalog…**: lists `plugins/catalog.json` (shipped, entries marked "example"). "Add" writes the manifest,
   not approved, without downloading or running anything.
 - Remote catalog: set `catalog_url` in the `[plugins]` section of `config.ini` (Settings), then

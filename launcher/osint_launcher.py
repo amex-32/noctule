@@ -1,5 +1,5 @@
-"""Sonar : choisir un outil, entrer uniquement la cible (pseudo, email, numéro, IP...),
-la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans sonar\\Reports\\<cible>.
+"""Noctule : choisir un outil, entrer uniquement la cible (pseudo, email, numéro, IP...),
+la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé dans noctule\\Reports\\<cible>.
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
 import collections
@@ -60,8 +60,8 @@ TOR_PAGE = 'https://www.torproject.org/download/'
 TOR_PORT = 9050
 MAX_SCREEN_LINES = 5000
 DEFAULT_TIMEOUT = 30 * 60  # secondes ; un outil bloqué est arrêté (clé 'timeout' par outil, None = jamais)
-LOG_FILE = os.path.join(store.DATA_DIR, 'logs', 'sonar.log')
-log = logging.getLogger('sonar')
+LOG_FILE = os.path.join(store.DATA_DIR, 'logs', 'noctule.log')
+log = logging.getLogger('noctule')
 log.addHandler(logging.NullHandler())  # tests : pas de trace sur la console
 CONSENT = (tr("Nouvelle investigation sur « {} ».\n\n"
            "Confirmes-tu agir dans un cadre légal : sur toi-même, avec l'autorisation explicite de la personne "
@@ -442,7 +442,7 @@ def ensure_tor(on_line):
     global _tor_proc, TOR_EXE
     if tor_running():
         return True
-    TOR_EXE = find_tor()  # installé depuis le démarrage de Sonar ?
+    TOR_EXE = find_tor()  # installé depuis le démarrage de Noctule ?
     if not os.path.isfile(TOR_EXE):
         on_line(tr("Tor introuvable ({p}). Bouton « Installer Tor » (Assistant IA), ou lance un proxy Tor sur le port 9050.", p=TOR_EXE))
         return False
@@ -469,7 +469,7 @@ def ensure_tor(on_line):
 
 def install_tor():
     """Installe Tor : Homebrew (Mac) ou apt (Linux) dans un terminal visible ; sinon page officielle (Windows :
-    l'installateur de Tor Browser le met sur le Bureau, là où Sonar le cherche). Retourne le texte à afficher."""
+    l'installateur de Tor Browser le met sur le Bureau, là où Noctule le cherche). Retourne le texte à afficher."""
     brew = shutil.which('brew') or next((p for p in ('/opt/homebrew/bin/brew', '/usr/local/bin/brew')
                                          if os.path.isfile(p)), None)
     if sys.platform == 'darwin' and brew:
@@ -675,7 +675,7 @@ PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'I
 class App(tk.Tk):
     def __init__(self, onboarding=False):
         super().__init__()
-        self.title(tr('Sonar'))
+        self.title(tr('Noctule'))
         self.iconphoto(True, tk.PhotoImage(file=os.path.join(HERE, 'icon.png')))
         self.geometry('1080x720')
         self.minsize(900, 600)
@@ -688,7 +688,7 @@ class App(tk.Tk):
         self.db = store.Store()
         self.inv_id = None
         security.setup_log(LOG_FILE, lambda: security.config_secrets(CONFIG_FILE))
-        log.info('Démarrage de Sonar')
+        log.info('Démarrage de Noctule')
         theme.apply(self)
         self.L, self.log, self.active = sys.modules[__name__], log, None
         self.pages, self.page_name, self.nav_btns = {}, None, {}
@@ -696,7 +696,7 @@ class App(tk.Tk):
         side = ttk.Frame(self, style='Side.TFrame', width=200)
         side.pack(side='left', fill='y')
         side.pack_propagate(False)
-        tk.Label(side, text=tr('SONAR'), bg=theme.C['side'], fg=theme.C['accent'],
+        tk.Label(side, text=tr('NOCTULE'), bg=theme.C['side'], fg=theme.C['accent'],
                  font=self.fonts['title']).pack(anchor='w', padx=16, pady=(16, 12))
         for name, label in NAV:
             if name is None:
@@ -923,7 +923,7 @@ class App(tk.Tk):
         choice = settings.get('update', 'check')
         if not choice and settings.get('ui', 'onboarded'):
             choice = '1' if messagebox.askyesno(tr('Mises à jour'), tr(
-                "Vérifier automatiquement les mises à jour au démarrage ?\n\nSonar lit seulement le numéro de la "
+                "Vérifier automatiquement les mises à jour au démarrage ?\n\nNoctule lit seulement le numéro de la "
                 "dernière version sur GitHub (api.github.com). Aucune donnée d'enquête n'est envoyée. Rien n'est "
                 "installé sans votre accord.\n\nModifiable dans Paramètres.")) else '0'
             try:
@@ -947,16 +947,16 @@ class App(tk.Tk):
             if newer:
                 self.ui(self._offer_update, info)
             elif not quiet:
-                self.ui(messagebox.showinfo, tr('Mises à jour'), tr('Sonar est à jour (version {v}).', v=updater.current()))
+                self.ui(messagebox.showinfo, tr('Mises à jour'), tr('Noctule est à jour (version {v}).', v=updater.current()))
         threading.Thread(target=work, daemon=True).start()
 
     def _offer_update(self, info):
-        self.notify(tr('Sonar {v} est disponible.', v=info['version']), 'ok')
+        self.notify(tr('Noctule {v} est disponible.', v=info['version']), 'ok')
         notes = dashboard.clean(info['notes'].replace('\n', ' '))[:500]
         how = tr('Méthode : git pull.') if updater.mode() == 'git' else tr(
             "Méthode : archive officielle ; les fichiers remplacés sont sauvegardés dans Data/updates.")
         if not messagebox.askyesno(tr('Mises à jour'), tr(
-                "Sonar {v} est disponible (vous avez {cur}).\n\n{notes}\n\n{how}\nVos réglages, investigations et "
+                "Noctule {v} est disponible (vous avez {cur}).\n\n{notes}\n\n{how}\nVos réglages, investigations et "
                 "rapports ne sont pas touchés.\n\nInstaller maintenant ?", v=info['version'], cur=updater.current(),
                 notes=notes, how=how)):
             return

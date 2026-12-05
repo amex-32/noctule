@@ -1,4 +1,4 @@
-# Sonar : audit et feuille de route
+# Noctule : audit et feuille de route
 
 ## Audit (30/11/2026)
 
@@ -19,16 +19,16 @@ Problèmes trouvés :
 | Une cible `..` (pseudo valide) écrivait les rapports hors de `Reports/` | écriture hors dossier | corrigé (`security.safe_dirname`) |
 | Un outil qui réaffiche ses arguments pouvait écrire le cookie dans le rapport | fuite de secret | corrigé (masquage de toutes les valeurs de `config.ini`) |
 | « Arrêter » pendant le démarrage de Tor lançait quand même l'outil | lancement non voulu | corrigé |
-| Aucun journal d'application | diagnostic impossible | corrigé (`Data/logs/sonar.log`, tournant, secrets masqués) |
+| Aucun journal d'application | diagnostic impossible | corrigé (`Data/logs/noctule.log`, tournant, secrets masqués) |
 | Aucune persistance : résultats perdus à la fermeture | perte de données | corrigé (base SQLite des investigations) |
 | Pas de cadre d'autorisation | usage hors cadre légal | corrigé (confirmation enregistrée à chaque nouvelle cible) |
-| Le sessionid est passé en argument de Toutatis / yesitsme : visible dans la liste des processus | fuite locale | limite des outils tiers, non corrigeable côté Sonar |
+| Le sessionid est passé en argument de Toutatis / yesitsme : visible dans la liste des processus | fuite locale | limite des outils tiers, non corrigeable côté Noctule |
 | TorBot et Katana ne s'installent pas sous Python 3.13 (versions figées) | outils indisponibles | ouvert |
 
 ## Fait
 
 - Phase 1 : sécurisation (tableau ci-dessus), module `launcher/security.py`.
-- Phase 2 (socle) : `launcher/store.py`, base `Data/sonar.db` avec migrations (`PRAGMA user_version`) :
+- Phase 2 (socle) : `launcher/store.py`, base `Data/noctule.db` avec migrations (`PRAGMA user_version`) :
   investigations (nom, description, cible, catégories, cadre, notes, dates, archivage), chronologie des opérations,
   résultats dédupliqués avec leurs outils sources, rapports générés. Recherche, comparaison, export / import JSON.
   Chaque lancement est enregistré automatiquement dans l'investigation de la cible.
@@ -64,7 +64,7 @@ Statuts : fait (testé), en cours, à faire.
 | « Dossier de l'IA locale » : un seul dossier choisi (ex. `D:\Amex\local_ia`) ; modèles dans `<dossier>\models`, Ollama installé dans `<dossier>\Ollama` (option officielle `/DIR` de l'installateur Windows) ; réglage `[ai] home` | `launcher/local_ai.py`, `launcher/localai_page.py`, `launcher/settings.py` | `test_local_ai.py`, `test_localai_page.py` | fait |
 | « Déplacer les modèles ici » : blobs puis manifestes, jamais d'écrasement, copie vérifiée avant suppression sur un autre disque ; refusé si Ollama tourne | `launcher/local_ai.py`, `launcher/localai_page.py` | `test_local_ai.py` | fait |
 | Assistant : menu des investigations (envoi bloqué sans sélection, message clair) et menu des modèles installés (« absent » marqué) | `launcher/intel.py` | `test_assistant_page.py` | fait |
-| Avertissement si le réglage « Model location » de l'application Ollama (Windows, lu en lecture seule dans `%LOCALAPPDATA%\Ollama\db.sqlite`) diffère du dossier de Sonar | `launcher/local_ai.py`, `launcher/localai_page.py` | `test_local_ai.py`, `test_localai_page.py` | fait |
+| Avertissement si le réglage « Model location » de l'application Ollama (Windows, lu en lecture seule dans `%LOCALAPPDATA%\Ollama\db.sqlite`) diffère du dossier de Noctule | `launcher/local_ai.py`, `launcher/localai_page.py` | `test_local_ai.py`, `test_localai_page.py` | fait |
 | Graphe : bouton « Suggestions IA » (réutilise l'onglet Suggestions de l'assistant : aperçu de l'envoi, revue, confirmation avant ajout) | `launcher/graph.py` | `test_graph.py` | fait |
 | Textes gris d'aide dans les champs vides : assistant, enrichissement, graphe, investigations | `launcher/theme.py`, `launcher/intel.py`, `launcher/graph.py`, `launcher/pages.py` | tests de pages, test de fumée | fait |
 
@@ -93,7 +93,7 @@ Revue de sécurité : 1 correction (le chemin `[foca] path` doit finir par `.exe
 | Interface traduite (pages, menus, dialogues, notifications, messages d'erreur IA) | `launcher/*.py` | analyse `ast` : chaque `tr()` a sa traduction | fait |
 | Documentation anglaise miroir | `docs/en/` | liens relus | fait |
 
-Limites : restent en français les contenus de rapport et d'export, les journaux, les sorties d'outils, les erreurs de manifeste de plugin et des valeurs internes affichées comme données (niveaux de confiance, types d'entité, modèle « Synthèse »). Les tests tournent en français (`SONAR_LANG=fr`). Captures d'écran en français. Ancres des liens de `docs/en/` non vérifiées une à une.
+Limites : restent en français les contenus de rapport et d'export, les journaux, les sorties d'outils, les erreurs de manifeste de plugin et des valeurs internes affichées comme données (niveaux de confiance, types d'entité, modèle « Synthèse »). Les tests tournent en français (`NOCTULE_LANG=fr`). Captures d'écran en français. Ancres des liens de `docs/en/` non vérifiées une à une.
 
 Revue de sécurité : 0 correction. `format()` n'est appliqué qu'aux textes source constants, jamais à une donnée collectée ; la langue est lue via `settings.get` sans afficher `config.ini`.
 
@@ -111,7 +111,7 @@ Revue de sécurité : 0 correction. `format()` n'est appliqué qu'aux textes sou
 
 Vérifications faites (30/11/2026, Windows, Python 3.12.10) :
 - liens : 133 liens relatifs de `README.md` et `docs/**` (fichiers et ancres) contrôlés par script, 0 erreur ; liens externes listés, seuls `github.com/amex-32/sonar` (dépôt, branches `windows`, `mac`, `linux`, workflow `tests.yml`) et `ollama.com/download` ont répondu (HTTP 200) ;
-- commandes : `python --version`, `git --version`, `bash -n` sur `install.sh`, `Installer.command`, `launcher/sonar.sh`, `launcher/Sonar.command`, import de `tkinter` et `reportlab`, `launcher/test_install.py` ; options `-Only` (install.ps1) et `--only` / `-o` (install.sh) relues dans les scripts. Aucun installateur n'a été exécuté.
+- commandes : `python --version`, `git --version`, `bash -n` sur `install.sh`, `Installer.command`, `launcher/noctule.sh`, `launcher/Noctule.command`, import de `tkinter` et `reportlab`, `launcher/test_install.py` ; options `-Only` (install.ps1) et `--only` / `-o` (install.sh) relues dans les scripts. Aucun installateur n'a été exécuté.
 
 Limites : seul Windows est vérifié en local. Les guides Linux et macOS décrivent ce que font les scripts ; `install.sh` n'a jamais été exécuté sur Linux ni sur macOS pour cette phase, et son comportement sur un Python « géré par le système » (erreur pip `externally-managed-environment` sur Debian / Ubuntu récents) est signalé sans avoir été reproduit. Les messages exacts de SmartScreen, de Gatekeeper et du pare-feu varient selon les versions et n'ont pas été reproduits. Les commandes `winget`, `brew`, `apt` et le script d'installation d'Ollama n'ont pas été exécutés. Les captures sont celles de Windows. Aucun fichier de licence dans le dépôt : le README le dit sans en choisir une. Le badge « Tests » est le badge officiel de GitHub : il reflète l'état réel de la CI, y compris tant que son premier passage n'est pas confirmé.
 
@@ -238,7 +238,7 @@ Limites : plateforme d'un profil estimée par les deux derniers éléments du no
 Problèmes et limites de la phase 10 :
 - Ollama n'est pas installé sur le PC de test : tout est testé avec un faux serveur Ollama ; l'installation réelle et un vrai téléchargement restent à vérifier.
 - Installation macOS (zip officiel, `ditto`, `codesign`, `spctl`) écrite mais non testée.
-- Linux : le script officiel demande les droits administrateur ; Sonar ne fait que l'ouvrir dans un terminal après confirmation.
+- Linux : le script officiel demande les droits administrateur ; Noctule ne fait que l'ouvrir dans un terminal après confirmation.
 - Recommandation de modèle : estimation (taille du fichier + marge), pas une mesure. Un modèle « ADVANCED » n'est conseillé que s'il tient en mémoire GPU.
 - Revue de sécurité (5 problèmes corrigés et testés) : trafic local qui pouvait passer par un proxy système, redirections de l'installateur vérifiées à chaque saut, signataire Authenticode exigé exactement « Ollama Inc. », fichiers temporaires nettoyés, durée `keep_alive` validée.
 - Nom exact du signataire Windows et Team ID macOS non confirmés sur un vrai installateur : en cas d'écart, l'installation est refusée (sens sûr) ; installer alors depuis https://ollama.com/download.

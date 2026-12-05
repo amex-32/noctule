@@ -68,16 +68,16 @@ with tempfile.TemporaryDirectory() as root:
     write('VERSION', '3.0.0\n')
     write('launcher/app.py', 'old')
     write('launcher/config.ini', 'secret')
-    write('Data/sonar.db', 'db')
+    write('Data/noctule.db', 'db')
     write('requirements.txt', 'reportlab\n')
     assert u.mode(root) == 'zip'
     raw = make_zip({'VERSION': '3.1.0\n', 'launcher/app.py': 'new', 'launcher/new.py': 'n',
-                    'launcher/config.ini': 'PIEGE', 'Data/sonar.db': 'PIEGE', 'requirements.txt': 'reportlab\nrequests\n'})
+                    'launcher/config.ini': 'PIEGE', 'Data/noctule.db': 'PIEGE', 'requirements.txt': 'reportlab\nrequests\n'})
     msg = u.install({'version': '3.1.0', 'asset': 'https://github.com/a.zip', 'page': ''}, root,
                     get=lambda url, limit, t: raw)
     assert 'installateur' in msg, msg
     assert read('VERSION').strip() == '3.1.0' and read('launcher/app.py') == 'new' and read('launcher/new.py') == 'n'
-    assert read('launcher/config.ini') == 'secret' and read('Data/sonar.db') == 'db'  # jamais écrasés
+    assert read('launcher/config.ini') == 'secret' and read('Data/noctule.db') == 'db'  # jamais écrasés
     assert read('Data/updates/backup-3.0.0/launcher/app.py') == 'old'  # sauvegarde avant remplacement
     assert not [d for d in os.listdir(root) if d.startswith('tmp')]  # dossier d'extraction supprimé
 

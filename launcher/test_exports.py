@@ -7,7 +7,7 @@ import exports
 
 SECRET = 'S3CR3T-TOKEN-42'
 DATA = {
-    'format': 'sonar-investigation', 'version': 2,
+    'format': 'noctule-investigation', 'version': 2,
     'investigation': {'id': 1, 'name': 'Test', 'description': 'desc', 'target': 'jdoe', 'categories': 'pseudo',
                       'scope': 'Autorisé par le client', 'notes': 'Note perso', 'created': '2026-01-01',
                       'updated': '2026-01-02', 'archived': 0},

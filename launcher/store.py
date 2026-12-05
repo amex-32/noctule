@@ -1,4 +1,4 @@
-"""Investigations : base SQLite locale (sonar/Data/sonar.db). Aucun secret n'y est écrit.
+"""Investigations : base SQLite locale (noctule/Data/noctule.db). Aucun secret n'y est écrit.
 
 Une investigation regroupe une cible, son cadre d'autorisation, la chronologie des opérations,
 les résultats (dédupliqués, avec l'outil source) et les rapports générés.
@@ -12,7 +12,7 @@ import uuid
 import security
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Data'))
-DB_FILE = os.path.join(DATA_DIR, 'sonar.db')
+DB_FILE = os.path.join(DATA_DIR, 'noctule.db')
 REPORT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Reports'))
 _ready = set()  # bases déjà migrées dans ce processus
 
@@ -86,6 +86,11 @@ def connect(path=None):
     """Connexion courte par opération : utilisable depuis le fil des outils comme depuis l'interface."""
     path = path or DB_FILE
     if path not in _ready:
+        old = os.path.join(os.path.dirname(path), 'sonar.db')  # nom d'avant Noctule, cherché dans le même dossier
+        if os.path.basename(path) == 'noctule.db' and not os.path.exists(path) and os.path.exists(old):
+            for ext in ('', '-wal', '-shm'):  # reprend la base telle quelle, journal WAL compris
+                if os.path.exists(old + ext):
+                    os.replace(old + ext, path + ext)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         security.private(os.path.dirname(path))
     con = sqlite3.connect(path, timeout=10)
@@ -371,14 +376,14 @@ class Store:
         links = [{**{k: v for k, v in r.items() if k not in ('id', 'inv_id')},
                   'history': [{k: v for k, v in h.items() if k not in ('id', 'link_id')}
                               for h in self.link_history(r['id'])]} for r in self.links(inv_id)]
-        return {'format': 'sonar-investigation', 'version': 3, 'investigation': inv,
+        return {'format': 'noctule-investigation', 'version': 3, 'investigation': inv,
                 'events': strip(self.events(inv_id)), 'results': strip(self.results(inv_id)),
                 'reports': strip(self.reports(inv_id)), 'entities': ents, 'links': links}
 
     def import_(self, data):
         """Importe une investigation exportée ; nouvel identifiant si celui-ci existe déjà. Retourne l'id."""
-        if not isinstance(data, dict) or data.get('format') != 'sonar-investigation'                 or not isinstance(data.get('investigation'), dict):
-            raise ValueError("Ce fichier n'est pas une investigation Sonar.")
+        if not isinstance(data, dict) or data.get('format') not in ('noctule-investigation', 'sonar-investigation')                 or not isinstance(data.get('investigation'), dict):
+            raise ValueError("Ce fichier n'est pas une investigation Noctule.")
         inv = {k: data['investigation'].get(k, '') for k in FIELDS + ('created', 'updated')}
         inv['archived'] = 1 if inv['archived'] in (1, '1') else 0
         inv['created'] = inv['created'] or now()

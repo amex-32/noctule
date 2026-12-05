@@ -1,16 +1,16 @@
 # Local AI (Ollama)
 
-Status: **Optional**. The AI assistant is off by default; Sonar works normally without it. The "Local AI" page and the catalog are **available** on Windows (verified, with a fake Ollama server in the tests and by hand for the interface). On Linux and macOS: tested by CI only, Ollama installation by Sonar not verified.
+Status: **Optional**. The AI assistant is off by default; Noctule works normally without it. The "Local AI" page and the catalog are **available** on Windows (verified, with a fake Ollama server in the tests and by hand for the interface). On Linux and macOS: tested by CI only, Ollama installation by Noctule not verified.
 
-Sonar's assistant can use a model that runs on your computer, with [Ollama](https://ollama.com). Nothing then leaves your PC.
+Noctule's assistant can use a model that runs on your computer, with [Ollama](https://ollama.com). Nothing then leaves your PC.
 
-![Sonar Local AI page](../../images/local-ai.png)
+![Noctule Local AI page](../../images/local-ai.png)
 
 *Screenshot with sample data (example hardware and folder). It may show the French interface; the UI language is chosen in **Settings**.*
 
 ## What is a local AI
 
-An AI model is a large file (2 to 17 GB in Sonar's catalog). A "local" AI runs this file on your own machine: your questions and the investigation data are sent to no service. An "external" AI (Anthropic or OpenAI-compatible API) sends this data to the provider, which processes it on its servers.
+An AI model is a large file (2 to 17 GB in Noctule's catalog). A "local" AI runs this file on your own machine: your questions and the investigation data are sent to no service. An "external" AI (Anthropic or OpenAI-compatible API) sends this data to the provider, which processes it on its servers.
 
 | | Local AI (Ollama) | External API |
 |---|---|---|
@@ -23,7 +23,7 @@ An AI model is a large file (2 to 17 GB in Sonar's catalog). A "local" AI runs t
 
 ## Why Ollama
 
-Ollama is a free program that downloads and runs open models, with a simple local interface (`http://localhost:11434`) that Sonar knows how to drive: detection, download with progress and resume, test, memory release. Sonar itself contains no model.
+Ollama is a free program that downloads and runs open models, with a simple local interface (`http://localhost:11434`) that Noctule knows how to drive: detection, download with progress and resume, test, memory release. Noctule itself contains no model.
 
 ## Why no API key
 
@@ -47,7 +47,7 @@ The **first download** (Ollama, then the model) needs Internet. After that, the 
 
 ## What hardware
 
-Sonar reads the RAM, processor, GPU and disk space, and only recommends a model that fits in the estimated memory. This is an estimate: a larger model may work, slowly.
+Noctule reads the RAM, processor, GPU and disk space, and only recommends a model that fits in the estimated memory. This is an estimate: a larger model may work, slowly.
 
 | Level | Recommended RAM | Use |
 |---|---|---|
@@ -59,7 +59,7 @@ A GPU speeds up answers noticeably. With no GPU detected, a STANDARD model runs 
 
 ## How much disk space
 
-Plan for the download size from the catalog below, plus about 20% margin (Sonar blocks the download if free space is insufficient). Example: `qwen3:8b` = 5.2 GB, so about 6.3 GB free. Several models add up. The folder can be moved to another disk (see "Models folder").
+Plan for the download size from the catalog below, plus about 20% margin (Noctule blocks the download if free space is insufficient). Example: `qwen3:8b` = 5.2 GB, so about 6.3 GB free. Several models add up. The folder can be moved to another disk (see "Models folder").
 
 ## Choose a model
 
@@ -80,7 +80,7 @@ Plan for the download size from the catalog below, plus about 20% margin (Sonar 
 
 - "AI Assistant" page: choose "No AI", or Settings: empty "Assistant: provider" field.
 - **Free memory** ("Local AI" page) unloads the model immediately without turning off the assistant.
-- Uninstalling Ollama is up to the system (Windows settings, `~/Applications` on macOS, service on Linux). Sonar does not uninstall it.
+- Uninstalling Ollama is up to the system (Windows settings, `~/Applications` on macOS, service on Linux). Noctule does not uninstall it.
 
 ## Solving common problems
 
@@ -91,7 +91,7 @@ Plan for the download size from the catalog below, plus about 20% margin (Sonar 
 | Interrupted download | start again: it resumes where it stopped; check the connection and disk space |
 | Model too heavy / not enough memory | choose a LITE model; turn on saving mode |
 | Slow answers | smaller model; close other applications; check the GPU |
-| GPU not detected | update the driver; Sonar shows "none detected" and carries on with the processor |
+| GPU not detected | update the driver; Noctule shows "none detected" and carries on with the processor |
 
 More details: [FAQ](../FAQ.md#ollama-is-not-detected).
 
@@ -99,19 +99,19 @@ More details: [FAQ](../FAQ.md#ollama-is-not-detected).
 
 "AI Assistant" page: three choices.
 - **Local AI (recommended)**: opens the "Local AI" page.
-- **External AI** (Anthropic, OpenAI): opens the settings. Investigation data is sent to this service; Sonar shows the text and asks for confirmation before each send.
-- **No AI**: Sonar works normally without an assistant.
+- **External AI** (Anthropic, OpenAI): opens the settings. Investigation data is sent to this service; Noctule shows the text and asks for confirmation before each send.
+- **No AI**: Noctule works normally without an assistant.
 
 ## "Local AI" page, step by step
 
-1. **Hardware**: Sonar reads the RAM, processor, graphics card (VRAM) and disk space, then recommends a model. This is an estimate.
+1. **Hardware**: Noctule reads the RAM, processor, graphics card (VRAM) and disk space, then recommends a model. This is an estimate.
 2. **Install Ollama** (button visible only if Ollama is missing; an existing installation is never replaced):
-   - Windows: Sonar downloads `OllamaSetup.exe` from ollama.com, checks its digital signature, then runs it. No administrator rights needed: Ollama installs in your user folder.
-   - macOS (14 or later): Sonar downloads the official application, checks the Apple signature and installs it in `~/Applications`. Not tested so far; otherwise, install from https://ollama.com/download.
-   - Linux: the official script (`curl -fsSL https://ollama.com/install.sh | sh`) installs a system service and asks for the administrator password. Sonar opens it in a terminal after confirmation.
+   - Windows: Noctule downloads `OllamaSetup.exe` from ollama.com, checks its digital signature, then runs it. No administrator rights needed: Ollama installs in your user folder.
+   - macOS (14 or later): Noctule downloads the official application, checks the Apple signature and installs it in `~/Applications`. Not tested so far; otherwise, install from https://ollama.com/download.
+   - Linux: the official script (`curl -fsSL https://ollama.com/install.sh | sh`) installs a system service and asks for the administrator password. Noctule opens it in a terminal after confirmation.
 3. **Start service** if Ollama does not answer.
 4. **Choose a model** from the catalog (the recommended model is marked ★). Each row shows the publisher, the download size, the estimated RAM, the license and the use.
-5. **Download**: Sonar always asks for confirmation (size, license, disk space). Progress, speed and time remaining are shown. "Cancel" stops; starting again resumes where the download stopped.
+5. **Download**: Noctule always asks for confirmation (size, license, disk space). Progress, speed and time remaining are shown. "Cancel" stops; starting again resumes where the download stopped.
 6. **Test**: a short answer from the model and its duration.
 7. **Use**: the model becomes the assistant's model.
 
@@ -138,7 +138,7 @@ Sizes taken from ollama.com on 30 Nov 2026 (additions: 1 Dec 2026). **Uncensored
 
 ## Memory and resources
 
-- No model is loaded when Sonar starts.
+- No model is loaded when Noctule starts.
 - `keep_alive` (Settings or Local AI page): how long the model stays in memory after an answer (`5m` by default).
 - **Saving mode**: `keep_alive = 0`, the model is released after each answer.
 - "Free memory" unloads the model immediately.
@@ -167,10 +167,10 @@ models_dir =        ; vide = dossier par défaut d'Ollama
 ## Models folder
 
 By default, Ollama stores models in `~/.ollama/models` (Windows: `C:\Users\<you>\.ollama\models`). For another disk: "Local AI" page, **Models folder → Choose…**.
-- Sonar checks that the folder is writable (it creates it if needed). The confirmation of each download shows this folder and the free space of its disk.
-- When Sonar starts Ollama, it passes it this folder (`OLLAMA_MODELS`).
-- Windows: Sonar also offers to save the `OLLAMA_MODELS` variable for your account (no administrator rights), so that Ollama uses it even when launched outside Sonar.
-- If Ollama was already running, quit it (icon near the clock) then click "Start service"; Sonar blocks the download in the meantime.
+- Noctule checks that the folder is writable (it creates it if needed). The confirmation of each download shows this folder and the free space of its disk.
+- When Noctule starts Ollama, it passes it this folder (`OLLAMA_MODELS`).
+- Windows: Noctule also offers to save the `OLLAMA_MODELS` variable for your account (no administrator rights), so that Ollama uses it even when launched outside Noctule.
+- If Ollama was already running, quit it (icon near the clock) then click "Start service"; Noctule blocks the download in the meantime.
 - Models already downloaded are not moved.
 
 ## Security

@@ -1,16 +1,16 @@
 # Quick start
 
-Goal: run a first investigation in a few minutes. Sonar must already be installed ([Windows](installation/windows.md), [Linux](installation/linux.md), [macOS](installation/macos.md)). The interface language is chosen in **Settings**.
+Goal: run a first investigation in a few minutes. Noctule must already be installed ([Windows](installation/windows.md), [Linux](installation/linux.md), [macOS](installation/macos.md)). The interface language is chosen in **Settings**.
 
 The screenshots in this guide are real but use sample data (`example.com`, `example.org`, `203.0.113.x`, `demo_user`). They may show the French interface.
 
-**Golden rule: only use targets that belong to you or for which you have explicit authorization.** Sonar asks you when each investigation is created and records your answer.
+**Golden rule: only use targets that belong to you or for which you have explicit authorization.** Noctule asks you when each investigation is created and records your answer.
 
-## 1. Open Sonar
+## 1. Open Noctule
 
-The "Sonar" Desktop shortcut, `launcher\Sonar.bat` (Windows), `launcher/Sonar.command` (macOS) or "Sonar" in the applications menu (Linux). On first launch a 3-step guide appears; you can reopen it with the "Getting started guide" button on the dashboard.
+The "Noctule" Desktop shortcut, `launcher\Noctule.bat` (Windows), `launcher/Noctule.command` (macOS) or "Noctule" in the applications menu (Linux). On first launch a 3-step guide appears; you can reopen it with the "Getting started guide" button on the dashboard.
 
-![Sonar dashboard](../images/dashboard.png)
+![Noctule dashboard](../images/dashboard.png)
 
 The left menu gives access to every page: Dashboard, Investigations, Entity Graph, Search, quick links (Email, Phone, Domain / Web, IP / Network, Dark web), Enrichment, Tools, Reports, Local AI, AI Assistant, Settings.
 
@@ -19,13 +19,13 @@ The left menu gives access to every page: Dashboard, Investigations, Entity Grap
 An investigation groups everything about a target: timeline, results, entities, reports. Two ways to create one:
 
 - **Investigations** page > **New**;
-- or simply run a tool on a target: Sonar creates the investigation and asks you to **confirm the legal framework**. Your answer is recorded in the timeline.
+- or simply run a tool on a target: Noctule creates the investigation and asks you to **confirm the legal framework**. Your answer is recorded in the timeline.
 
 ![Investigations page](../images/investigations.png)
 
 ## 3. Choose an authorized target
 
-A target can be a domain (`example.com`), a username (`demo_user`), an email, a phone number, an IP address. For a first try, use your own domain or username. Sonar validates the format you enter according to the tool type.
+A target can be a domain (`example.com`), a username (`demo_user`), an email, a phone number, an IP address. For a first try, use your own domain or username. Noctule validates the format you enter according to the tool type.
 
 ## 4. Select a category
 
@@ -55,7 +55,7 @@ A missing tool shows as not installed: go to the **Tools** page, or use the "Ins
 
 ## 9. Use the AI assistant (optional)
 
-AI is off by default. To enable it without sending anything outside: **Local AI** page (see [Local AI](installation/local-ai.md)). Then, on the **AI Assistant** page: chat, suggestions (to validate before they enter the graph), batch analysis. Automatic correlations work without AI. With an external AI, Sonar shows what will be sent and asks for confirmation every time.
+AI is off by default. To enable it without sending anything outside: **Local AI** page (see [Local AI](installation/local-ai.md)). Then, on the **AI Assistant** page: chat, suggestions (to validate before they enter the graph), batch analysis. Automatic correlations work without AI. With an external AI, Noctule shows what will be sent and asks for confirmation every time.
 
 ## 10. Generate a report
 
@@ -67,4 +67,4 @@ AI is off by default. To enable it without sending anything outside: **Local AI*
 
 - Back up an investigation: the "Export (JSON)" button ([FAQ](FAQ.md#how-do-i-back-up-an-investigation)).
 - A problem: [FAQ and troubleshooting](FAQ.md).
-- Extend Sonar with a tool: [plugins](plugins.md).
+- Extend Noctule with a tool: [plugins](plugins.md).

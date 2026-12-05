@@ -1,7 +1,7 @@
 # FAQ et dépannage
 
 Sommaire :
-[Sonar ne démarre pas](#sonar-ne-démarre-pas) ·
+[Noctule ne démarre pas](#noctule-ne-démarre-pas) ·
 [Python est introuvable](#python-est-introuvable) ·
 [Une dépendance ne s'installe pas](#une-dépendance-ne-sinstalle-pas) ·
 [Un outil OSINT ne fonctionne pas](#un-outil-osint-ne-fonctionne-pas) ·
@@ -14,19 +14,19 @@ Sommaire :
 [Un rapport PDF ne se génère pas](#un-rapport-pdf-ne-se-génère-pas) ·
 [Erreur de la base SQLite](#la-base-sqlite-présente-une-erreur) ·
 [Sauvegarder](#comment-sauvegarder-une-investigation) ·
-[Mettre à jour](#comment-mettre-sonar-à-jour) ·
-[Désinstaller](#comment-désinstaller-sonar)
+[Mettre à jour](#comment-mettre-noctule-à-jour) ·
+[Désinstaller](#comment-désinstaller-noctule)
 
-Avant tout : le journal de l'application est `Data/logs/sonar.log` (secrets masqués). Il aide à comprendre un problème et peut être joint à un signalement après relecture.
+Avant tout : le journal de l'application est `Data/logs/noctule.log` (secrets masqués). Il aide à comprendre un problème et peut être joint à un signalement après relecture.
 
-## Sonar ne démarre pas
+## Noctule ne démarre pas
 
 1. Lancer depuis un terminal pour voir l'erreur : Windows `python launcher\osint_launcher.py`, Linux / macOS `python3 launcher/osint_launcher.py`.
 2. `No module named 'tkinter'` : Tkinter manque. Linux `sudo apt install python3-tk`, macOS `brew install python-tk`, Windows : réinstaller Python depuis python.org (Tkinter est inclus par défaut).
 3. `No module named 'reportlab'` : `python -m pip install -r requirements.txt`.
-4. Windows : `Sonar.bat` utilise `pythonw` ; une erreur est alors invisible, donc passer par l'étape 1.
-5. macOS : le raccourci `Sonar.app` écrit `launcher/sonar.log`.
-6. Lire `Data/logs/sonar.log`.
+4. Windows : `Noctule.bat` utilise `pythonw` ; une erreur est alors invisible, donc passer par l'étape 1.
+5. macOS : le raccourci `Noctule.app` écrit `launcher/noctule.log`.
+6. Lire `Data/logs/noctule.log`.
 
 ## Python est introuvable
 
@@ -34,7 +34,7 @@ Message du type « python n'est pas reconnu » (Windows) ou `command not found` 
 - Windows : installer Python 3.12 depuis <https://www.python.org/downloads/> en cochant **Add python.exe to PATH**, fermer et rouvrir le terminal. Vérifier : `python --version`.
 - macOS : `brew install python python-tk`, puis `python3 --version`.
 - Linux : `sudo apt install python3 python3-pip python3-tk`, puis `python3 --version`.
-- Windows : la commande `py --version` peut fonctionner même si `python` ne répond pas (lanceur Python) ; l'installateur de Sonar, lui, cherche `python` dans le `PATH`.
+- Windows : la commande `py --version` peut fonctionner même si `python` ne répond pas (lanceur Python) ; l'installateur de Noctule, lui, cherche `python` dans le `PATH`.
 
 ## Une dépendance ne s'installe pas
 
@@ -50,7 +50,7 @@ Message du type « python n'est pas reconnu » (Windows) ou `command not found` 
 1. Page **Outils** : l'état indique installé, absent ou système, et la dernière erreur.
 2. Cliquer sur « Installer les dépendances » pour l'outil.
 3. Les outils sont des projets tiers : un site visé peut avoir changé. Vérifier le dépôt de l'outil (liens dans le [README](../README.md#outils-intégrés)) et mettre à jour son dossier dans `Tools/` (`git pull`).
-4. Outils dark web : Tor doit tourner (proxy `127.0.0.1:9050`) ; Sonar essaie de le démarrer, sinon installer Tor (voir votre guide d'installation). Certains outils dark web demandent une configuration manuelle.
+4. Outils dark web : Tor doit tourner (proxy `127.0.0.1:9050`) ; Noctule essaie de le démarrer, sinon installer Tor (voir votre guide d'installation). Certains outils dark web demandent une configuration manuelle.
 5. Nmap : doit être installé et dans le `PATH`.
 6. Toutatis et yesitsme : `sessionid` Instagram dans `launcher/config.ini`, section `[instagram]`.
 7. Un outil bloqué est arrêté après 30 minutes ; **Arrêter** le coupe tout de suite.
@@ -84,7 +84,7 @@ Passer au niveau inférieur du catalogue (STANDARD vers LITE), par exemple `llam
 
 ## Le GPU n'est pas détecté
 
-Sonar lit les GPU NVIDIA avec `nvidia-smi` (VRAM connue) ; sur Mac Apple Silicon, il indique la mémoire unifiée ; pour les autres GPU, il liste seulement le nom (VRAM « inconnue »). Un GPU non détecté n'empêche rien : le modèle tourne sur le processeur. Pistes : installer ou mettre à jour le pilote NVIDIA (`nvidia-smi` doit répondre dans un terminal), puis rouvrir Sonar (la détection a lieu au premier affichage de la page). L'utilisation réelle du GPU est décidée par Ollama, pas par Sonar.
+Noctule lit les GPU NVIDIA avec `nvidia-smi` (VRAM connue) ; sur Mac Apple Silicon, il indique la mémoire unifiée ; pour les autres GPU, il liste seulement le nom (VRAM « inconnue »). Un GPU non détecté n'empêche rien : le modèle tourne sur le processeur. Pistes : installer ou mettre à jour le pilote NVIDIA (`nvidia-smi` doit répondre dans un terminal), puis rouvrir Noctule (la détection a lieu au premier affichage de la page). L'utilisation réelle du GPU est décidée par Ollama, pas par Noctule.
 
 ## Une API externe ne fonctionne pas
 
@@ -92,7 +92,7 @@ Concerne l'assistant (Anthropic, compatible OpenAI) et les enrichissements Have 
 - Page **Paramètres** : fournisseur, modèle, clé API. La clé s'écrit dans `launcher/config.ini` et ne s'affiche jamais.
 - Message « Erreur HTTP 401 / 403 » : clé invalide ou sans droit ; 429 : limite de débit ou quota ; 5xx : service indisponible, réessayer plus tard.
 - Adresse du service : vide = adresse par défaut du fournisseur. Les redirections vers un autre hôte sont refusées (pour ne pas envoyer la clé ailleurs).
-- Sonar ne bascule jamais de lui-même vers un service externe.
+- Noctule ne bascule jamais de lui-même vers un service externe.
 - Repasser en local : fournisseur `local` (voir [IA locale](installation/local-ai.md)).
 
 ## Un rapport PDF ne se génère pas
@@ -101,47 +101,47 @@ Concerne l'assistant (Anthropic, compatible OpenAI) et les enrichissements Have 
 - Vérifier `reportlab` : `python -c "import reportlab; print(reportlab.Version)"`. S'il manque : `python -m pip install -r requirements.txt`.
 - Aucune investigation active : choisir d'abord une investigation.
 - Le dossier cible doit être accessible en écriture (`Reports/<cible>/`).
-- Lire `Data/logs/sonar.log`.
+- Lire `Data/logs/noctule.log`.
 
 ## La base SQLite présente une erreur
 
-Les investigations sont dans `Data/sonar.db`.
-1. **Fermer Sonar.** Copier `Data/sonar.db` (et les éventuels `sonar.db-wal` / `sonar.db-shm`) ailleurs avant toute manipulation.
-2. Tester la base (lecture) : `python -c "import sqlite3; print(sqlite3.connect('Data/sonar.db').execute('PRAGMA integrity_check').fetchone())"` ; `('ok',)` signifie que la base est saine.
-3. « database is locked » : une autre instance de Sonar est ouverte ; la fermer.
-4. Base corrompue : récupérer vos exports JSON ([sauvegarde](#comment-sauvegarder-une-investigation)) ; renommer `Data/sonar.db` en `sonar.db.corrompu` ; au démarrage suivant Sonar crée une base neuve ; importer les JSON (page Investigations, **Importer**).
+Les investigations sont dans `Data/noctule.db`.
+1. **Fermer Noctule.** Copier `Data/noctule.db` (et les éventuels `noctule.db-wal` / `noctule.db-shm`) ailleurs avant toute manipulation.
+2. Tester la base (lecture) : `python -c "import sqlite3; print(sqlite3.connect('Data/noctule.db').execute('PRAGMA integrity_check').fetchone())"` ; `('ok',)` signifie que la base est saine.
+3. « database is locked » : une autre instance de Noctule est ouverte ; la fermer.
+4. Base corrompue : récupérer vos exports JSON ([sauvegarde](#comment-sauvegarder-une-investigation)) ; renommer `Data/noctule.db` en `noctule.db.corrompu` ; au démarrage suivant Noctule crée une base neuve ; importer les JSON (page Investigations, **Importer**).
 5. Les migrations de base s'appliquent automatiquement au démarrage, chacune dans une transaction.
 
 ## Comment sauvegarder une investigation
 
 - Une investigation : page **Investigations** > sélectionner > **Exporter (JSON)**. Le fichier se réimporte avec **Importer** (les anciens exports restent lisibles). Les secrets sont masqués dans l'export.
-- Tout : copier les dossiers `Data/` (base et journal) et `Reports/` (rapports par cible), et `launcher/config.ini` (vos clés, à garder privé) quand Sonar est fermé.
+- Tout : copier les dossiers `Data/` (base et journal) et `Reports/` (rapports par cible), et `launcher/config.ini` (vos clés, à garder privé) quand Noctule est fermé.
 - Ces dossiers ne sont jamais versionnés ni distribués.
 
-## Comment mettre Sonar à jour
+## Comment mettre Noctule à jour
 
-Mise à jour intégrée : au premier lancement, Sonar demande s'il peut vérifier les nouvelles versions au démarrage (il lit seulement le numéro de la dernière release sur GitHub ; aucune donnée d'enquête n'est envoyée). Si une version est disponible, il propose de l'installer ; rien n'est installé sans votre accord. Bouton « Vérifier maintenant » et réglage dans **Paramètres → Mises à jour**. Copie Git : `git pull --ff-only` (refusé si vous avez modifié des fichiers). Copie issue d'une archive : l'archive officielle de votre système est téléchargée depuis GitHub, vérifiée puis copiée par-dessus ; les fichiers remplacés sont sauvegardés dans `Data/updates/`. Redémarrez ensuite Sonar.
+Mise à jour intégrée : au premier lancement, Noctule demande s'il peut vérifier les nouvelles versions au démarrage (il lit seulement le numéro de la dernière release sur GitHub ; aucune donnée d'enquête n'est envoyée). Si une version est disponible, il propose de l'installer ; rien n'est installé sans votre accord. Bouton « Vérifier maintenant » et réglage dans **Paramètres → Mises à jour**. Copie Git : `git pull --ff-only` (refusé si vous avez modifié des fichiers). Copie issue d'une archive : l'archive officielle de votre système est téléchargée depuis GitHub, vérifiée puis copiée par-dessus ; les fichiers remplacés sont sauvegardés dans `Data/updates/`. Redémarrez ensuite Noctule.
 
 À la main :
 1. Sauvegarder (voir ci-dessus).
-2. Avec Git : `git pull` dans le dossier de Sonar (branche de votre système). Sans Git : télécharger la nouvelle archive et l'extraire par-dessus.
+2. Avec Git : `git pull` dans le dossier de Noctule (branche de votre système). Sans Git : télécharger la nouvelle archive et l'extraire par-dessus.
 3. Relancer l'installateur (`Installer.cmd`, `Installer.command` ou `./install.sh`) : les outils déjà présents sont sautés.
-4. Relancer Sonar : les migrations de la base s'appliquent au démarrage.
+4. Relancer Noctule : les migrations de la base s'appliquent au démarrage.
 
 `launcher/config.ini`, `Data/` et `Reports/` ne sont jamais écrasés par l'installateur ni présents dans les archives. Pour mettre à jour un outil tiers : `git pull` dans son dossier de `Tools/`.
 
-## Comment désinstaller Sonar
+## Comment désinstaller Noctule
 
 1. Sauvegarder `Data/` et `Reports/` si besoin.
-2. Supprimer le dossier de Sonar.
-3. Supprimer le raccourci : `Sonar.lnk` (Bureau, Windows), `Sonar.app` (Bureau, macOS) ou `sonar.desktop` (Bureau et `~/.local/share/applications/sonar.desktop`, Linux).
+2. Supprimer le dossier de Noctule.
+3. Supprimer le raccourci : `Noctule.lnk` (Bureau, Windows), `Noctule.app` (Bureau, macOS) ou `noctule.desktop` (Bureau et `~/.local/share/applications/noctule.desktop`, Linux).
 4. Rien d'autre n'est supprimé automatiquement : les paquets Python installés par `pip`, et les logiciels installés séparément (Ollama et ses modèles, Nmap, Tor) restent. Ollama se désinstalle avec les outils du système ; ses modèles sont dans `~/.ollama/models` (ou le dossier choisi).
 
 ## Autres questions
 
-**Sonar est-il gratuit ? Quelle licence ?** Oui. Sonar est gratuit et sous licence MIT ([LICENSE](../LICENSE)). Les outils tiers gardent leur propre licence. Voir le [README](../README.md#licence).
+**Noctule est-il gratuit ? Quelle licence ?** Oui. Noctule est gratuit et sous licence MIT ([LICENSE](../LICENSE)). Les outils tiers gardent leur propre licence. Voir le [README](../README.md#licence).
 
-**Sonar envoie-t-il des données à l'extérieur ?** Il n'a ni serveur ni télémétrie. Les outils OSINT interrogent évidemment les sites qu'ils visent ; l'enrichissement demande confirmation ; l'IA externe, désactivée par défaut, montre et fait confirmer chaque envoi.
+**Noctule envoie-t-il des données à l'extérieur ?** Il n'a ni serveur ni télémétrie. Les outils OSINT interrogent évidemment les sites qu'ils visent ; l'enrichissement demande confirmation ; l'IA externe, désactivée par défaut, montre et fait confirmer chaque envoi.
 
 **Est-ce légal ?** Seulement sur vous-même ou avec l'autorisation explicite de la cible ou de son propriétaire, dans le respect du RGPD et de la loi locale. Voir l'[avertissement légal](../README.md#avertissement-légal).
 
