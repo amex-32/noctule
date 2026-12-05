@@ -94,7 +94,7 @@ Historique détaillé : [docs/CHANGELOG.md](docs/CHANGELOG.md) ; audit et feuill
 | Nom / Prénom | nom et prénom | recherche web (liens), Sherlock et Maigret sur pseudos probables |
 | Réseaux sociaux | profil Instagram | Toutatis, yesitsme |
 | Téléphone | numéro (un 06/07 français est converti en format international) | PhoneInfoga |
-| Domaine / Web | domaine, URL | xurlfind3r, robofinder |
+| Domaine / Web | domaine, URL | xurlfind3r, robofinder, bbot (Docker) |
 | Réseau | adresse IP, domaine | Nmap, ngrok |
 | Dark web | recherche sur Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus et d'autres (voir plus bas) |
 | Bibliothèques | à utiliser dans vos scripts | instagrapi, twint, socid-extractor, stem, torrequest |
@@ -308,6 +308,7 @@ Les outils ne sont pas inclus dans ce dépôt : ce sont des projets tiers cloné
 | twint | https://github.com/twintproject/twint |
 | user-scanner | https://github.com/kaifcodec/user-scanner |
 | xurlfind3r | https://github.com/hueristiq/xurlfind3r |
+| bbot | https://github.com/blacklanternsecurity/bbot |
 | yesitsme | https://github.com/0x0be/yesitsme |
 
 Dark web (dossier `Tools/DarkWeb/`) : OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana (dorks), Darkus, Robin, VigilantOnion, OnionIngestor, Midnight Sea, Prying Deep, OnionScan, Onion-nmap, Darkfox, Ahmia (site), deepdarkCTI. Les dépôts sont listés dans `install.ps1` et `install.sh`. Seuls OnionSearch, Darkdump, TorCrawl, TorBot et onioff sont lancés automatiquement ; Katana et Darkus s'ouvrent dans une console ; les autres demandent une configuration manuelle (**expérimental**).

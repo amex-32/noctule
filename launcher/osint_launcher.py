@@ -178,6 +178,12 @@ TOOLS = [
     {'name': 'robofinder', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'robofinder',
      'desc': "Anciens fichiers robots.txt d'un domaine via Archive.org (chemins cachés).",
      'cmd': ['python', '-m', 'robofinder', '-u', 'https://{target}', '-s']},
+    # bbot ne s'installe pas sous Windows (dépendance native blasthttp) : image Docker officielle
+    {'name': 'bbot (sous-domaines)', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': None,
+     'desc': "Cartographie passive d'un domaine : sous-domaines, IP, e-mails (dizaines de sources, sans contact "
+             "direct avec la cible). Nécessite Docker démarré ; le 1er lancement télécharge l'image (~1 Go).",
+     'cmd': ['docker', 'run', '--rm', 'blacklanternsecurity/bbot:stable', '-t', '{target}',
+             '-p', 'subdomain-enum', '-rf', 'passive', '-y'], 'timeout': 3600},
     {'name': 'Nmap', 'cat': 'Réseau', 'input': 'host', 'folder': 'nmap',
      'desc': "Ports ouverts et services d'une IP, d'une plage ou d'un domaine. "
              "Mode sans pilote (Npcap absent) : découverte via les ports courants.",
