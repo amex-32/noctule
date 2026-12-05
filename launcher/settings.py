@@ -27,6 +27,9 @@ FIELDS = [
     ('foca', 'path', 'FOCA : chemin de FOCA.exe (vide = Tools/FOCA)', False),
     ('plugins', 'catalog_url', 'Plugins : adresse du catalogue (https, vide = catalogue local)', False),
 ]
+# conditions d'utilisation à lire avant d'utiliser une clé (lien affiché à côté du champ)
+TERMS = {'hibp': 'https://haveibeenpwned.com/TermsOfUse', 'shodan': 'https://account.shodan.io/legal/terms',
+         'emailrep': 'https://sublimesecurity.com/terms'}
 
 
 def get(section, key, path=None):

@@ -711,6 +711,10 @@ class SettingsPage(_Page):
             lbl = self.state_lbl[sec, key] = ttk.Label(grid, text='', style='Muted.TLabel', width=14)
             lbl.grid(row=r, column=2, padx=6)
             ttk.Button(grid, text=tr('Effacer'), command=lambda s=sec, k=key: self._clear(s, k)).grid(row=r, column=3)
+        if sec in settings.TERMS:
+            link = ttk.Label(grid, text=tr('Conditions'), style='Link.TLabel', cursor='hand2')
+            link.grid(row=r, column=4, padx=(8, 0))
+            link.bind('<Button-1>', lambda _e, u=settings.TERMS[sec]: webbrowser.open(u))
 
     def _toggle(self):
         """Niveau « Avancé » replié par défaut ; tous les champs restent accessibles."""

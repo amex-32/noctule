@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Toutatis, yesitsme et instagrapi sont désactivés par défaut : Instagram refuse leurs appels, et leur collecte est contraire aux conditions de Meta. Ils se réactivent dans la page Outils.
+- Nmap demande une confirmation avant chaque scan, avec un rappel de la loi.
+- Enrichissement : mentions de source obligatoires (HIBP, OpenStreetMap, ipinfo...) en bas de la page ; la confirmation rappelle que les conditions des services s'appliquent.
+- Paramètres : un lien « Conditions » à côté des clés HIBP, Shodan et EmailRep.
+- Nouveau [THIRD_PARTY.md](../THIRD_PARTY.md) : dépôt et licence de chaque outil, conditions de chaque service.
+
 - Sonar devient **Noctule** : le nom « Sonar » est une marque logicielle de SonarSource. Votre base `Data/sonar.db` est reprise automatiquement sous `Data/noctule.db` au premier lancement, et les anciens exports JSON restent importables. Les archives de mise à jour gardent le nom `sonar-*` pour que les versions installées se mettent à jour. Lanceurs : `Noctule.bat`, `Noctule.command`, `noctule.sh` (les anciens raccourcis continuent de marcher).
 - Nouveau [docs/LEGAL.md](LEGAL.md) : usages permis, interdits, RGPD, conditions des services tiers, attributions.
 - Enrichissement : le User-Agent envoyé aux services indique le projet et son lien (politique de Nominatim).

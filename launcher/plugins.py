@@ -224,8 +224,12 @@ def update_state(key, base=None, **fields):
         return state[key]
 
 
+# désactivés tant que l'utilisateur ne les active pas : API Instagram refusée, collecte contraire aux CGU de Meta
+OFF_BY_DEFAULT = frozenset({'Toutatis', 'yesitsme', 'instagrapi'})
+
+
 def is_enabled(state, key):
-    return state.get(key, {}).get('enabled', True) is not False
+    return state.get(key, {}).get('enabled', key not in OFF_BY_DEFAULT) is not False
 
 
 def is_approved(state, rec):
