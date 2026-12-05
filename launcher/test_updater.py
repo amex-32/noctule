@@ -20,7 +20,7 @@ for bad in ('', 'latest', '3.0', '../3.0.0'):
         pass
 
 # adresses
-assert u._ok_url('https://github.com/amex-32/sonar/releases/download/v3.0.0/x.zip')
+assert u._ok_url('https://github.com/amex-32/noctule/releases/download/v3.0.0/x.zip')
 assert not u._ok_url('http://github.com/x') and not u._ok_url('https://evil.example/x')
 assert not u._ok_url('https://github.com.evil.example/x')
 try:
@@ -31,8 +31,8 @@ except ValueError:
 
 # release
 name = f'sonar-3.1.0-{u.os_name()}.zip'
-rel = {'tag_name': 'v3.1.0', 'html_url': 'https://github.com/amex-32/sonar/releases/tag/v3.1.0', 'body': 'notes',
-       'assets': [{'name': name, 'browser_download_url': 'https://github.com/amex-32/sonar/releases/download/v3.1.0/' + name},
+rel = {'tag_name': 'v3.1.0', 'html_url': 'https://github.com/amex-32/noctule/releases/tag/v3.1.0', 'body': 'notes',
+       'assets': [{'name': name, 'browser_download_url': 'https://github.com/amex-32/noctule/releases/download/v3.1.0/' + name},
                   {'name': 'sonar-3.1.0-autre.zip', 'browser_download_url': 'https://github.com/x'}]}
 info = u.latest(get=lambda url, limit, t: json.dumps(rel).encode())
 assert info['version'] == '3.1.0' and info['asset'].endswith(name) and info['notes'] == 'notes', info
@@ -91,7 +91,7 @@ with tempfile.TemporaryDirectory() as root:
             pass
     assert read('VERSION').strip() == '3.1.0'
     try:
-        u.install({'version': '3.2.0', 'asset': '', 'page': 'https://github.com/amex-32/sonar/releases'}, root)
+        u.install({'version': '3.2.0', 'asset': '', 'page': 'https://github.com/amex-32/noctule/releases'}, root)
         raise AssertionError('sans archive accepté')
     except ValueError:
         pass

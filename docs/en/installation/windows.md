@@ -6,11 +6,11 @@ Contents: [1. Download](#1-download-noctule) · [2. Version](#2-choose-the-right
 
 ## 1. Download Noctule
 
-Noctule is on GitHub: <https://github.com/amex-32/sonar>. No release is published for now: you download the `windows` branch, which only contains the files needed for Windows.
+Noctule is on GitHub: <https://github.com/amex-32/noctule>. No release is published for now: you download the `windows` branch, which only contains the files needed for Windows.
 
 - **With Git** (recommended, lets you update with `git pull`):
   ```bat
-  git clone -b windows https://github.com/amex-32/sonar noctule
+  git clone -b windows https://github.com/amex-32/noctule noctule
   ```
 - **Without Git**: on the GitHub page, choose the `windows` branch, then **Code** > **Download ZIP**, and extract the archive. Git is still needed at step 6 (the installer clones the OSINT tools).
 
@@ -118,7 +118,7 @@ Follow the [quick start](../QUICKSTART.md): create an investigation on a target 
 
 Noctule is not digitally signed. The `Installer.cmd` and `Noctule.bat` files are plain text scripts that you can open and read in Notepad before running them. Depending on how you downloaded them, Windows may show:
 
-- **"Windows protected your PC" (SmartScreen)**: the publisher is unknown. Check that you downloaded from <https://github.com/amex-32/sonar>, read the script if you wish, and only if you trust the source: **More info** > **Run anyway**. Do not turn off SmartScreen or your antivirus to install Noctule.
+- **"Windows protected your PC" (SmartScreen)**: the publisher is unknown. Check that you downloaded from <https://github.com/amex-32/noctule>, read the script if you wish, and only if you trust the source: **More info** > **Run anyway**. Do not turn off SmartScreen or your antivirus to install Noctule.
 - **An antivirus flags an OSINT tool**: some third-party tools (scanners, Nmap, dark web tools) are sometimes detected as suspicious because of what they do. Check their original repository; Noctule does not need you to turn off protection.
 - **Windows Firewall**: may ask for permission when Ollama or Tor starts; allow private/local networks only if possible, Noctule talks to Ollama on `localhost`.
 
@@ -127,7 +127,7 @@ This behavior has not been reproduced on every configuration: the exact messages
 ## Installation from source (advanced users)
 
 ```bat
-git clone https://github.com/amex-32/sonar noctule
+git clone https://github.com/amex-32/noctule noctule
 cd noctule
 python -m pip install -r requirements.txt
 python launcher\osint_launcher.py

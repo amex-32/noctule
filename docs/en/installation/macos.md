@@ -38,7 +38,7 @@ Noctule's only Python dependency (`reportlab`, PDF reports) is installed by `ins
 ## Install Noctule
 
 ```sh
-git clone -b mac https://github.com/amex-32/sonar noctule
+git clone -b mac https://github.com/amex-32/noctule noctule
 cp noctule/launcher/config.example.ini noctule/launcher/config.ini    # optional: API keys, AI assistant
 ```
 
@@ -55,7 +55,7 @@ It installs the tools into `Tools/`, their Python dependencies, the binaries sui
 
 ## macOS permissions
 
-- **Gatekeeper**: a downloaded file (`Installer.command`, `Noctule.command`) may be blocked ("unidentified developer"). The normal method, without disabling anything: right-click the file > **Open** > confirm. First check that the file really comes from <https://github.com/amex-32/sonar>. Do not disable Gatekeeper.
+- **Gatekeeper**: a downloaded file (`Installer.command`, `Noctule.command`) may be blocked ("unidentified developer"). The normal method, without disabling anything: right-click the file > **Open** > confirm. First check that the file really comes from <https://github.com/amex-32/noctule>. Do not disable Gatekeeper.
 - **Execute permission**: after a ZIP, if the file does not run: `chmod +x Installer.command install.sh launcher/Noctule.command launcher/noctule.sh`.
 - **Folder access**: macOS may ask whether Terminal or Noctule can access the Desktop, Documents or external volumes (Noctule folder, AI models folder). Accept for the folder concerned.
 - **`Noctule.app` shortcut**: created by `install.sh` (locally signed AppleScript applet). Launching it writes a log to `launcher/noctule.log`. First launch: right-click > Open if macOS requires it.
