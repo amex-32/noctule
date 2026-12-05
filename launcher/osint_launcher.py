@@ -704,7 +704,7 @@ class App(tk.Tk):
         log.info('Démarrage de Noctule')
         theme.apply(self)
         self.L, self.log, self.active = sys.modules[__name__], log, None
-        self.pages, self.page_name, self.nav_btns = {}, None, {}
+        self.pages, self.page_name, self.nav_btns, self.nav_bars = {}, None, {}, {}
 
         side = ttk.Frame(self, style='Side.TFrame', width=200)
         side.pack(side='left', fill='y')
@@ -714,18 +714,22 @@ class App(tk.Tk):
         for name, label in NAV:
             if name is None:
                 tk.Label(side, text=label.upper(), bg=theme.C['side'], fg=theme.C['muted'],
-                         font=(self.fonts['base'][0], 8)).pack(anchor='w', padx=16, pady=(12, 2))
+                         font=self.fonts['small']).pack(anchor='w', padx=16, pady=(12, 2))
                 continue
-            btn = ttk.Button(side, text=label, style='Side.TButton', command=lambda n=name: self.show(n))
-            btn.pack(fill='x')
+            row = tk.Frame(side, bg=theme.C['side'])
+            row.pack(fill='x')
+            self.nav_bars[name] = tk.Frame(row, width=3, bg=theme.C['side'])  # barre d'accent de l'élément actif
+            self.nav_bars[name].pack(side='left', fill='y')
+            btn = ttk.Button(row, text=label, style='Side.TButton', command=lambda n=name: self.show(n))
+            btn.pack(side='left', fill='x', expand=True)
             self.nav_btns[name] = btn
         body = ttk.Frame(self)
         body.pack(side='left', fill='both', expand=True)
         self.active_var = tk.StringVar()
         top = ttk.Frame(body)
-        top.pack(fill='x', padx=14, pady=(6, 0))
+        top.pack(fill='x', padx=16, pady=(8, 0))
         ttk.Button(top, text=tr('Notifications'), command=self.show_notifications).pack(side='right')
-        ttk.Label(top, textvariable=self.active_var, style='Muted.TLabel').pack(side='right', padx=10)
+        ttk.Label(top, textvariable=self.active_var, style='Muted.TLabel').pack(side='right', padx=12)
         self.content = ttk.Frame(body)
         self.content.pack(fill='both', expand=True)
         search = ttk.Frame(self.content)
@@ -740,7 +744,7 @@ class App(tk.Tk):
         qe.bind('<Return>', lambda e: self.quick_search(launch=True))
         theme.hint(qe, tr('Recherche rapide : e-mail, pseudo, téléphone, domaine, IP, URL ou nom complet'))
         ttk.Button(quick, text=tr('Chercher'), style='Accent.TButton', command=self.quick_search).pack(side='left', padx=(8, 0))
-        ttk.Button(quick, text=tr('Enrichir'), command=self.quick_enrich).pack(side='left', padx=(6, 0))
+        ttk.Button(quick, text=tr('Enrichir'), command=self.quick_enrich).pack(side='left', padx=(8, 0))
         self.quick_lbl = ttk.Label(quick, text='', style='Muted.TLabel')
         self.quick_lbl.pack(side='left', padx=8)
 
@@ -788,17 +792,17 @@ class App(tk.Tk):
                   wraplength=640, justify='left').pack(anchor='w', pady=(4, 0))
         self.cmd_var = tk.StringVar()
         ttk.Label(right, textvariable=self.cmd_var, font=self.fonts['mono'], style='Muted.TLabel',
-                  wraplength=640, justify='left').pack(anchor='w', pady=(6, 0))
+                  wraplength=640, justify='left').pack(anchor='w', pady=(8, 0))
 
         btns = ttk.Frame(right)
         btns.pack(anchor='w', pady=8)
         self.run_btn = ttk.Button(btns, text=tr('Lancer'), command=self.run, style='Accent.TButton')
-        self.run_btn.pack(side='left', padx=(0, 6))
+        self.run_btn.pack(side='left', padx=(0, 8))
         self.stop_btn = ttk.Button(btns, text=tr('Arrêter'), command=self.stop, state='disabled')
-        self.stop_btn.pack(side='left', padx=6)
-        ttk.Button(btns, text=tr('Dossier Reports'), command=self.open_reports).pack(side='left', padx=6)
+        self.stop_btn.pack(side='left', padx=8)
+        ttk.Button(btns, text=tr('Dossier Reports'), command=self.open_reports).pack(side='left', padx=8)
         self.install_btn = ttk.Button(btns, text=tr('Installer les dépendances'), command=self.install)
-        self.install_btn.pack(side='left', padx=6)
+        self.install_btn.pack(side='left', padx=8)
 
         out = ttk.Frame(right)
         out.pack(fill='both', expand=True)
@@ -810,7 +814,7 @@ class App(tk.Tk):
 
         self.links_var = tk.StringVar(value=tr('Comptes / profils trouvés - double-clic pour ouvrir'))
         lrow = ttk.Frame(right)
-        lrow.pack(fill='x', pady=(6, 0))
+        lrow.pack(fill='x', pady=(8, 0))
         ttk.Label(lrow, textvariable=self.links_var).pack(side='left')
         ttk.Button(lrow, text=tr('Voir dans le graphe'), command=self.links_to_graph).pack(side='right')
         self.links = tk.Listbox(right, height=6, fg=theme.C['link'])
@@ -849,18 +853,25 @@ class App(tk.Tk):
         page.pack(fill='both', expand=True, padx=8, pady=4)
         self.page_name = name
         for n, btn in self.nav_btns.items():
-            btn.configure(style='SideOn.TButton' if n == name else 'Side.TButton')
+            self._nav_mark(n, n == name)
         if hasattr(page, 'refresh'):
             page.refresh()
+
+    def _nav_mark(self, n, on):
+        self.nav_btns[n].configure(style='SideOn.TButton' if on else 'Side.TButton')
+        self.nav_bars[n].configure(bg=theme.C['accent'] if on else theme.C['side'])
 
     def notify(self, text, level='info'):
         """Bandeau non bloquant en bas de la fenêtre (6 s) ; level : info, ok, error. Garde les 50 dernières."""
         text = dashboard.clean(text)  # peut contenir une sortie d'outil : une ligne, sans bidi, bornée
         self.notes.append((time.strftime('%H:%M:%S'), level, text))
         if self.banner is None:
-            self.banner = tk.Label(self, anchor='w', padx=14, pady=6, font=self.fonts['base'])
+            self.banner = tk.Label(self, anchor='w', padx=16, pady=8, font=self.fonts['base'], bd=0,
+                                   highlightthickness=2, highlightbackground=theme.C['accent'])
         color = {'ok': theme.C['accent2'], 'error': theme.C['danger']}.get(level, theme.C['field'])
-        self.banner.configure(text=text, bg=color, fg='#ffffff' if level != 'info' else theme.C['fg'])
+        # liseré d'accent (highlight, 4 côtés : Tk n'a pas de bordure par côté) ; texte sombre sur le rouge clair (contraste)
+        fg = {'ok': '#ffffff', 'error': theme.C['bg']}.get(level, theme.C['fg'])
+        self.banner.configure(text=text, bg=color, fg=fg)
         self.banner.place(relx=0, rely=1, relwidth=1, anchor='sw')
         self.banner.lift()
         if self._banner_id:
@@ -873,7 +884,7 @@ class App(tk.Tk):
         top.geometry('560x320')
         top.transient(self)
         frame, box = theme.scrolled(top, tk.Listbox)
-        frame.pack(fill='both', expand=True, padx=10, pady=10)
+        frame.pack(fill='both', expand=True, padx=12, pady=12)
         for ts, level, text in reversed(self.notes):
             box.insert('end', f'{ts}  [{level}]  {text}')
         if not self.notes:
@@ -934,7 +945,7 @@ class App(tk.Tk):
         self.show('search')
         btn = self.nav_btns.get('cat:' + cat)  # toutes les catégories n'ont pas un bouton dans le menu
         if btn:
-            btn.configure(style='SideOn.TButton')
+            self._nav_mark('cat:' + cat, True)
 
     def set_active(self, inv_id):
         inv = self.db.get(inv_id) if inv_id else None
