@@ -195,6 +195,20 @@ with tempfile.TemporaryDirectory() as tmp:
         pl.install_plan = saved
     assert page.proc is None and 'Impossible de lancer' in page.out.get('1.0', 'end')
     page.destroy()
+# page Enrichissement : changer d'investigation active préremplit sa cible, même si un champ est déjà rempli
+invs = {'a': {'id': 'a', 'target': 'a.fr'}, 'b': {'id': 'b', 'target': 'b.fr'}}
+app.db = type('DB', (), {'get': staticmethod(invs.get)})
+app.active = 'a'
+ep = intel.EnrichPage(root, app)
+ep.refresh()
+assert ep.var.get() == 'a.fr'
+ep.var.set('saisie')
+ep.refresh()
+assert ep.var.get() == 'saisie'  # même investigation : la saisie reste
+app.active = 'b'
+ep.refresh()
+assert ep.var.get() == 'b.fr'
+ep.destroy()
 assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
 root.destroy()
 print('test_tools_page OK')

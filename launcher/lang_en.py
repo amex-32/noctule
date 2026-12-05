@@ -786,4 +786,11 @@ EN = {
     'confiance': 'confidence',
     'suppression': 'deletion',
     'contradiction': 'contradiction',
+    "Le fichier n'a pas de nom ou de cible d'investigation.": 'The file has no investigation name or target.',
+    "Un événement du fichier n'a pas de date ou de type.": 'An event in the file has no date or type.',
+    'Import du {v}': 'Imported on {v}',
+    'Supprimer ce lien ?': 'Delete this link?',
+    'Aucun outil activé dans cette catégorie.': 'No tool enabled in this category.',
+    'La taille du contexte doit être un entier positif (ou vide).': 'The context size must be a positive integer (or empty).',
+    "L'adresse du catalogue doit commencer par https:// (ou rester vide).": 'The catalog address must start with https:// (or stay empty).',
 }

@@ -913,7 +913,9 @@ class App(tk.Tk):
         self.cat_list.selection_set(CATEGORIES.index(cat))
         self.refresh_tools()
         self.show('search')
-        self.nav_btns['cat:' + cat].configure(style='SideOn.TButton')
+        btn = self.nav_btns.get('cat:' + cat)  # toutes les catégories n'ont pas un bouton dans le menu
+        if btn:
+            btn.configure(style='SideOn.TButton')
 
     def set_active(self, inv_id):
         inv = self.db.get(inv_id) if inv_id else None
@@ -1016,7 +1018,15 @@ class App(tk.Tk):
 
     def show_tool(self):
         sel = self.tool_list.curselection()
-        if not sel:
+        if not sel:  # aucun outil activé : panneau vidé, rien à lancer
+            self.title_var.set('')
+            self.desc_var.set(tr('Aucun outil activé dans cette catégorie.'))
+            self.example_var.set('')
+            self.cmd_var.set('')
+            for row, *_ in self.fields:
+                row.pack_forget()
+            for b in (self.run_btn, self.install_btn):
+                b.state(['disabled'])
             return
         tool = self._tools_view[sel[0]]
         self.current = tool

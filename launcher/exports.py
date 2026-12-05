@@ -353,6 +353,7 @@ def _pdf_img(name, path, p):
 def _pdf(data, path, template='complet', ai_summary=''):
     st = getSampleStyleSheet()
     small = st['BodyText'].clone('small', fontSize=8, leading=10)
+    wrap = small.clone('wrap', wordWrap='CJK')  # cellules : une valeur sans espace passe à la ligne
     inv = _norm(data)['investigation']
     p = lambda t, s='Normal': Paragraph(escape(_latin(t)), st[s])
     story = [p(f"Rapport d'enquête : {_s(inv.get('name'))}", 'Title')]
@@ -371,10 +372,10 @@ def _pdf(data, path, template='complet', ai_summary=''):
                 def cell(t):
                     u = escape(_latin(t))
                     h = escape(_latin(t), {'"': '&quot;'})
-                    return Paragraph(f'<link href="{h}" color="blue">{u}</link>' if _is_url(t) else u, small)
-                rows = [[Paragraph(f'<b>{escape(_latin(c))}</b>', small) for c in b[1]]] + \
+                    return Paragraph(f'<link href="{h}" color="blue">{u}</link>' if _is_url(t) else u, wrap)
+                rows = [[Paragraph(f'<b>{escape(_latin(c))}</b>', wrap) for c in b[1]]] + \
                        [[cell(c) for c in r] for r in b[2]]
-                t = Table(rows, repeatRows=1)
+                t = Table(rows, colWidths=[(A4[0] - 72) / len(rows[0])] * len(rows[0]), repeatRows=1)
                 t.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.4, colors.grey),
                                        ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
                                        ('VALIGN', (0, 0), (-1, -1), 'TOP')]))

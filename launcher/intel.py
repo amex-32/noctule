@@ -44,6 +44,7 @@ class EnrichPage(ttk.Frame):
         super().__init__(master)
         self.app = app
         self.target = None      # cible analysée
+        self._inv_id = None     # investigation dont la cible est préremplie
         self.mods = {}          # module -> BooleanVar
         self.running = False
         ttk.Label(self, text=tr('Enrichissement passif'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
@@ -83,10 +84,11 @@ class EnrichPage(ttk.Frame):
                   justify='left').pack(anchor='w', padx=16, pady=(0, 12))
 
     def refresh(self):
-        if not self.var.get().strip() and self.app.active:
-            inv = self.app.db.get(self.app.active)
-            if inv:
-                self.var.set(inv.get('target', ''))
+        inv = self.app.db.get(self.app.active) if self.app.active else None
+        inv_id = inv['id'] if inv else None
+        if inv and (inv_id != self._inv_id or not self.var.get().strip()):  # autre investigation : sa cible
+            self.var.set(inv.get('target', ''))
+        self._inv_id = inv_id
 
     def analyse(self):
         for w in self.box.winfo_children():

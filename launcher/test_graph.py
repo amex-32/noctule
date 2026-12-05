@@ -177,7 +177,25 @@ with tempfile.TemporaryDirectory() as d0:
             raise AssertionError(f'import accepté : {broken}')
         except ValueError:
             pass
+    # nom / cible vides ou événement sans date : refusés ; cadre absent : « Import du … »
+    for bad in ({'investigation': {}}, {'investigation': {'name': ' ', 'target': 't'}},
+                {'investigation': {'name': 'n', 'target': 't'}, 'events': [{'kind': 'x'}]}):
+        try:
+            s2.import_(dict(bad, format='noctule-investigation'))
+            raise AssertionError(f'import accepté : {bad}')
+        except ValueError:
+            pass
     assert len(s2.search('')) == n_inv + 1  # les imports refusés n'ont rien laissé
+    ok_inv = s2.get(s2.import_({'format': 'noctule-investigation', 'investigation': {'name': 'n', 'target': 't'}}))
+    assert ok_inv['scope'].startswith('Import du ')
+    # recherche : % et _ littéraux ; domaines / emails comparés sans tenir compte de la casse
+    wc = s2.create('wc-100%', 'Exemple.com')
+    s2.create('wc-1000', 'x')
+    assert [r['id'] for r in s2.search('wc-100%')] == [wc] and [r['id'] for r in s2.search('wc_100')] == []
+    assert s2.by_target('exemple.com')['id'] == wc
+    ce = s2.add_entity(wc, 'domaine', 'Exemple.com')
+    assert s2.add_entity(wc, 'domaine', 'EXEMPLE.COM') == ce and s2.add_entity(wc, 'nom', 'Jean') != \
+        s2.add_entity(wc, 'nom', 'jean')
     # suppression du lien : l'historique part avec (cascade)
     s2.delete_link(lid2)
     assert s2.link_history(lid2) == []
@@ -415,6 +433,29 @@ with tempfile.TemporaryDirectory() as d:
     [w for w in top.winfo_children() if isinstance(w, ttk.Combobox)][1].set(page._ent_label(e2))
     [w for w in top.winfo_children() if isinstance(w, ttk.Button)][0].invoke()
     assert (lnk(lid)['src'], lnk(lid)['dst']) == (bob, e2) and not top.winfo_exists()
+    # deux entités aux libellés tronqués identiques : le lien va vers celle qui est choisie (par position)
+    long1, long2 = db.add_entity(inv, 'pseudo', 'z' * 60 + '1'), db.add_entity(inv, 'pseudo', 'z' * 60 + '2')
+    page.refresh()
+    page.sel_link = lid
+    page._fill_link()
+    page._reattach()
+    top = [w for w in page.winfo_children() if isinstance(w, tk.Toplevel)][-1]
+    cbs = [w for w in top.winfo_children() if isinstance(w, ttk.Combobox)]
+    cbs[1].current(list(cbs[1]['values']).index(page._ent_label(long1)) + 1)  # le 2e « zzz… » (même libellé)
+    [w for w in top.winfo_children() if isinstance(w, ttk.Button)][0].invoke()
+    assert lnk(lid)['dst'] == long2
+    # suppression d'un lien : confirmation demandée (refus = le lien reste)
+    tmp_l = db.link(inv, long1, long2, 'tmp')
+    page.refresh()
+    page._select(long1)
+    page.lb.selection_clear(0, 'end')
+    page.lb.selection_set([k for k, ln in enumerate(page.link_rows) if ln['id'] == tmp_l][0])
+    answer[0] = False
+    page._del_link()
+    assert any(ln['id'] == tmp_l for ln in db.links(inv))
+    answer[0] = True
+    page._del_link()
+    assert not any(ln['id'] == tmp_l for ln in db.links(inv))
     # fusion : liens déplacés (doublon retiré), sources, notes, meilleure confiance, journal
     dup = db.add_entity(inv, 'pseudo', 'Alice', 'vérifié', 'manuel', 'note dup')
     db.link(inv, dup, e3, 'nommé')

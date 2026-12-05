@@ -420,14 +420,18 @@ class GraphPage(ttk.Frame):
         top = tk.Toplevel(self)
         top.title(tr('Changer les entités du lien'))
         top.transient(self.winfo_toplevel())
-        src, dst = tk.StringVar(value=self._ent_label(ln['src'])), tk.StringVar(value=self._ent_label(ln['dst']))
-        for text, var in ((tr('De'), src), (tr('Vers'), dst)):
+        boxes = []  # sélection par position : deux libellés tronqués peuvent être identiques
+        for text, cur in ((tr('De'), ln['src']), (tr('Vers'), ln['dst'])):
             ttk.Label(top, text=text).pack(anchor='w', padx=12, pady=(10, 2))
-            ttk.Combobox(top, textvariable=var, values=labels, state='readonly', width=50).pack(fill='x', padx=12)
+            box = ttk.Combobox(top, values=labels, state='readonly', width=50)
+            box.pack(fill='x', padx=12)
+            box.current(ids.index(cur))
+            boxes.append(box)
 
         def ok():
+            s, d = boxes[0].current(), boxes[1].current()
             top.destroy()
-            self._edit_link(src=ids[labels.index(src.get())], dst=ids[labels.index(dst.get())])
+            self._edit_link(src=ids[s], dst=ids[d])
         ttk.Button(top, text=tr('Enregistrer le lien'), style='Accent.TButton', command=ok).pack(pady=12)
         top.bind('<Escape>', lambda e: top.destroy())
         try:
@@ -489,7 +493,7 @@ class GraphPage(ttk.Frame):
 
     def _del_link(self):
         cur = self.lb.curselection()
-        if cur:
+        if cur and messagebox.askyesno(tr('Supprimer'), tr('Supprimer ce lien ?')):
             self.app.db.delete_link(self.link_rows[cur[0]]['id'])
             self.refresh()
 

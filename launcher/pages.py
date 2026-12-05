@@ -1,5 +1,6 @@
 """Pages de l'interface : tableau de bord, investigations, rapports, paramètres (contrat : docs/ui-contract.md)."""
 import os
+import re
 import subprocess
 import threading
 import time
@@ -422,6 +423,8 @@ class InvestigationsPage(_Page):
         inv = _active(self.app)
         if inv:
             self.app.db.archive(inv['id'], not inv['archived'])
+            if not inv['archived']:  # archivée : plus d'investigation active (elle disparaît de la liste)
+                self.app.set_active(None)
             self.refresh()
 
     def _export(self):
@@ -505,6 +508,8 @@ class InvestigationsPage(_Page):
         except (ValueError, KeyError, OSError) as exc:  # JSONDecodeError est un ValueError
             messagebox.showerror(tr('Import'), tr('Fichier invalide : {v}', v=security.redact(str(exc), self.app.secrets())))
             return
+        if self.app.db.get(inv_id)['archived']:
+            self.arch.set(True)  # export archivé : on affiche les archivées pour qu'elle reste visible
         self.app.set_active(inv_id)
         self.refresh()
 
@@ -737,6 +742,12 @@ class SettingsPage(_Page):
     def _save(self):
         restart = False
         try:
+            num = self.vars['ai', 'num_ctx'].get().strip()
+            if num and not (re.fullmatch('[0-9]+', num) and int(num) > 0):
+                raise ValueError(tr('La taille du contexte doit être un entier positif (ou vide).'))
+            url = self.vars['plugins', 'catalog_url'].get().strip()
+            if url and not url.lower().startswith('https://'):
+                raise ValueError(tr("L'adresse du catalogue doit commencer par https:// (ou rester vide)."))
             for sec, key, _label, secret in settings.FIELDS:
                 new = self.vars[sec, key].get().strip()
                 if (sec, key) == ('ui', 'lang'):  # vide = français ; pas d'écriture si rien ne change

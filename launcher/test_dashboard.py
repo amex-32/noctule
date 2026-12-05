@@ -132,6 +132,19 @@ with tempfile.TemporaryDirectory() as tmp:
     import assistant
     assert 'trouvaille' in assistant.context_text({'results': rows})
 
+    # --- archiver l'investigation active la désactive ; import d'un export archivé : visible (Archivées cochée)
+    ip.refresh()
+    ip._toggle_arch()
+    assert fake.active is None and db.get(inv)['archived'] == 1
+    arch_file = os.path.join(tempfile.mkdtemp(), 'arch.json')
+    db.export_file(inv, arch_file)
+    with mock.patch.object(pages.filedialog, 'askopenfilename', return_value=arch_file):
+        ip._import()
+    assert fake.active != inv and db.get(fake.active)['archived'] == 1 and ip.arch.get() and fake.active in ip.rows
+    db.archive(inv, False)
+    fake.active = inv
+    ip.arch.set(False)
+
     # --- paramètres : tous les champs présents, Avancé replié par défaut
     sp = pages.SettingsPage(root, fake)
     sp.pack()
@@ -143,6 +156,20 @@ with tempfile.TemporaryDirectory() as tmp:
     assert sp.advanced.winfo_manager() == 'pack'
     sp._toggle()
     assert not sp.advanced.winfo_manager()
+    # num_ctx entier positif et catalogue https:// uniquement : sinon erreur, rien d'écrit
+    wrote = []
+    with mock.patch.object(pages.settings, 'put', lambda *a, **k: wrote.append(a)), \
+            mock.patch.object(pages.messagebox, 'showerror') as err:
+        for key, bad in ((('ai', 'num_ctx'), 'abc'), (('ai', 'num_ctx'), '0'), (('plugins', 'catalog_url'), 'http://x.y')):
+            sp.vars[key].set(bad)
+            sp._save()
+            assert err.call_count and not wrote
+            err.reset_mock()
+            sp.vars[key].set('')
+        sp.vars['ai', 'num_ctx'].set('4096')
+        sp.vars['plugins', 'catalog_url'].set('https://x.y/c.json')
+        sp._save()
+        assert not err.called and ('ai', 'num_ctx', '4096') in wrote and sp.status.cget('text').startswith('Enregistré')
     for f in pages.settings.FIELDS:
         if f[3]:  # secrets : champ masqué
             assert sp.vars[f[0], f[1]].get() == ''
@@ -201,5 +228,16 @@ with tempfile.TemporaryDirectory() as tmp:
     app.quick_enrich()
     assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
     assert 'leakcheck' in app.pages['enrich'].mods
+    # catégorie sans bouton dans le menu : pas d'erreur ; aucun outil activé : panneau vidé, « Lancer » inactif
+    app.show('cat:Pseudo')
+    assert app.page_name == 'search' and app.current
+    saved = ol.plugins.is_enabled
+    ol.plugins.is_enabled = lambda *a, **k: False
+    try:
+        app.refresh_tools()
+    finally:
+        ol.plugins.is_enabled = saved
+    assert app.current is None and not app._tools_view and app.title_var.get() == ''
+    assert app.run_btn.instate(['disabled']) and app.install_btn.instate(['disabled'])
     app.destroy()
 print('TEST DASHBOARD OK')
