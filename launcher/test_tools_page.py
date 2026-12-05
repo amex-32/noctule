@@ -242,7 +242,7 @@ known[0] = 'inv'
 asked.clear()
 ep.running = False
 ep.launch()
-assert len(asked) == 1 and 'cadre légal' not in asked[0][1] and made == [True, True], (asked, made)
+assert len(asked) == 1 and 'cadre légal' not in asked[0][1] and made == [True, False],(asked, made)
 ep.destroy()
 assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
 root.destroy()

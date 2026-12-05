@@ -216,11 +216,13 @@ class GraphPage(ttk.Frame):
         ttk.Button(bar2, text=tr('Exporter'), command=self.export).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Comparer'), command=self.compare).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Corrélations'), command=self.correlations).pack(side='left', padx=4)
-        ttk.Button(bar2, text=tr('Suggestions par IA'), command=self.ai_suggest).pack(side='left', padx=4)
-        ttk.Button(bar2, text=tr('Réorganiser par IA'), command=self.ai_reorg).pack(side='left', padx=4)
+        bar3 = ttk.Frame(self)  # 2e rangée : tout reste visible à 900 px
+        bar3.pack(fill='x', padx=12, pady=(0, 4))
+        ttk.Button(bar3, text=tr('Suggestions par IA'), command=self.ai_suggest).pack(side='left', padx=(0, 4))
+        ttk.Button(bar3, text=tr('Réorganiser par IA'), command=self.ai_reorg).pack(side='left', padx=4)
         self.cl_info = tk.StringVar()
-        ttk.Label(bar2, textvariable=self.cl_info, style='Muted.TLabel').pack(side='left', padx=8)
-        self.ai_status = ttk.Label(bar2, style='Muted.TLabel')
+        ttk.Label(bar3, textvariable=self.cl_info, style='Muted.TLabel').pack(side='left', padx=8)
+        self.ai_status = ttk.Label(bar3, style='Muted.TLabel')
         self.ai_status.pack(side='left', padx=8)
 
         body = ttk.Frame(self)
@@ -528,16 +530,18 @@ class GraphPage(ttk.Frame):
             return
         db = self.app.db
         urls = [r for r in db.results(inv_id) if r['kind'] == 'url']
+        added = 0
         if urls:
             root = db.add_entity(inv_id, 'cible', db.get(inv_id)['target'], 'vérifié', 'saisie')
             for r in urls:
                 eid = db.add_entity(inv_id, 'profil', r['value'], 'possible', r['tools'])
-                db.link(inv_id, root, eid, 'compte possible', 'possible', r['tools'])
-        db.event(inv_id, 'graphe', '', f'{len(urls)} profil(s) ajouté(s)')
+                added += db.link(inv_id, root, eid, 'compte possible', 'possible', r['tools']) is not None
+        if added:
+            db.event(inv_id, 'graphe', '', f'{added} profil(s) ajouté(s)')
         self.refresh()
-        self.app.notify(tr('{n} profil(s) ajouté(s)', n=len(urls)) if urls else tr('Aucun profil à ajouter'),
-                        'ok' if urls else 'info')
-        return len(urls)
+        self.app.notify(tr('{n} profil(s) ajouté(s)', n=added) if added else tr('Aucun profil à ajouter'),
+                        'ok' if added else 'info')
+        return added
 
     def _create_link(self, a, b, relation, confidence, reason=''):
         self.app.db.link(self.app.active, a, b, relation, confidence, 'manuel', reason, 'manuel')

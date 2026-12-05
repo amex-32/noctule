@@ -486,8 +486,8 @@ def install_tor():
         open_console(['sudo', 'apt-get', 'install', '-y', 'tor'], HERE)
         return tr("Installation de Tor dans un terminal : tapez votre mot de passe si demandé.")
     webbrowser.open(TOR_PAGE)
-    return (tr("Télécharge Tor Browser et l'installe à l'emplacement proposé (le Bureau).") if WIN else
-            tr("Installe Tor Browser dans Applications (ou Homebrew puis « brew install tor »)."))
+    return (tr("Téléchargez Tor Browser et installez-le à l'emplacement proposé (le Bureau).") if WIN else
+            tr("Installez Tor Browser dans Applications (ou Homebrew puis « brew install tor »)."))
 
 
 def stop_tor():
@@ -906,8 +906,13 @@ class App(tk.Tk):
             return
         state = plugins.load_state()
         kind, found = tools_for(text, [t for t in TOOLS if plugins.is_enabled(state, state_key(t['name']))])
-        self.quick_lbl.configure(text=tr('Type détecté : {v} ; {n} outil(s)', v=enrich.kind_label(kind), n=len(found))
-                                 if found else tr('Type non reconnu : essayez un e-mail, un pseudo, un téléphone, un domaine ou une IP'))
+        if found:
+            msg = tr('Type détecté : {v} ; {n} outil(s)', v=enrich.kind_label(kind), n=len(found))
+        elif KIND_INPUTS.get(kind):
+            msg = tr('Type détecté : {v} ; aucun outil activé', v=enrich.kind_label(kind))
+        else:
+            msg = tr('Type non reconnu : essayez un e-mail, un pseudo, un téléphone, un domaine ou une IP')
+        self.quick_lbl.configure(text=msg)
         self.cat_list.selection_clear(0, 'end')
         self._tools_view = found
         self.tool_list.delete(0, 'end')
@@ -953,7 +958,7 @@ class App(tk.Tk):
 
     # --- mises à jour (updater.py) : vérifier = un GET sur GitHub, installer = sur clic confirmé
     def update_startup(self):
-        """Au premier lancement après le guide : demande l'accord une fois ; ensuite vérifie si accepté."""
+        """Au premier lancement après le guide : notifie (sans question) que la vérification est désactivée et l'enregistre ; ensuite ne vérifie que si l'utilisateur l'a activée."""
         choice = settings.get('update', 'check')
         if not choice and settings.get('ui', 'onboarded'):
             choice = '0'  # vérification désactivée tant que l'utilisateur ne l'a pas activée lui-même

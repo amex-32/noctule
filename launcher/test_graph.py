@@ -261,6 +261,8 @@ with tempfile.TemporaryDirectory() as d:
     root.update()
     assert set(page.node_r) == {e1, e2, e3}
     assert page.add_profiles() == 1 and app.notes[-1] == '1 profil(s) ajouté(s)'
+    assert page.add_profiles() == 0 and app.notes[-1] == 'Aucun profil à ajouter'  # 2e clic : rien de créé
+    assert sum(1 for ev in db.events(inv) if ev['kind'] == 'graphe') == 1
     prof = [e for e in db.entities(inv) if e['kind'] == 'profil']
     assert prof and prof[0]['confidence'] == 'possible'
     assert len(page.node_r) == 4

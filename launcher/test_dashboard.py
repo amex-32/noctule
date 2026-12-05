@@ -236,7 +236,7 @@ with tempfile.TemporaryDirectory() as tmp:
         app.quick_search()  # aucun outil : message clair, pas « 0 outil(s) »
     finally:
         ol.plugins.is_enabled = saved_en
-    assert app.quick_lbl.cget('text').startswith('Type non reconnu'), app.quick_lbl.cget('text')
+    assert app.quick_lbl.cget('text') == 'Type détecté : adresse IP ; aucun outil activé', app.quick_lbl.cget('text')
     app.quick_var.set('jdoe@example.com')
     app.quick_enrich()
     assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
