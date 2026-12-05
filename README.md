@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/amex-32/sonar/actions/workflows/tests.yml"><img src="https://github.com/amex-32/sonar/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/amex-32/noctule/actions/workflows/tests.yml"><img src="https://github.com/amex-32/noctule/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/amex-32/sonar" alt="Licence"></a>
-  <a href="https://github.com/amex-32/sonar/releases/latest"><img src="https://img.shields.io/github/v/release/amex-32/sonar" alt="Dernière version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/amex-32/noctule" alt="Licence"></a>
+  <a href="https://github.com/amex-32/noctule/releases/latest"><img src="https://img.shields.io/github/v/release/amex-32/noctule" alt="Dernière version"></a>
   <img src="https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Systèmes">
   <img src="https://img.shields.io/badge/donn%C3%A9es-100%25%20locales-brightgreen" alt="Données 100 % locales">
 </p>
@@ -67,7 +67,7 @@ Démarrage en quelques minutes : [guide de démarrage rapide](docs/QUICKSTART.md
 | Installation d'Ollama par Noctule sous macOS et Linux | **Non vérifié** |
 | Outils dark web « configuration manuelle » | **Expérimental** : clonés, non lancés automatiquement |
 | Traduction anglaise | **Disponible** : interface (Réglages → langue) et [documentation](docs/en/README.md) |
-| Publication d'une version (release) | **Disponible** : [dernière version](https://github.com/amex-32/sonar/releases/latest) |
+| Publication d'une version (release) | **Disponible** : [dernière version](https://github.com/amex-32/noctule/releases/latest) |
 
 Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux et macOS sont couverts par l'intégration continue (premier passage en cours de confirmation, voir le badge « Tests » ci-dessus) ; l'auteur a utilisé Noctule sur un Mac pour les phases 1 à 9.
 
@@ -192,14 +192,14 @@ Chaque système a sa branche, sans les fichiers des autres (générées automati
 
 | Système | Clone | Guide pas à pas |
 |---|---|---|
-| Windows | `git clone -b windows https://github.com/amex-32/sonar noctule` | [Windows](docs/installation/windows.md) |
-| macOS | `git clone -b mac https://github.com/amex-32/sonar noctule` | [macOS](docs/installation/macos.md) |
-| Linux | `git clone -b linux https://github.com/amex-32/sonar noctule` | [Linux](docs/installation/linux.md) |
+| Windows | `git clone -b windows https://github.com/amex-32/noctule noctule` | [Windows](docs/installation/windows.md) |
+| macOS | `git clone -b mac https://github.com/amex-32/noctule noctule` | [macOS](docs/installation/macos.md) |
+| Linux | `git clone -b linux https://github.com/amex-32/noctule noctule` | [Linux](docs/installation/linux.md) |
 
 ### Windows (résumé)
 
 ```bat
-git clone -b windows https://github.com/amex-32/sonar noctule
+git clone -b windows https://github.com/amex-32/noctule noctule
 cd noctule
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
@@ -211,7 +211,7 @@ copy launcher\config.example.ini launcher\config.ini
 
 ```sh
 brew install git python python-tk nmap tor
-git clone -b mac https://github.com/amex-32/sonar noctule
+git clone -b mac https://github.com/amex-32/noctule noctule
 cp noctule/launcher/config.example.ini noctule/launcher/config.ini
 ```
 
@@ -221,7 +221,7 @@ Puis double-clic sur `Installer.command` (installe les outils), ensuite sur `lau
 
 ```sh
 sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
-git clone -b linux https://github.com/amex-32/sonar noctule
+git clone -b linux https://github.com/amex-32/noctule noctule
 cd noctule
 ./install.sh            # ou : ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
@@ -232,7 +232,7 @@ cp launcher/config.example.ini launcher/config.ini
 ### Depuis les sources (utilisateurs avancés)
 
 ```sh
-git clone https://github.com/amex-32/sonar noctule
+git clone https://github.com/amex-32/noctule noctule
 cd noctule
 python -m pip install -r requirements.txt
 python launcher/osint_launcher.py
@@ -347,7 +347,7 @@ Noctule est sous licence **MIT** : voir [LICENSE](LICENSE). Vous pouvez l'utilis
 
 ## Contributions
 
-Guide : [CONTRIBUTING.md](CONTRIBUTING.md). Faille de sécurité : signalement privé, voir [SECURITY.md](SECURITY.md). Questions : [Discussions](https://github.com/amex-32/sonar/discussions). Pour signaler un bug, utilisez les [Issues](https://github.com/amex-32/sonar/issues/new/choose) avec la version (`VERSION`), le système, et l'extrait pertinent de `Data/logs/noctule.log` après relecture (aucun secret). Avant de proposer du code : lire [docs/architecture.md](docs/architecture.md) et [docs/ui-contract.md](docs/ui-contract.md), lancer `python run_tests.py`, ne jamais committer `config.ini`, `Data/`, `Reports/` ni `Tools/`.
+Guide : [CONTRIBUTING.md](CONTRIBUTING.md). Faille de sécurité : signalement privé, voir [SECURITY.md](SECURITY.md). Questions : [Discussions](https://github.com/amex-32/noctule/discussions). Pour signaler un bug, utilisez les [Issues](https://github.com/amex-32/noctule/issues/new/choose) avec la version (`VERSION`), le système, et l'extrait pertinent de `Data/logs/noctule.log` après relecture (aucun secret). Avant de proposer du code : lire [docs/architecture.md](docs/architecture.md) et [docs/ui-contract.md](docs/ui-contract.md), lancer `python run_tests.py`, ne jamais committer `config.ini`, `Data/`, `Reports/` ni `Tools/`.
 
 ## Avertissement légal
 
@@ -357,7 +357,7 @@ Cet outil est destiné à un usage éthique et légal uniquement : sur soi-même
 
 | | |
 |---|---|
-| Dépôt | <https://github.com/amex-32/sonar> |
+| Dépôt | <https://github.com/amex-32/noctule> |
 | Démarrage rapide | [docs/QUICKSTART.md](docs/QUICKSTART.md) |
 | Guides d'installation | [Windows](docs/installation/windows.md) · [Linux](docs/installation/linux.md) · [macOS](docs/installation/macos.md) · [IA locale](docs/installation/local-ai.md) |
 | FAQ | [docs/FAQ.md](docs/FAQ.md) |

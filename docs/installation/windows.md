@@ -6,11 +6,11 @@ Sommaire : [1. Télécharger](#1-télécharger-noctule) · [2. Version](#2-chois
 
 ## 1. Télécharger Noctule
 
-Noctule est sur GitHub : <https://github.com/amex-32/sonar>. Aucune version publiée (« release ») n'existe pour le moment : on télécharge la branche `windows`, qui ne contient que les fichiers utiles à Windows.
+Noctule est sur GitHub : <https://github.com/amex-32/noctule>. Aucune version publiée (« release ») n'existe pour le moment : on télécharge la branche `windows`, qui ne contient que les fichiers utiles à Windows.
 
 - **Avec Git** (recommandé, permet de mettre à jour avec `git pull`) :
   ```bat
-  git clone -b windows https://github.com/amex-32/sonar noctule
+  git clone -b windows https://github.com/amex-32/noctule noctule
   ```
 - **Sans Git** : sur la page GitHub, choisir la branche `windows`, puis **Code** > **Download ZIP**, et extraire l'archive. Git reste nécessaire à l'étape 6 (l'installateur clone les outils OSINT).
 
@@ -116,7 +116,7 @@ Suivre le [démarrage rapide](../QUICKSTART.md) : créer une investigation sur u
 
 Noctule n'est pas signé numériquement. Les fichiers `Installer.cmd` et `Noctule.bat` sont des scripts texte que vous pouvez ouvrir et lire dans le Bloc-notes avant de les lancer. Selon la façon dont vous les avez téléchargés, Windows peut afficher :
 
-- **« Windows a protégé votre ordinateur » (SmartScreen)** : l'éditeur est inconnu. Vérifier que vous avez bien téléchargé depuis <https://github.com/amex-32/sonar>, lire le script si vous le souhaitez, puis seulement si vous faites confiance à la source : **Informations complémentaires** > **Exécuter quand même**. Ne désactivez pas SmartScreen ni l'antivirus pour installer Noctule.
+- **« Windows a protégé votre ordinateur » (SmartScreen)** : l'éditeur est inconnu. Vérifier que vous avez bien téléchargé depuis <https://github.com/amex-32/noctule>, lire le script si vous le souhaitez, puis seulement si vous faites confiance à la source : **Informations complémentaires** > **Exécuter quand même**. Ne désactivez pas SmartScreen ni l'antivirus pour installer Noctule.
 - **Un antivirus signale un outil OSINT** : certains outils tiers (scanners, Nmap, outils dark web) sont parfois détectés comme suspects par leur nature. Vérifiez leur dépôt d'origine ; Noctule n'a pas besoin que vous désactiviez la protection.
 - **Pare-feu Windows** : peut demander l'autorisation lors du démarrage d'Ollama ou de Tor ; autorisez seulement les réseaux privés/locaux si possible, Noctule parle à Ollama sur `localhost`.
 
@@ -125,7 +125,7 @@ Ce comportement n'a pas été reproduit sur toutes les configurations : les mess
 ## Installation depuis les sources (utilisateurs avancés)
 
 ```bat
-git clone https://github.com/amex-32/sonar noctule
+git clone https://github.com/amex-32/noctule noctule
 cd noctule
 python -m pip install -r requirements.txt
 python launcher\osint_launcher.py

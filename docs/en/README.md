@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/amex-32/sonar/actions/workflows/tests.yml"><img src="https://github.com/amex-32/sonar/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/amex-32/noctule/actions/workflows/tests.yml"><img src="https://github.com/amex-32/noctule/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12-blue" alt="Python 3.12">
-  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/amex-32/sonar" alt="License"></a>
-  <a href="https://github.com/amex-32/sonar/releases/latest"><img src="https://img.shields.io/github/v/release/amex-32/sonar" alt="Latest release"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/github/license/amex-32/noctule" alt="License"></a>
+  <a href="https://github.com/amex-32/noctule/releases/latest"><img src="https://img.shields.io/github/v/release/amex-32/noctule" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Systems">
   <img src="https://img.shields.io/badge/data-100%25%20local-brightgreen" alt="100% local data">
 </p>
@@ -69,7 +69,7 @@ Up and running in a few minutes: [quick start guide](QUICKSTART.md).
 | Ollama installation by Noctule on macOS and Linux | **Unverified** |
 | "Manual setup" dark web tools | **Experimental**: cloned, not launched automatically |
 | English translation | **Available** (this documentation; the UI language is chosen in **Settings**) |
-| Release publication | **Available**: [latest release](https://github.com/amex-32/sonar/releases/latest) |
+| Release publication | **Available**: [latest release](https://github.com/amex-32/noctule/releases/latest) |
 
 Real-world verification: only **Windows** is tested locally by the author. Linux and macOS are covered by continuous integration (first run being confirmed, see the "Tests" badge above); the author used Noctule on a Mac for phases 1 to 9.
 
@@ -194,14 +194,14 @@ Each system has its own branch, without the files of the others (generated autom
 
 | System | Clone | Step-by-step guide |
 |---|---|---|
-| Windows | `git clone -b windows https://github.com/amex-32/sonar noctule` | [Windows](installation/windows.md) |
-| macOS | `git clone -b mac https://github.com/amex-32/sonar noctule` | [macOS](installation/macos.md) |
-| Linux | `git clone -b linux https://github.com/amex-32/sonar noctule` | [Linux](installation/linux.md) |
+| Windows | `git clone -b windows https://github.com/amex-32/noctule noctule` | [Windows](installation/windows.md) |
+| macOS | `git clone -b mac https://github.com/amex-32/noctule noctule` | [macOS](installation/macos.md) |
+| Linux | `git clone -b linux https://github.com/amex-32/noctule noctule` | [Linux](installation/linux.md) |
 
 ### Windows (summary)
 
 ```bat
-git clone -b windows https://github.com/amex-32/sonar noctule
+git clone -b windows https://github.com/amex-32/noctule noctule
 cd noctule
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
@@ -213,7 +213,7 @@ copy launcher\config.example.ini launcher\config.ini
 
 ```sh
 brew install git python python-tk nmap tor
-git clone -b mac https://github.com/amex-32/sonar noctule
+git clone -b mac https://github.com/amex-32/noctule noctule
 cp noctule/launcher/config.example.ini noctule/launcher/config.ini
 ```
 
@@ -223,7 +223,7 @@ Then double-click `Installer.command` (installs the tools), then `launcher/Noctu
 
 ```sh
 sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
-git clone -b linux https://github.com/amex-32/sonar noctule
+git clone -b linux https://github.com/amex-32/noctule noctule
 cd noctule
 ./install.sh            # or: ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
@@ -234,7 +234,7 @@ cp launcher/config.example.ini launcher/config.ini
 ### From source (advanced users)
 
 ```sh
-git clone https://github.com/amex-32/sonar noctule
+git clone https://github.com/amex-32/noctule noctule
 cd noctule
 python -m pip install -r requirements.txt
 python launcher/osint_launcher.py
@@ -353,7 +353,7 @@ Noctule is released under the **MIT** license: see [LICENSE](../../LICENSE). You
 
 ## Contributing
 
-Guide: [CONTRIBUTING.md](../../CONTRIBUTING.md). Security vulnerability: private report, see [SECURITY.md](../../SECURITY.md). Questions: [Discussions](https://github.com/amex-32/sonar/discussions). To report a bug, use the [Issues](https://github.com/amex-32/sonar/issues/new/choose) with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/noctule.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
+Guide: [CONTRIBUTING.md](../../CONTRIBUTING.md). Security vulnerability: private report, see [SECURITY.md](../../SECURITY.md). Questions: [Discussions](https://github.com/amex-32/noctule/discussions). To report a bug, use the [Issues](https://github.com/amex-32/noctule/issues/new/choose) with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/noctule.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
 
 ## Legal notice
 
@@ -363,7 +363,7 @@ This tool is intended for ethical and legal use only: on yourself or with the ex
 
 | | |
 |---|---|
-| Repository | <https://github.com/amex-32/sonar> |
+| Repository | <https://github.com/amex-32/noctule> |
 | Quick start | [QUICKSTART.md](QUICKSTART.md) |
 | Installation guides | [Windows](installation/windows.md) · [Linux](installation/linux.md) · [macOS](installation/macos.md) · [Local AI](installation/local-ai.md) |
 | FAQ | [FAQ.md](FAQ.md) |
