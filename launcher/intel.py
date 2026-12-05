@@ -1238,7 +1238,11 @@ class AssistantPage(ttk.Frame):
 
     def add_selection(self):
         idx = self._selected()
-        if not idx or not self.sug_inv or not self.app.db.get(self.sug_inv):
+        if not self.sugs or not self.sug_inv or not self.app.db.get(self.sug_inv):
+            self.sug_status.configure(text=tr("Aucune suggestion : lance d'abord Corrélations ou Suggestions IA."))
+            return
+        if not idx:
+            self.sug_status.configure(text=tr('Sélectionne au moins une ligne (Ctrl ou Maj pour plusieurs).'))
             return
         # figé avant le dialogue modal : une opération qui se termine pendant ce dialogue remplace self.sugs
         inv, chosen = self.sug_inv, [self.sugs[i] for i in idx]
