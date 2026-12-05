@@ -58,7 +58,7 @@ EN = {
     'Réorganiser': 'Rearrange',
     'Ajuster': 'Fit',
     'Ajouter les profils trouvés': 'Add the profiles found',
-    'Vert : fait vérifié · Orange : correspondance possible · Violet : hypothèse à vérifier': 'Green: verified fact · Orange: possible match · Purple: hypothesis to verify',
+    'Citron : fait vérifié · Ambre : correspondance possible · Violet : hypothèse à vérifier': 'Lime: verified fact · Amber: possible match · Purple: hypothesis to verify',
     'Enregistrer la note': 'Save note',
     'Supprimer le lien': 'Delete link',
     "Supprimer l'entité": 'Delete entity',

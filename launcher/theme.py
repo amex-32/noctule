@@ -4,21 +4,26 @@ from tkinter import ttk, font
 
 from i18n import tr
 
-C = {'bg': '#16181d', 'panel': '#1e2128', 'field': '#262a33', 'border': '#5c667b', 'fg': '#e4e6eb',
-     'muted': '#8b93a3', 'accent': '#4c8dff', 'accent2': '#2f6fe0', 'link': '#6ea8ff', 'danger': '#ff6b63',
-     'side': '#111318', 'select': '#252f48', 'thumb': '#3b4252', 'accent_hover': '#265bbd', 'danger_hover': '#33282c'}
+# Palette « portfolio » (portfolio.am3x.cc, thème sombre) : fond #141414, panneaux #1c1c1c, accent citron #c6ff3d
+C = {'bg': '#141414', 'panel': '#1c1c1c', 'field': '#222222', 'border': '#6e6e6e', 'fg': '#e8e8e2',
+     'muted': '#8c8c8c', 'accent': '#c6ff3d', 'accent2': '#c6ff3d', 'link': '#5ce1ff', 'danger': '#ff4438',
+     'side': '#0f0f0f', 'select': '#2b3311', 'thumb': '#6e6e6e', 'accent_hover': '#a6d92c', 'danger_hover': '#2a1a19',
+     'on_accent': '#0e0e0e'}
 # espacements (px) : à utiliser pour padx/pady
 S = {'xs': 4, 'sm': 8, 'md': 12, 'lg': 16}
 # niveau de confiance -> couleur (graphe, badges)
-CONF = {'vérifié': '#3fb67a', 'possible': '#e0a43a', 'hypothèse': '#a28be0'}
+CONF = {'vérifié': '#c6ff3d', 'possible': '#ffb000', 'hypothèse': '#b48cff'}
 
 
 def apply(root):
-    base = font.nametofont('TkDefaultFont').actual('family')
-    mono = 'Consolas' if root.tk.call('tk', 'windowingsystem') == 'win32' else 'Menlo' \
-        if root.tk.call('tk', 'windowingsystem') == 'aqua' else 'DejaVu Sans Mono'
-    root.fonts = {'base': (base, 10), 'small': (base, 9), 'title': (base, 16, 'bold'),
-                  'h2': (base, 12, 'bold'), 'mono': (mono, 10), 'big': (base, 24, 'bold')}
+    fams = set(font.families())
+    base = next((f for f in ('Inter', 'Segoe UI', 'SF Pro Text', 'Helvetica Neue', 'Ubuntu', 'DejaVu Sans') if f in fams),
+                font.nametofont('TkDefaultFont').actual('family'))
+    mono = next((f for f in ('JetBrains Mono', 'Cascadia Mono', 'Consolas', 'Menlo', 'DejaVu Sans Mono') if f in fams),
+                'TkFixedFont')
+    # titres en police à chasse fixe (motif terminal du portfolio), corps en sans-serif
+    root.fonts = {'base': (base, 10), 'small': (base, 9), 'title': (mono, 15, 'bold'),
+                  'h2': (mono, 11, 'bold'), 'mono': (mono, 10), 'big': (mono, 24, 'bold')}
     root.configure(bg=C['bg'])
     s = ttk.Style(root)
     s.theme_use('clam')
@@ -38,9 +43,11 @@ def apply(root):
     s.configure('Big.TLabel', font=root.fonts['big'], background=C['panel'], foreground=C['accent'])
     s.configure('Link.TLabel', foreground=C['link'])
     s.configure('TButton', background=C['field'], foreground=C['fg'], padding=(10, 4), borderwidth=1)
-    s.map('TButton', background=[('disabled', C['panel']), ('active', C['border'])])
-    s.configure('Accent.TButton', background=C['accent2'], foreground='#ffffff')
-    s.map('Accent.TButton', background=[('disabled', C['panel']), ('active', C['accent_hover'])])
+    s.map('TButton', background=[('disabled', C['panel']), ('active', '#333333')],
+          bordercolor=[('active', C['accent'])], lightcolor=[('active', C['accent'])], darkcolor=[('active', C['accent'])])
+    s.configure('Accent.TButton', background=C['accent2'], foreground=C['on_accent'], bordercolor=C['accent'])
+    s.map('Accent.TButton', background=[('disabled', C['panel']), ('active', C['accent_hover'])],
+          foreground=[('disabled', C['muted'])])
     s.configure('Danger.TButton', foreground=C['danger'])
     s.map('Danger.TButton', background=[('active', C['danger_hover'])], foreground=[('disabled', C['muted'])])
     s.configure('Side.TButton', background=C['side'], foreground=C['muted'], anchor='w', padding=(14, 7),
@@ -68,10 +75,10 @@ def apply(root):
                 borderwidth=0)
     s.map('Treeview', background=[('selected', C['select'])], foreground=[('selected', C['fg'])])
     s.configure('Treeview.Heading', background=C['field'], foreground=C['muted'], relief='flat', anchor='w')
-    s.map('Treeview.Heading', background=[('active', C['border'])])
+    s.map('Treeview.Heading', background=[('active', '#2a2a2a')], foreground=[('active', C['fg'])])
     s.configure('TNotebook', background=C['bg'], borderwidth=0)
     s.configure('TNotebook.Tab', background=C['panel'], foreground=C['muted'], padding=(12, 5))
-    s.map('TNotebook.Tab', background=[('selected', C['field'])], foreground=[('selected', C['fg'])])
+    s.map('TNotebook.Tab', background=[('selected', C['field'])], bordercolor=[('selected', C['accent'])], foreground=[('selected', C['fg'])])
     # barre fine sans flèches
     s.layout('Vertical.TScrollbar', [('Vertical.Scrollbar.trough', {'sticky': 'ns', 'children': [
         ('Vertical.Scrollbar.thumb', {'expand': '1', 'sticky': 'nswe'})]})])
@@ -82,7 +89,7 @@ def apply(root):
     s.map('TScrollbar', background=[('active', C['border'])], lightcolor=[('active', C['border'])],
           darkcolor=[('active', C['border'])])
     s.configure('TLabelframe', background=C['bg'], bordercolor=C['border'])
-    s.configure('TLabelframe.Label', background=C['bg'], foreground=C['muted'])
+    s.configure('TLabelframe.Label', background=C['bg'], foreground=C['accent'], font=root.fonts['small'])
     s.configure('TPanedwindow', background=C['bg'])
     # widgets tk classiques (Listbox, Text, Canvas, menus) : base d'options
     for k, v in (('*Listbox.background', C['panel']), ('*Listbox.foreground', C['fg']),
