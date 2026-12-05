@@ -180,9 +180,11 @@ for exc in (http(401), http(429), http(500), urllib.error.URLError('x ' + KEY), 
 # --- phase 13 ---
 import urllib.parse as up
 
+assert kind_of('999.999.999.999') == 'address' and kind_of('1.2.3') == 'address'
+assert run('phone', '06 12 34 56 78')[0]['value'] == '+33612345678'
 assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' and kind_of('a') == 'address'
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
-assert kind_of('+123') == 'address' and kind_of('0612345678') != 'phone' and kind_of('fe80::1%eth0') != 'ip'
+assert kind_of('+123') == 'address' and kind_of('0612345678') == 'phone' and kind_of('06 12 34 56 78') == 'phone' and kind_of('fe80::1%eth0') != 'ip'
 assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock'] and modules_for('+33612345678') == ['phone']
 assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)

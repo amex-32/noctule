@@ -8,7 +8,7 @@ Les captures d'écran de ce guide sont réelles mais utilisent des données fict
 
 ## 1. Ouvrir Noctule
 
-Raccourci « Noctule » du Bureau, `launcher\Noctule.bat` (Windows), `launcher/Noctule.command` (macOS) ou « Noctule » dans le menu des applications (Linux). Au premier lancement, un guide en 3 étapes s'affiche ; il se rouvre avec le bouton « Guide de démarrage » du tableau de bord.
+Raccourci « Noctule » du Bureau, `launcher\Noctule.bat` (Windows), `launcher/Noctule.command` (macOS) ou « Noctule » dans le menu des applications (Linux). Au premier lancement, un guide en 3 étapes (saisir une cible dans la barre de recherche, lire les comptes trouvés, Graphe puis Rapport) s'affiche ; il se rouvre avec le bouton « Guide de démarrage » du tableau de bord.
 
 ![Tableau de bord de Noctule](images/dashboard.png)
 

@@ -10,6 +10,7 @@ import sqlite3
 import uuid
 
 import security
+from i18n import tr
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Data'))
 DB_FILE = os.path.join(DATA_DIR, 'noctule.db')
@@ -60,6 +61,7 @@ MIGRATIONS = [
 CONFIDENCE = ('vérifié', 'possible', 'hypothèse')
 RANK = {c: i for i, c in enumerate(CONFIDENCE)}
 ORIGINS = ('manuel', 'module', 'corrélation', 'IA', 'import')
+CI_KINDS = ('domaine', 'email')  # pseudos exclus : « Alice » / « alice » restent des doublons à fusionner
 FIELDS = ('name', 'description', 'target', 'categories', 'scope', 'notes', 'archived')
 
 
@@ -134,7 +136,9 @@ class Store:
 
     def by_target(self, target):
         """Investigation active la plus récente sur cette cible, ou None."""
-        return self._q('SELECT * FROM investigations WHERE target = ? AND archived = 0 '
+        import enrich  # local : enrich n'importe pas store
+        col = 'lower(target) = lower(?)' if enrich.kind_of(target) in ('domain', 'email') else 'target = ?'
+        return self._q(f'SELECT * FROM investigations WHERE {col} AND archived = 0 '
                        'ORDER BY updated DESC LIMIT 1', (target,), one=True)
 
     def update(self, inv_id, **fields):
@@ -154,10 +158,11 @@ class Store:
 
     def search(self, text='', archived=False):
         """Investigations dont le nom, la cible, la description, les notes ou un résultat contient le texte."""
-        like = f'%{text}%'
-        return self._q('SELECT * FROM investigations i WHERE archived = ? AND (name LIKE ? OR target LIKE ? '
-                       'OR description LIKE ? OR notes LIKE ? OR EXISTS (SELECT 1 FROM results r '
-                       'WHERE r.inv_id = i.id AND r.value LIKE ?)) ORDER BY updated DESC',
+        like = '%' + text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'  # % et _ littéraux
+        return self._q("SELECT * FROM investigations i WHERE archived = ? AND (name LIKE ? ESCAPE '\\' "
+                       "OR target LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' "
+                       "OR notes LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM results r "
+                       "WHERE r.inv_id = i.id AND r.value LIKE ? ESCAPE '\\')) ORDER BY updated DESC",
                        (int(archived), like, like, like, like, like))
 
     def recent_events(self, limit=15):
@@ -231,7 +236,9 @@ class Store:
         con = connect(self.path)
         try:
             with con:
-                row = con.execute('SELECT id, confidence, source FROM entities WHERE inv_id=? AND kind=? AND value=?',
+                # domaines, emails : casse ignorée (valeur conservée telle que saisie la première fois)
+                col = 'lower(value) = lower(?)' if kind in CI_KINDS else 'value = ?'
+                row = con.execute(f'SELECT id, confidence, source FROM entities WHERE inv_id=? AND kind=? AND {col}',
                                   (inv_id, kind, value)).fetchone()
                 if row is None:
                     return con.execute('INSERT INTO entities (inv_id, kind, value, confidence, source, note, created) '
@@ -385,6 +392,10 @@ class Store:
         if not isinstance(data, dict) or data.get('format') not in ('noctule-investigation', 'sonar-investigation')                 or not isinstance(data.get('investigation'), dict):
             raise ValueError("Ce fichier n'est pas une investigation Noctule.")
         inv = {k: data['investigation'].get(k, '') for k in FIELDS + ('created', 'updated')}
+        inv['name'], inv['target'] = str(inv['name'] or '').strip(), str(inv['target'] or '').strip()
+        if not inv['name'] or not inv['target']:
+            raise ValueError(tr("Le fichier n'a pas de nom ou de cible d'investigation."))
+        inv['scope'] = inv['scope'] or tr('Import du {v}', v=now())
         inv['archived'] = 1 if inv['archived'] in (1, '1') else 0
         inv['created'] = inv['created'] or now()
         inv['updated'] = inv['updated'] or now()
@@ -397,6 +408,8 @@ class Store:
                 con.execute(f'INSERT INTO investigations (id, {", ".join(inv)}) VALUES (?{",?" * len(inv)})',
                             (inv_id, *inv.values()))
                 for e in data.get('events', []):
+                    if not isinstance(e, dict) or not e.get('ts') or not e.get('kind'):
+                        raise ValueError(tr("Un événement du fichier n'a pas de date ou de type."))
                     con.execute('INSERT INTO events (inv_id, ts, kind, tool, detail) VALUES (?,?,?,?,?)',
                                 (inv_id, e['ts'], e['kind'], e.get('tool', ''), e.get('detail', '')))
                 for r in data.get('results', []):
