@@ -241,7 +241,7 @@ class GraphPage(ttk.Frame):
         cv.bind('<Button-5>', self._wheel)
         self.btn_add = ttk.Button(cv, text=tr('Ajouter les profils trouvés'), command=self.add_profiles)
         self.btn_inv = ttk.Button(cv, text=tr('Ouvrir les investigations'), command=lambda: app.show('investigations'))
-        ttk.Label(self, text=tr('Vert : fait vérifié · Orange : correspondance possible · Violet : hypothèse à vérifier'),
+        ttk.Label(self, text=tr('Citron : fait vérifié · Ambre : correspondance possible · Violet : hypothèse à vérifier'),
                   style='Muted.TLabel').pack(anchor='w', padx=12, pady=8)
         self._build_side()
 
