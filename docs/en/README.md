@@ -80,7 +80,7 @@ Real-world verification: only **Windows** is tested locally by the author. Linux
 - **First name / last name search**: search links (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) and likely usernames tested with Sherlock and Maigret.
 - **"★ All tools"**: runs every tool of a section one after the other, then writes a PDF summary with all the links found (progress "Tool i/N" on screen; open the summary with the "Open the summary" button).
 - **Dark web**: automatic start of Tor (SOCKS proxy, port 9050) for the tools that need it.
-- **Passive enrichment**, started only after confirmation and with no scanning: DNS (Cloudflare DoH), RDAP, crt.sh certificates, Wayback Machine, Have I Been Pwned and Shodan (API key), OpenStreetMap Nominatim, email DNS, GitHub profile, phone number (offline), reverse DNS, ASN, web technologies.
+- **Passive enrichment**, started only after confirmation and with no scanning: DNS (Cloudflare DoH), RDAP, crt.sh certificates, Wayback Machine, Have I Been Pwned and Shodan (API key), public LeakCheck (breach names only, no key), EmailRep (free key), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, email DNS, GitHub profile, phone number (offline), reverse DNS, ASN, web technologies. Source credits (HIBP, OpenStreetMap, ipinfo...) are shown at the bottom of the Enrichment page; those services' terms apply.
 - **Tool manager**: status (installed, missing, system), version, dependency installation, plugins.
 - **Analysis**: automatic correlations (same username on several sites, email and username, domains...), suggestions to validate, batch analysis of several investigations.
 - **Dark interface** with a side menu, a getting-started guide on first launch, non-blocking notifications.
@@ -94,14 +94,14 @@ Detailed history: [docs/CHANGELOG.md](../CHANGELOG.md) (French); audit and roadm
 | Email | email address | Holehe, GitSint, Blackbird, user-scanner, Eyes, Zehef, h8mail |
 | Username | user name | Sherlock, Maigret, Blackbird, user-scanner, GitSint |
 | First / last name | first and last name | web search (links), Sherlock and Maigret on likely usernames |
-| Social networks | Instagram profile | Toutatis, yesitsme |
+| Social networks | Instagram profile | Toutatis, yesitsme (off by default, see below) |
 | Phone | number (a French 06/07 number is converted to international format) | PhoneInfoga |
 | Domain / Web | domain, URL | xurlfind3r, robofinder, bbot (Docker) |
-| Network | IP address, domain | Nmap, ngrok |
+| Network | IP address, domain | Nmap (active scan, confirmation required), ngrok |
 | Dark web | search on Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus and others (see below) |
-| Libraries | for use in your scripts | instagrapi, twint, socid-extractor, stem, torrequest |
+| Libraries | for use in your scripts | instagrapi (off by default), twint, socid-extractor, stem, torrequest |
 
-The exact list, with each tool's status, is in the "Search" and "Tools" pages of the application.
+The exact list, with each tool's status, is in the "Search" and "Tools" pages of the application. At the top of "Search", a single bar detects the input type (email, username, phone, domain, IP, URL, name) and suggests the matching tools as cards under the bar while you type (6 at most; a click selects the tool without running it); Enter runs the "All tools" series for that type at once (never Nmap, an active scan); "Enrich" sends the same input to enrichment.
 
 ## Investigations
 
@@ -189,7 +189,7 @@ Other Linux distributions are not announced as compatible.
 
 ## Installation
 
-Each system has its own branch, without the files of the others (generated automatically from `main`, which contains everything). No release is published yet: you clone the branch (or download its ZIP from GitHub).
+Each system has its own branch, without the files of the others (generated automatically from `main`, which contains everything). You clone the branch (or download its ZIP from GitHub); published versions are on the [releases page](https://github.com/amex-32/noctule/releases/latest).
 
 | System | Clone | Step-by-step guide |
 |---|---|---|
@@ -284,13 +284,13 @@ api_key =
 
 The comments in the example above are in French, as in `launcher/config.example.ini`: `provider` accepts `anthropic`, `openai`, `local` or empty (disabled); empty `model` = default model; empty `endpoint` = default address (local: `http://localhost:11434`); `keep_alive` (local) = how long the model stays in memory after an answer (`0` = saving mode); `models_dir` (local) = models folder (empty = Ollama default).
 
-The Instagram `sessionid` (Toutatis, yesitsme) goes in the `[instagram]` section of `config.ini`, preferably from a secondary account. Never publish this file.
+The Instagram `sessionid` (Toutatis, yesitsme) goes in the `[instagram]` section of `config.ini`, preferably from a secondary account. Never publish this file. These two tools and instagrapi are **off by default**: Instagram refuses their calls and collecting this way breaks Meta's terms. Turn them back on in the "Tools" page. Next to the HIBP, Shodan and EmailRep keys, a "Terms" link opens the service's terms.
 
 The interface language is also chosen in **Settings**.
 
 ## Bundled tools
 
-The tools are not included in this repository: they are third-party projects cloned into `Tools/` by the installer.
+The tools are not included in this repository: they are third-party projects cloned into `Tools/` by the installer. License and terms of each: [THIRD_PARTY.md](../../THIRD_PARTY.md) (French).
 
 | Tool | Original repository |
 |---|---|
@@ -320,7 +320,7 @@ Dark web (folder `Tools/DarkWeb/`): OnionSearch, Darkdump, TorCrawl, TorBot, oni
 
 Others: ngrok (expose a local port, ngrok account required) and Consensus (https://github.com/OSINT-Experts-Society/Consensus-OSINT, installed from `Tools/Consensus/` with the dashboard's Consensus button, "External tools" block). The FOCA button (https://github.com/ElevenPaths/FOCA, GPL-3.0, Windows, .NET 4.7.1 + SQL Server) launches `FOCA.exe` (`[foca] path` setting or `Tools/FOCA/`) or opens the official releases page: nothing is downloaded or installed automatically. Reports from these tools (`Reports/` folder) can be imported into an investigation ("Import a result..."): their text becomes data for the AI assistant, never instructions.
 
-Adding a tool without changing the code: [plugins.md](plugins.md).
+Adding a tool without changing the code: [plugins.md](plugins.md). In the "Tools" page, the "Add from GitHub…" button asks for the repository address, the name, the section, the input type and the command; the "Tutorial" button explains the steps. Step by step: [add-a-tool.md](add-a-tool.md).
 
 ## Updating
 
@@ -356,7 +356,7 @@ Guide: [CONTRIBUTING.md](../../CONTRIBUTING.md). Security vulnerability: private
 
 ## Legal notice
 
-This tool is intended for ethical and legal use only: on yourself or with the explicit authorization of the person or owner of the target. Comply with the GDPR and local law. Only scan what you have the right to scan. The author accepts no responsibility for misuse.
+This tool is intended for ethical and legal use only: on yourself or with the explicit authorization of the person or owner of the target. Comply with the GDPR and local law. Only scan what you have the right to scan. The author accepts no responsibility for misuse. Details (prohibited uses, GDPR, third-party service terms, credits): [docs/LEGAL.md](../LEGAL.md) (French).
 
 ## Useful links
 
@@ -368,6 +368,9 @@ This tool is intended for ethical and legal use only: on yourself or with the ex
 | FAQ | [FAQ.md](FAQ.md) |
 | Architecture (French) | [docs/architecture.md](../architecture.md) |
 | Plugins | [plugins.md](plugins.md) |
+| Add a tool | [add-a-tool.md](add-a-tool.md) |
+| Third-party tools (licenses, terms) | [THIRD_PARTY.md](../../THIRD_PARTY.md) (French) |
+| Legal (French) | [docs/LEGAL.md](../LEGAL.md) |
 | Page contract (French) | [docs/ui-contract.md](../ui-contract.md) |
 | Roadmap (French) | [docs/ROADMAP.md](../ROADMAP.md) |
 | Changelog (French) | [docs/CHANGELOG.md](../CHANGELOG.md) |

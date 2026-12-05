@@ -27,12 +27,18 @@ def inline(text, base=()):
 
 def parse(text):
     """[(texte, tags)] pour tout le texte ; chaque ligne finit par '\\n'."""
-    out = []
+    out, fence = [], False
     for raw in (text or '').replace('\r\n', '\n').split('\n'):
         line = raw.rstrip()
         s = line.lstrip()
         ind = min((len(line) - len(s)) // 2, 3)
-        if m := re.fullmatch(r'(#{1,6})\s+(.*?)\s*#*', s):
+        if s.startswith('```'):  # bloc de code : marqueurs masqués, lignes en police fixe
+            fence = not fence
+            continue
+        if fence:
+            out += [(line or ' ', ('code',)), ('\n', ())]
+            continue
+        if m :=re.fullmatch(r'(#{1,6})\s+(.*?)\s*#*', s):
             out += inline(re.sub(r'\*\*|__', '', m.group(2)), ('h1' if len(m.group(1)) == 1 else 'h2',))
         elif re.fullmatch(r'([-*_])(\s*\1){2,}', s):
             out.append(('─' * 40, ('rule',)))

@@ -260,7 +260,8 @@ class ToolsPage(ttk.Frame):
             self.btn[key].pack(side='left', padx=(0, 8))
         bar2 = ttk.Frame(self)
         bar2.pack(fill='x', padx=16, pady=4)
-        for label, cmd in ((tr('Ajouter un plugin…'), self.add_plugin), (tr('Catalogue…'), self.open_catalog),
+        for label, cmd in ((tr('Ajouter depuis GitHub…'), self.add_github), (tr('Ajouter un plugin…'), self.add_plugin),
+                           (tr('Tutoriel'), self.open_tutorial), (tr('Catalogue…'), self.open_catalog),
                            (tr('Ouvrir le dossier'), self.open_folder), (tr('Utiliser'), self.use)):
             ttk.Button(bar2, text=label, command=cmd).pack(side='left', padx=(0, 8))
         self.cancel_btn = ttk.Button(bar2, text=tr('Annuler'), command=self.cancel, state='disabled')
@@ -560,20 +561,95 @@ class ToolsPage(ttk.Frame):
         messagebox.showinfo(tr('Ajouter un plugin'), tr("« {v} » ajouté, non approuvé : approuvez-le pour l'utiliser.", v=rec['id']))
         self._changed()
 
-    def add_entry(self, entry):
-        """Écrit un manifeste du catalogue dans plugins/ (non approuvé)."""
+    def add_github(self):
+        """Formulaire : dépôt, nom, section, type de saisie, commande -> manifeste « git » non approuvé.
+        Rien n'est téléchargé ici : « Installer » clone le dépôt après approbation et confirmation."""
+        L = self.app.L
+        top = tk.Toplevel(self.winfo_toplevel())
+        top.title(tr('Ajouter un outil depuis GitHub'))
+        top.transient(self.winfo_toplevel())
+        top.configure(bg=theme.C['bg'])
+        body = ttk.Frame(top, padding=16)
+        body.pack(fill='both', expand=True)
+        body.columnconfigure(1, weight=1)
+        cats = {tr(c): c for c in L.CATEGORIES}  # libellé affiché -> catégorie enregistrée
+        kinds = {L.INPUTS[k][0]: k for k in L.INPUTS}
+        v = {k: tk.StringVar(value=d) for k, d in (('url', ''), ('name', ''), ('cat', tr('Pseudo')),
+                                                    ('kind', L.INPUTS['pseudo'][0]), ('cmd', 'python main.py {target}'),
+                                                    ('desc', ''))}
+        rows = ((tr('Adresse du dépôt'), ttk.Entry(body, textvariable=v['url'], width=56), 'https://github.com/propriétaire/projet'),
+                (tr('Nom affiché'), ttk.Entry(body, textvariable=v['name']), tr('vide = nom du dépôt')),
+                (tr('Section'), ttk.Combobox(body, textvariable=v['cat'], values=list(cats)), tr('une section existante ou un nouveau nom')),
+                (tr('Type de saisie'), ttk.Combobox(body, textvariable=v['kind'], values=list(kinds), state='readonly'), ''),
+                (tr('Commande'), ttk.Entry(body, textvariable=v['cmd'], font=self.app.fonts['mono']),
+                 tr('{target} = la cible saisie ; {outdir} = dossier du rapport. Chemins avec « / ».')),
+                (tr('Description'), ttk.Entry(body, textvariable=v['desc']), tr('facultatif')))
+        for r, (label, widget, help_) in enumerate(rows):
+            ttk.Label(body, text=label).grid(row=2 * r, column=0, sticky='w', padx=(0, 12), pady=(8, 0))
+            widget.grid(row=2 * r, column=1, sticky='ew', pady=(8, 0))
+            if help_:
+                ttk.Label(body, text=help_, style='Muted.TLabel').grid(row=2 * r + 1, column=1, sticky='w')
+        ttk.Label(body, style='Muted.TLabel', wraplength=520, justify='left',
+                  text=tr("L'outil est ajouté non approuvé : rien n'est téléchargé ni lancé. Ensuite, dans la liste : "
+                          "Approuver, puis Installer (clone du dépôt dans Tools/).")).grid(
+            row=2 * len(rows), column=0, columnspan=2, sticky='w', pady=(12, 0))
+        bar = ttk.Frame(body)
+        bar.grid(row=2 * len(rows) + 1, column=0, columnspan=2, sticky='e', pady=(12, 0))
+
+        def submit():
+            cat = v['cat'].get().strip()
+            try:
+                m = plugins.manifest_from_repo(v['url'].get(), v['name'].get(), cats.get(cat, cat),
+                                               kinds.get(v['kind'].get(), ''), v['cmd'].get(), L.INPUTS, v['desc'].get())
+            except ValueError as e:
+                messagebox.showerror(tr('Ajouter un outil'), str(e), parent=top)
+                return
+            top.destroy()
+            self.add_entry({'manifest': m}, title=tr('Ajouter un outil'))
+
+        ttk.Button(bar, text=tr('Tutoriel'), command=self.open_tutorial).pack(side='left', padx=(0, 8))
+        ttk.Button(bar, text=tr('Annuler'), command=top.destroy).pack(side='left', padx=(0, 8))
+        ttk.Button(bar, text=tr('Ajouter'), style='Accent.TButton', command=submit).pack(side='left')
+        rows[0][1].focus_set()
+        top.fields, top.submit = v, submit  # pour les tests
+        return top
+
+    def open_tutorial(self):
+        """Affiche docs/ajouter-un-outil.md (anglais : docs/en/add-a-tool.md) dans une fenêtre."""
+        from i18n import language
+        docs = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs')
+        path = os.path.join(docs, 'en', 'add-a-tool.md') if language() == 'en' else os.path.join(docs, 'ajouter-un-outil.md')
+        try:
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+        except OSError as e:
+            messagebox.showerror(tr('Tutoriel'), str(e))
+            return None
+        top = tk.Toplevel(self.winfo_toplevel())
+        top.title(tr('Tutoriel : ajouter un outil'))
+        top.geometry('760x600')
+        frame, out = theme.scrolled(top, tk.Text, wrap='word', state='disabled', font=self.app.fonts['base'],
+                                    padx=12, pady=8)
+        mdview.setup(out, self.app.fonts, theme.C)
+        mdview.render(out, text)
+        frame.pack(fill='both', expand=True)
+        return top
+
+    def add_entry(self, entry, title=None):
+        """Écrit un manifeste (catalogue ou formulaire GitHub) dans plugins/ (non approuvé)."""
+        title = title or tr('Catalogue')
         m = entry['manifest']
         try:
             try:
                 plugins.write_manifest(m, self.pdir)
             except ValueError as e:
-                if not messagebox.askyesno(tr('Catalogue'), tr('{e}\nLe remplacer ? Il devra être approuvé de nouveau.', e=e)):
+                if not messagebox.askyesno(title, tr('{e}\nLe remplacer ? Il devra être approuvé de nouveau.', e=e)):
                     return
                 plugins.write_manifest(m, self.pdir, overwrite=True)
         except OSError as e:
-            messagebox.showerror(tr('Catalogue'), str(e))
+            messagebox.showerror(title, str(e))
             return
-        messagebox.showinfo(tr('Catalogue'), tr("« {v} » ajouté, non approuvé : approuvez-le pour l'utiliser.", v=m['id']))
+        messagebox.showinfo(title, tr("« {v} » ajouté, non approuvé : approuvez-le pour l'utiliser.", v=m['id']))
         self._changed()
 
     def open_catalog(self):

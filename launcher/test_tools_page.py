@@ -159,6 +159,25 @@ with tempfile.TemporaryDirectory() as tmp:
     assert 'socialscan' not in pl.load_state(pdir)
     top.destroy()
 
+    # « Ajouter depuis GitHub » : formulaire -> manifeste git non approuvé, rien de cloné ; erreur = fenêtre gardée
+    top = page.add_github()
+    top.fields['url'].set('https://github.com/exemple/outil-x')
+    top.fields['cmd'].set('python main.py')  # sans {target} : refusé
+    shown.clear()
+    top.submit()
+    assert shown and '{target}' in shown[-1][1] and top.winfo_exists()
+    top.fields['cmd'].set('python main.py --user {target}')
+    top.fields['cat'].set('Ma section')
+    top.submit()
+    assert not top.winfo_exists() and page.tree.set('outil-x', 'etat') == 'non approuvé'
+    with open(os.path.join(pdir, 'outil-x.json'), encoding='utf-8') as f:
+        mx = json.load(f)
+    assert mx['category'] == 'Ma section' and mx['input'] == 'pseudo' and mx['install'] == {'git': 'https://github.com/exemple/outil-x'}
+    assert not os.path.exists(os.path.join(tdir, 'outil-x'))
+    tut = page.open_tutorial()
+    assert tut is not None and 'ajouter' in tut.winfo_children()[0].winfo_children()[0].get('1.0', 'end').lower()
+    tut.destroy()
+
     # recherche de catégorie, console des outils intégrés inchangée
     select('Holehe')
     page.use()

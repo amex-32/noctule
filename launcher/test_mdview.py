@@ -39,4 +39,6 @@ if root:
     assert w.get('1.0', 'end-1c') == text(md) and str(w.cget('state')) == 'disabled'
     assert 'bold' in w.tag_names('3.8')
     root.destroy()
+# bloc de code : marqueurs ``` masqués, contenu en police fixe, Markdown non interprété
+assert m.parse('a\n```json\n**x**\n```\nb') == [('a', ()), ('\n', ()), ('**x**', ('code',)), ('\n', ()), ('b', ())]
 print('OK')

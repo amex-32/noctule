@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import threading
 import unicodedata
@@ -358,6 +359,31 @@ def add_from_file(path, inputs, base=None, overwrite=False):
     shutil.copyfile(path, dest + '.tmp')
     os.replace(dest + '.tmp', dest)
     return load_file(dest, inputs)
+
+
+def manifest_from_repo(url, name, category, input_kind, cmd, inputs, description=''):
+    """Manifeste « git » du formulaire « Ajouter depuis GitHub » (rien n'est téléchargé ici).
+    ValueError avec les erreurs lisibles si le formulaire est incomplet ou le manifeste invalide."""
+    url = (url or '').strip().rstrip('/').removesuffix('.git')
+    found = re.fullmatch(r'https://(?:github\.com|gitlab\.com|codeberg\.org)/[A-Za-z0-9._-]+/([A-Za-z0-9._-]+)', url)
+    if not found:
+        raise ValueError("Adresse du dépôt : https://github.com/propriétaire/projet (ou gitlab.com, codeberg.org).")
+    repo = found.group(1)
+    try:
+        parts = shlex.split(cmd or '')
+    except ValueError:
+        raise ValueError("Commande : un guillemet n'est pas fermé.") from None
+    if not any('{target}' in p for p in parts):
+        raise ValueError("La commande doit contenir {target} : c'est là que Noctule met la cible saisie.")
+    m = {'id': re.sub(r'[^a-z0-9_-]+', '-', repo.lower()).strip('-')[:40] or 'outil',
+         'name': (name or '').strip() or repo, 'category': (category or '').strip(), 'version': 'git',
+         'input': input_kind, 'folder': repo, 'cmd': parts, 'install': {'git': url}, 'source': url}
+    if (description or '').strip():
+        m['description'] = description.strip()
+    errors = validate(m, inputs)
+    if errors:
+        raise ValueError('\n'.join(errors))
+    return m
 
 
 def parse_catalog(data, inputs):

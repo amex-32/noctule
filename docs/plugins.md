@@ -2,6 +2,7 @@
 
 Un plugin ajoute un outil à Noctule sans modifier le code : un fichier JSON (le manifeste) dans `noctule/plugins/<id>.json`.
 Gestion dans la page **Outils** (installer, mettre à jour, activer, approuver, catalogue).
+Le plus simple : le bouton **Ajouter depuis GitHub…**, expliqué pas à pas dans [ajouter-un-outil.md](ajouter-un-outil.md).
 
 ## Manifeste
 
