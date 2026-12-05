@@ -4,7 +4,7 @@
 
 Ne publiez pas de faille dans une issue publique. Utilisez le signalement privé de GitHub :
 onglet **Security** du dépôt, puis **Report a vulnerability**
-(<https://github.com/amex-32/sonar/security/advisories/new>).
+(<https://github.com/amex-32/noctule/security/advisories/new>).
 
 Indiquez : la version (`VERSION`), le système, les étapes pour reproduire, et l'impact.
 N'envoyez jamais de vraies données d'enquête, de clés API ni de `config.ini`.
@@ -13,7 +13,7 @@ N'envoyez jamais de vraies données d'enquête, de clés API ni de `config.ini`.
 
 Do not open a public issue for a vulnerability. Use GitHub private reporting:
 the repository's **Security** tab, then **Report a vulnerability**
-(<https://github.com/amex-32/sonar/security/advisories/new>).
+(<https://github.com/amex-32/noctule/security/advisories/new>).
 
 Include the version (`VERSION`), your system, steps to reproduce and the impact.
 Never send real investigation data, API keys or `config.ini`.

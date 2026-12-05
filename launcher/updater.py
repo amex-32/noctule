@@ -1,4 +1,4 @@
-"""Mise à jour de Noctule depuis les releases GitHub officielles (amex-32/sonar).
+"""Mise à jour de Noctule depuis les releases GitHub officielles (amex-32/noctule).
 Vérifier = un GET sur api.github.com (aucune donnée d'enquête envoyée). Installer = seulement sur clic confirmé :
 - copie git : `git pull --ff-only` (refusé si des fichiers suivis sont modifiés) ;
 - copie issue d'une archive : télécharge l'archive du système, l'extrait à côté puis copie par-dessus.
@@ -20,7 +20,7 @@ import zipfile
 from i18n import tr
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = 'amex-32/sonar'
+REPO = 'amex-32/noctule'
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 HOSTS = ('api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com')
 PROTECTED = ('launcher/config.ini', 'launcher/tor-data/', 'Data/', 'Reports/', 'Tools/', 'plugins/state.json', '.env', '.git/')
