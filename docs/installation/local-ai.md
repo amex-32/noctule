@@ -1,16 +1,16 @@
 # IA locale (Ollama)
 
-Statut : **Facultatif**. L'assistant IA est désactivé par défaut ; Sonar fonctionne normalement sans. La page « IA locale » et le catalogue sont **disponibles** sous Windows (vérifié, avec un faux serveur Ollama dans les tests et à la main pour l'interface). Sous Linux et macOS : testés par la CI uniquement, installation d'Ollama par Sonar non vérifiée.
+Statut : **Facultatif**. L'assistant IA est désactivé par défaut ; Noctule fonctionne normalement sans. La page « IA locale » et le catalogue sont **disponibles** sous Windows (vérifié, avec un faux serveur Ollama dans les tests et à la main pour l'interface). Sous Linux et macOS : testés par la CI uniquement, installation d'Ollama par Noctule non vérifiée.
 
-L'assistant de Sonar peut utiliser un modèle qui tourne sur votre ordinateur, avec [Ollama](https://ollama.com). Rien ne quitte alors votre PC.
+L'assistant de Noctule peut utiliser un modèle qui tourne sur votre ordinateur, avec [Ollama](https://ollama.com). Rien ne quitte alors votre PC.
 
-![Page IA locale de Sonar](../images/local-ai.png)
+![Page IA locale de Noctule](../images/local-ai.png)
 
 *Capture avec des données fictives (matériel et dossier d'exemple).*
 
 ## Qu'est-ce qu'une IA locale
 
-Un modèle d'IA est un gros fichier (de 2 à 17 Go dans le catalogue de Sonar). Une IA « locale » exécute ce fichier sur votre propre machine : vos questions et les données de l'investigation ne sont envoyées à aucun service. Une IA « externe » (API Anthropic ou compatible OpenAI) envoie ces données au fournisseur, qui les traite sur ses serveurs.
+Un modèle d'IA est un gros fichier (de 2 à 17 Go dans le catalogue de Noctule). Une IA « locale » exécute ce fichier sur votre propre machine : vos questions et les données de l'investigation ne sont envoyées à aucun service. Une IA « externe » (API Anthropic ou compatible OpenAI) envoie ces données au fournisseur, qui les traite sur ses serveurs.
 
 | | IA locale (Ollama) | API externe |
 |---|---|---|
@@ -23,7 +23,7 @@ Un modèle d'IA est un gros fichier (de 2 à 17 Go dans le catalogue de Sonar). 
 
 ## Pourquoi Ollama
 
-Ollama est un programme gratuit qui télécharge et exécute des modèles ouverts, avec une interface locale simple (`http://localhost:11434`) que Sonar sait piloter : détection, téléchargement avec progression et reprise, test, libération de la mémoire. Sonar ne contient aucun modèle lui-même.
+Ollama est un programme gratuit qui télécharge et exécute des modèles ouverts, avec une interface locale simple (`http://localhost:11434`) que Noctule sait piloter : détection, téléchargement avec progression et reprise, test, libération de la mémoire. Noctule ne contient aucun modèle lui-même.
 
 ## Pourquoi aucune clé API
 
@@ -47,7 +47,7 @@ Le **premier téléchargement** (Ollama, puis le modèle) demande Internet. Ensu
 
 ## Quel matériel
 
-Sonar lit la RAM, le processeur, le GPU et l'espace disque, et ne conseille qu'un modèle qui tient dans la mémoire estimée. C'est une estimation : un modèle plus gros peut fonctionner, lentement.
+Noctule lit la RAM, le processeur, le GPU et l'espace disque, et ne conseille qu'un modèle qui tient dans la mémoire estimée. C'est une estimation : un modèle plus gros peut fonctionner, lentement.
 
 | Niveau | RAM conseillée | Usage |
 |---|---|---|
@@ -59,7 +59,7 @@ Un GPU accélère nettement les réponses. Sans GPU détecté, un modèle STANDA
 
 ## Combien d'espace disque
 
-Prévoir la taille de téléchargement du catalogue ci-dessus, plus environ 20 % de marge (Sonar bloque le téléchargement si l'espace libre est insuffisant). Exemple : `qwen3:8b` = 5,2 Go, donc environ 6,3 Go libres. Plusieurs modèles s'additionnent. Le dossier peut être déplacé sur un autre disque (voir « Dossier des modèles »).
+Prévoir la taille de téléchargement du catalogue ci-dessus, plus environ 20 % de marge (Noctule bloque le téléchargement si l'espace libre est insuffisant). Exemple : `qwen3:8b` = 5,2 Go, donc environ 6,3 Go libres. Plusieurs modèles s'additionnent. Le dossier peut être déplacé sur un autre disque (voir « Dossier des modèles »).
 
 ## Choisir un modèle
 
@@ -80,7 +80,7 @@ Page « IA locale » : sélectionner le modèle installé, **Supprimer**, confir
 
 - Page « Assistant IA » : choisir « Sans IA », ou Paramètres : champ « Assistant : fournisseur » vide.
 - **Libérer la mémoire** (page « IA locale ») décharge le modèle tout de suite sans désactiver l'assistant.
-- Désinstaller Ollama relève du système (paramètres de Windows, `~/Applications` sur macOS, service sur Linux). Sonar ne le désinstalle pas.
+- Désinstaller Ollama relève du système (paramètres de Windows, `~/Applications` sur macOS, service sur Linux). Noctule ne le désinstalle pas.
 
 ## Résoudre les problèmes courants
 
@@ -91,7 +91,7 @@ Page « IA locale » : sélectionner le modèle installé, **Supprimer**, confir
 | Téléchargement interrompu | relancer : il reprend là où il s'était arrêté ; vérifier la connexion et l'espace disque |
 | Modèle trop lourd / mémoire insuffisante | choisir un modèle LITE ; activer le mode économie |
 | Réponses lentes | modèle plus petit ; fermer d'autres applications ; vérifier le GPU |
-| GPU non détecté | mettre à jour le pilote ; Sonar affiche « aucun détecté » et continue sur le processeur |
+| GPU non détecté | mettre à jour le pilote ; Noctule affiche « aucun détecté » et continue sur le processeur |
 
 Plus de détails : [FAQ](../FAQ.md#ollama-nest-pas-détecté).
 
@@ -99,19 +99,19 @@ Plus de détails : [FAQ](../FAQ.md#ollama-nest-pas-détecté).
 
 Page « Assistant IA » : trois choix.
 - **IA locale (recommandé)** : ouvre la page « IA locale ».
-- **IA externe** (Anthropic, OpenAI) : ouvre les paramètres. Les données de l'enquête sont envoyées à ce service ; Sonar montre le texte et demande confirmation avant chaque envoi.
-- **Sans IA** : Sonar fonctionne normalement sans assistant.
+- **IA externe** (Anthropic, OpenAI) : ouvre les paramètres. Les données de l'enquête sont envoyées à ce service ; Noctule montre le texte et demande confirmation avant chaque envoi.
+- **Sans IA** : Noctule fonctionne normalement sans assistant.
 
 ## Page « IA locale », étape par étape
 
-1. **Matériel** : Sonar lit la RAM, le processeur, la carte graphique (VRAM) et l'espace disque, puis conseille un modèle. C'est une estimation.
+1. **Matériel** : Noctule lit la RAM, le processeur, la carte graphique (VRAM) et l'espace disque, puis conseille un modèle. C'est une estimation.
 2. **Installer Ollama** (bouton visible seulement si Ollama est absent ; une installation existante n'est jamais remplacée) :
-   - Windows : Sonar télécharge `OllamaSetup.exe` sur ollama.com, vérifie sa signature numérique, puis le lance. Pas besoin des droits administrateur : Ollama s'installe dans votre dossier utilisateur.
-   - macOS (14 ou plus récent) : Sonar télécharge l'application officielle, vérifie la signature Apple et l'installe dans `~/Applications`. Non testé à ce jour ; sinon, installez depuis https://ollama.com/download.
-   - Linux : le script officiel (`curl -fsSL https://ollama.com/install.sh | sh`) installe un service système et demande le mot de passe administrateur. Sonar l'ouvre dans un terminal après confirmation.
+   - Windows : Noctule télécharge `OllamaSetup.exe` sur ollama.com, vérifie sa signature numérique, puis le lance. Pas besoin des droits administrateur : Ollama s'installe dans votre dossier utilisateur.
+   - macOS (14 ou plus récent) : Noctule télécharge l'application officielle, vérifie la signature Apple et l'installe dans `~/Applications`. Non testé à ce jour ; sinon, installez depuis https://ollama.com/download.
+   - Linux : le script officiel (`curl -fsSL https://ollama.com/install.sh | sh`) installe un service système et demande le mot de passe administrateur. Noctule l'ouvre dans un terminal après confirmation.
 3. **Démarrer le service** si Ollama ne répond pas.
 4. **Choisir un modèle** dans le catalogue (le modèle conseillé est marqué ★). Chaque ligne indique l'éditeur, la taille à télécharger, la RAM estimée, la licence et l'usage.
-5. **Télécharger** : Sonar demande toujours confirmation (taille, licence, espace disque). Progression, vitesse et temps restant sont affichés. « Annuler » arrête ; relancer reprend là où le téléchargement s'était arrêté.
+5. **Télécharger** : Noctule demande toujours confirmation (taille, licence, espace disque). Progression, vitesse et temps restant sont affichés. « Annuler » arrête ; relancer reprend là où le téléchargement s'était arrêté.
 6. **Tester** : courte réponse du modèle et durée.
 7. **Utiliser** : le modèle devient celui de l'assistant.
 
@@ -138,7 +138,7 @@ Tailles relevées sur ollama.com le 30/11/2026 (ajouts : 01/12/2026). **Sans res
 
 ## Mémoire et ressources
 
-- Aucun modèle n'est chargé au démarrage de Sonar.
+- Aucun modèle n'est chargé au démarrage de Noctule.
 - `keep_alive` (Paramètres ou page IA locale) : durée pendant laquelle le modèle reste en mémoire après une réponse (`5m` par défaut).
 - **Mode économie** : `keep_alive = 0`, le modèle est libéré après chaque réponse.
 - « Libérer la mémoire » décharge le modèle tout de suite.
@@ -165,10 +165,10 @@ Page « IA locale », **Dossier de l'IA locale → Choisir…** (ex. `D:\Amex\lo
 ## Dossier des modèles
 
 Par défaut, Ollama range les modèles dans `~/.ollama/models` (Windows : `C:\Users\<vous>\.ollama\models`). Pour un autre disque : page « IA locale », **Dossier des modèles → Choisir…**.
-- Sonar vérifie que le dossier est accessible en écriture (il le crée au besoin). La confirmation de chaque téléchargement affiche ce dossier et l'espace libre de son disque.
-- Quand Sonar démarre Ollama, il lui passe ce dossier (`OLLAMA_MODELS`).
-- Windows : Sonar propose aussi d'enregistrer la variable `OLLAMA_MODELS` de votre compte (sans droits administrateur), pour qu'Ollama l'utilise même lancé hors de Sonar.
-- Si Ollama tournait déjà, quittez-le (icône près de l'horloge) puis cliquez sur « Démarrer le service » ; Sonar bloque le téléchargement en attendant.
+- Noctule vérifie que le dossier est accessible en écriture (il le crée au besoin). La confirmation de chaque téléchargement affiche ce dossier et l'espace libre de son disque.
+- Quand Noctule démarre Ollama, il lui passe ce dossier (`OLLAMA_MODELS`).
+- Windows : Noctule propose aussi d'enregistrer la variable `OLLAMA_MODELS` de votre compte (sans droits administrateur), pour qu'Ollama l'utilise même lancé hors de Noctule.
+- Si Ollama tournait déjà, quittez-le (icône près de l'horloge) puis cliquez sur « Démarrer le service » ; Noctule bloque le téléchargement en attendant.
 - Les modèles déjà téléchargés ne sont pas déplacés.
 
 ## Sécurité

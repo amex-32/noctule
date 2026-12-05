@@ -62,7 +62,7 @@ r3 = g.report([(g.READ, 'https://github.com/jdoe', 0, [], 'titre : John'), ('She
 assert 'page https://github.com/jdoe' in r3 and 'titre : John' in r3 and 'conclus maintenant' in r3
 assert 'continue avec un bloc run' in g.report([], [])
 assert '{"read"' in g.prompt(use)
-# le modèle n'agit pas : Sonar choisit lui-même les profils à lire
+# le modèle n'agit pas : Noctule choisit lui-même les profils à lire
 inv = {'investigation': {'target': 'jdoe@ex.com'},
        'results': [{'kind': 'url', 'value': u} for u in (
            'https://discord.com', 'https://www.patreon.com/soxoj', 'https://cdn1.picsart.com/a/b.png',
@@ -71,7 +71,7 @@ inv = {'investigation': {'target': 'jdoe@ex.com'},
 assert g.auto_reads(inv) == ['https://github.com/jdoe', 'https://forum.example/u/jdoe', 'https://forum.example/u/other'], g.auto_reads(inv)
 assert g.auto_reads(inv, done={(g.READ, 'https://github.com/jdoe')}, limit=1) == ['https://forum.example/u/jdoe']
 assert g.auto_reads({}) == []
-assert 'Sonar a cherché' in g.report([], [], auto=True) and 'Sonar a cherché' not in g.report([], [])
+assert 'Noctule a cherché' in g.report([], [], auto=True) and 'Noctule a cherché' not in g.report([], [])
 # recherche web : requête libre, résultats DuckDuckGo décodés, pubs et liens internes écartés
 srch = ('```run\n[{"search": "\\"jdoe\\" Lyon"}, {"search": "site:github.com jdoe"}, {"search": "victime inconnue"},'
         ' {"search": "jd"}, {"search": "\\"jdoe\\"  Lyon"}]\n```')

@@ -10,10 +10,10 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # à garder identique à la section `case "$os"` de .github/workflows/branches-os.yml
 EXCLUDE = {
-    'windows': ['launcher/icon.icns', 'install.sh', 'Installer.command', 'launcher/sonar.sh', 'launcher/Sonar.command'],
-    'mac': ['launcher/icon.ico', 'install.ps1', 'Installer.cmd', 'launcher/Sonar.bat', 'launcher/sonar.sh'],
-    'linux': ['launcher/icon.ico', 'launcher/icon.icns', 'install.ps1', 'Installer.cmd', 'launcher/Sonar.bat',
-              'Installer.command', 'launcher/Sonar.command'],
+    'windows': ['launcher/icon.icns', 'install.sh', 'Installer.command', 'launcher/noctule.sh', 'launcher/Noctule.command'],
+    'mac': ['launcher/icon.ico', 'install.ps1', 'Installer.cmd', 'launcher/Noctule.bat', 'launcher/noctule.sh'],
+    'linux': ['launcher/icon.ico', 'launcher/icon.icns', 'install.ps1', 'Installer.cmd', 'launcher/Noctule.bat',
+              'Installer.command', 'launcher/Noctule.command'],
 }
 # jamais dans une archive, même si quelqu'un les suivait par erreur
 FORBIDDEN = ('launcher/config.ini', 'launcher/tor-data/', 'Data/', 'Reports/', 'Tools/', '.env')

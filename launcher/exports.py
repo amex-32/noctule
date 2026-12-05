@@ -1,4 +1,4 @@
-"""Exports d'une enquête Sonar : PDF, HTML, JSON, CSV (entrée : dict de store.Store.export)."""
+"""Exports d'une enquête Noctule : PDF, HTML, JSON, CSV (entrée : dict de store.Store.export)."""
 import base64
 import csv
 import html

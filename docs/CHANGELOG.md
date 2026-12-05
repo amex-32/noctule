@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Sonar devient **Noctule** : le nom « Sonar » est une marque logicielle de SonarSource. Votre base `Data/sonar.db` est reprise automatiquement sous `Data/noctule.db` au premier lancement, et les anciens exports JSON restent importables. Les archives de mise à jour gardent le nom `sonar-*` pour que les versions installées se mettent à jour. Lanceurs : `Noctule.bat`, `Noctule.command`, `noctule.sh` (les anciens raccourcis continuent de marcher).
+- Nouveau [docs/LEGAL.md](LEGAL.md) : usages permis, interdits, RGPD, conditions des services tiers, attributions.
+- Enrichissement : le User-Agent envoyé aux services indique le projet et son lien (politique de Nominatim).
+
 ## v3.4.3 (2026-12-01)
 
 - Assistant : l'IA peut chercher sur le web (DuckDuckGo), au-delà des outils : mentions, forums, articles, dépôts. Elle lit ensuite les résultats utiles. Au plus 3 recherches par tour, seulement sur une donnée déjà connue. Si le modèle ne demande rien, Sonar cherche lui-même la cible.

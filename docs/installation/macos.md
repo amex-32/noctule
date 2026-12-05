@@ -1,15 +1,15 @@
-# Installer Sonar sur macOS
+# Installer Noctule sur macOS
 
-Statut : **Partiellement vérifié**. L'utilisateur-auteur a fait fonctionner Sonar sur un Mac pendant les phases 1 à 9 (« ça fonctionne » : interface et lancement d'outils). Les phases 10 à 18 (IA locale, graphe avancé, rapports, tableau de bord) n'ont pas été vérifiées à la main sur macOS ; le code est testé sur macOS par l'intégration continue (`.github/workflows/tests.yml`, Python 3.12), dont le premier passage est en cours de confirmation. L'installation d'Ollama par Sonar sur macOS n'est **pas testée**.
+Statut : **Partiellement vérifié**. L'utilisateur-auteur a fait fonctionner Noctule sur un Mac pendant les phases 1 à 9 (« ça fonctionne » : interface et lancement d'outils). Les phases 10 à 18 (IA locale, graphe avancé, rapports, tableau de bord) n'ont pas été vérifiées à la main sur macOS ; le code est testé sur macOS par l'intégration continue (`.github/workflows/tests.yml`, Python 3.12), dont le premier passage est en cours de confirmation. L'installation d'Ollama par Noctule sur macOS n'est **pas testée**.
 
 ## Versions de macOS
 
-- Sonar lui-même : aucune version minimale vérifiée ; il demande Python 3 avec Tkinter (testé avec 3.12).
-- Ollama (IA locale, facultative) : application officielle, macOS 14 ou plus récent d'après la fonction d'installation de Sonar. Voir <https://ollama.com/download> pour les conditions à jour.
+- Noctule lui-même : aucune version minimale vérifiée ; il demande Python 3 avec Tkinter (testé avec 3.12).
+- Ollama (IA locale, facultative) : application officielle, macOS 14 ou plus récent d'après la fonction d'installation de Noctule. Voir <https://ollama.com/download> pour les conditions à jour.
 
 ## Apple Silicon et Intel
 
-`install.sh` détecte l'architecture (`arm64` ou `x86_64`) pour télécharger les bons binaires de PhoneInfoga et xurlfind3r. Homebrew s'installe dans `/opt/homebrew` (Apple Silicon) ou `/usr/local` (Intel) : suivre les instructions affichées par Homebrew à la fin de son installation pour que `brew` soit dans le `PATH`. Pour l'IA locale, la mémoire du Mac est partagée avec le GPU (« mémoire unifiée ») : Sonar en tient compte pour conseiller un modèle. Aucune des deux architectures n'a été vérifiée séparément par l'auteur.
+`install.sh` détecte l'architecture (`arm64` ou `x86_64`) pour télécharger les bons binaires de PhoneInfoga et xurlfind3r. Homebrew s'installe dans `/opt/homebrew` (Apple Silicon) ou `/usr/local` (Intel) : suivre les instructions affichées par Homebrew à la fin de son installation pour que `brew` soit dans le `PATH`. Pour l'IA locale, la mémoire du Mac est partagée avec le GPU (« mémoire unifiée ») : Noctule en tient compte pour conseiller un modèle. Aucune des deux architectures n'a été vérifiée séparément par l'auteur.
 
 ## Prérequis
 
@@ -33,13 +33,13 @@ python3 --version
 python3 -c "import tkinter; print('Tkinter ok')"
 ```
 
-La seule dépendance Python de Sonar (`reportlab`, rapports PDF) est installée par `install.sh`.
+La seule dépendance Python de Noctule (`reportlab`, rapports PDF) est installée par `install.sh`.
 
-## Installer Sonar
+## Installer Noctule
 
 ```sh
-git clone -b mac https://github.com/amex-32/sonar sonar
-cp sonar/launcher/config.example.ini sonar/launcher/config.ini    # facultatif : clés API, assistant IA
+git clone -b mac https://github.com/amex-32/sonar noctule
+cp noctule/launcher/config.example.ini noctule/launcher/config.ini    # facultatif : clés API, assistant IA
 ```
 
 Sans Git : sur la page GitHub, branche `mac`, **Code** > **Download ZIP**, puis extraire. Il n'existe pas encore de version publiée (« release »).
@@ -49,23 +49,23 @@ Sans Git : sur la page GitHub, branche `mac`, **Code** > **Download ZIP**, puis 
 Deux manières, équivalentes :
 
 - **Double-clic** sur `Installer.command` (ouvre Terminal, lance `./install.sh`, attend Entrée à la fin) ;
-- ou dans un terminal : `cd sonar && ./install.sh` (option `--only sherlock,holehe` pour certains outils).
+- ou dans un terminal : `cd noctule && ./install.sh` (option `--only sherlock,holehe` pour certains outils).
 
-Il installe les outils dans `Tools/`, leurs dépendances Python, les binaires adaptés à votre Mac, et propose un raccourci **Sonar.app** sur le Bureau. Il saute ce qui est déjà installé.
+Il installe les outils dans `Tools/`, leurs dépendances Python, les binaires adaptés à votre Mac, et propose un raccourci **Noctule.app** sur le Bureau. Il saute ce qui est déjà installé.
 
 ## Autorisations macOS
 
-- **Gatekeeper** : un fichier téléchargé (`Installer.command`, `Sonar.command`) peut être bloqué (« développeur non identifié »). Méthode normale, sans rien désactiver : clic droit sur le fichier > **Ouvrir** > confirmer. Vérifiez d'abord que le fichier vient bien de <https://github.com/amex-32/sonar>. Ne désactivez pas Gatekeeper.
-- **Droit d'exécution** : après un ZIP, si le fichier ne se lance pas : `chmod +x Installer.command install.sh launcher/Sonar.command launcher/sonar.sh`.
-- **Accès aux dossiers** : macOS peut demander si Terminal ou Sonar peut accéder au Bureau, aux Documents ou aux volumes externes (dossier de Sonar, dossier des modèles IA). Accepter pour le dossier concerné.
-- **Raccourci `Sonar.app`** : créé par `install.sh` (applet AppleScript signée localement). Son lancement écrit un journal dans `launcher/sonar.log`. Premier lancement : clic droit > Ouvrir si macOS l'exige.
+- **Gatekeeper** : un fichier téléchargé (`Installer.command`, `Noctule.command`) peut être bloqué (« développeur non identifié »). Méthode normale, sans rien désactiver : clic droit sur le fichier > **Ouvrir** > confirmer. Vérifiez d'abord que le fichier vient bien de <https://github.com/amex-32/sonar>. Ne désactivez pas Gatekeeper.
+- **Droit d'exécution** : après un ZIP, si le fichier ne se lance pas : `chmod +x Installer.command install.sh launcher/Noctule.command launcher/noctule.sh`.
+- **Accès aux dossiers** : macOS peut demander si Terminal ou Noctule peut accéder au Bureau, aux Documents ou aux volumes externes (dossier de Noctule, dossier des modèles IA). Accepter pour le dossier concerné.
+- **Raccourci `Noctule.app`** : créé par `install.sh` (applet AppleScript signée localement). Son lancement écrit un journal dans `launcher/noctule.log`. Premier lancement : clic droit > Ouvrir si macOS l'exige.
 
 Ces comportements dépendent de la version de macOS et n'ont pas tous été revus par l'auteur.
 
 ## Premier démarrage
 
-- Double-clic sur `launcher/Sonar.command` (lance `python3 osint_launcher.py`), ou
-- le raccourci `Sonar.app`, ou
+- Double-clic sur `launcher/Noctule.command` (lance `python3 osint_launcher.py`), ou
+- le raccourci `Noctule.app`, ou
 - `python3 launcher/osint_launcher.py` dans un terminal.
 
 Un guide en 3 étapes s'affiche au premier lancement. Ensuite : [démarrage rapide](../QUICKSTART.md).
@@ -76,18 +76,18 @@ Page **Outils** : état, version, dépendances. Liste : [README](../../README.md
 
 ## Ollama (facultatif) et choix d'un modèle
 
-IA locale désactivée par défaut. Page **IA locale** > **Installer Ollama** : Sonar télécharge l'application officielle, vérifie la signature Apple et l'installe dans `~/Applications` (non testé : sinon, installer depuis <https://ollama.com/download>).
+IA locale désactivée par défaut. Page **IA locale** > **Installer Ollama** : Noctule télécharge l'application officielle, vérifie la signature Apple et l'installe dans `~/Applications` (non testé : sinon, installer depuis <https://ollama.com/download>).
 
 Choix du modèle (RAM du Mac, mémoire partagée avec le GPU) :
 
 | RAM du Mac | Niveau conseillé | Exemple |
 |---|---|---|
 | 8 Go | LITE | `llama3.2:3b` |
-| 16 Go | STANDARD | `qwen3:8b` (conseillé par Sonar quand il tient) |
+| 16 Go | STANDARD | `qwen3:8b` (conseillé par Noctule quand il tient) |
 | 32 Go | ADVANCED possible | `qwen3:14b` |
 | 48 Go et plus | ADVANCED | `mistral-small3.2:24b`, `gemma3:27b` |
 
-Ce tableau est indicatif (calcul : environ 60 % de la RAM utilisable sur mémoire unifiée, comparée à la « RAM estimée » du catalogue) (voir [IA locale](local-ai.md#choisir-un-modèle)) : Sonar affiche le modèle conseillé d'après le matériel détecté.
+Ce tableau est indicatif (calcul : environ 60 % de la RAM utilisable sur mémoire unifiée, comparée à la « RAM estimée » du catalogue) (voir [IA locale](local-ai.md#choisir-un-modèle)) : Noctule affiche le modèle conseillé d'après le matériel détecté.
 
 ## Dépannage
 
@@ -97,5 +97,5 @@ Ce tableau est indicatif (calcul : environ 60 % de la RAM utilisable sur mémoir
 | Le fichier est bloqué par macOS | clic droit > Ouvrir (voir ci-dessus) |
 | `permission denied` | `chmod +x` (voir ci-dessus) |
 | `brew: command not found` | suivre les instructions de fin d'installation de Homebrew |
-| Raccourci `Sonar.app` ne s'ouvre pas | lire `launcher/sonar.log` ; utiliser `Sonar.command` |
+| Raccourci `Noctule.app` ne s'ouvre pas | lire `launcher/noctule.log` ; utiliser `Noctule.command` |
 | Autre | [FAQ](../FAQ.md) |

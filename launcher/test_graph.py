@@ -156,7 +156,7 @@ with tempfile.TemporaryDirectory() as d0:
     assert {x['origin'] for x in s2.links(back2)} == {'import'} and {x['reason'] for x in s2.links(back2)} == {''}
     # import hostile : types inattendus -> texte borné ; structure cassée -> ValueError, rien d'écrit
     n_inv = len(s2.search(''))
-    hostile = {'format': 'sonar-investigation', 'investigation': {'id': ['x'], 'name': 'h', 'target': 't'},
+    hostile = {'format': 'noctule-investigation', 'investigation': {'id': ['x'], 'name': 'h', 'target': 't'},
                'entities': [{'id': 1, 'kind': 'pseudo', 'value': 42}, {'id': '2', 'kind': 'nom', 'value': 'b' * 10**6},
                             {'kind': 'nom', 'value': 'sans id'}],
                'links': [{'src': 1, 'dst': '2', 'relation': {'a': 1}, 'reason': ['r'], 'confidence': 'certain',
@@ -169,9 +169,9 @@ with tempfile.TemporaryDirectory() as d0:
     hl = s2.links(hi)
     assert len(hl) == 1 and hl[0]['relation'] == "{'a': 1}" and hl[0]['confidence'] == 'hypothèse'
     assert hl[0]['origin'] == 'import' and hl[0]['reason'] == "['r']"
-    for broken in ([], {'format': 'sonar-investigation', 'investigation': []},
-                   {'format': 'sonar-investigation', 'investigation': {}, 'entities': [[1]]},
-                   {'format': 'sonar-investigation', 'investigation': {}, 'links': [5]}):
+    for broken in ([], {'format': 'noctule-investigation', 'investigation': []},
+                   {'format': 'noctule-investigation', 'investigation': {}, 'entities': [[1]]},
+                   {'format': 'noctule-investigation', 'investigation': {}, 'links': [5]}):
         try:
             s2.import_(broken)
             raise AssertionError(f'import accepté : {broken}')

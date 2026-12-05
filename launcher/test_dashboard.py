@@ -31,7 +31,7 @@ tools = [{'name': 'A', 'cat': 'Email'}, {'name': 'B', 'cat': 'Email'}, {'name': 
          {'name': 'Tous', 'cat': 'Email', 'all': ['A']}]
 state = {'A': {'last_error': 'boom\nligne 2'}, 'B': {'enabled': False}, 'pid': {'last_error': ''}}
 with tempfile.TemporaryDirectory() as tmp:
-    store.DB_FILE = os.path.join(tmp, 'sonar.db')  # avant toute création de Store / App
+    store.DB_FILE = os.path.join(tmp, 'noctule.db')  # avant toute création de Store / App
     db = store.Store(store.DB_FILE)
     empty = dashboard.dashboard_stats(db, tools, state, today=today)
     assert empty['actives'] == 0 and empty['outils'] == 2 and empty['echecs'] == [('A', 'boom\nligne 2')], empty
