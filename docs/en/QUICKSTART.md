@@ -8,7 +8,7 @@ The screenshots in this guide are real but use sample data (`example.com`, `exam
 
 ## 1. Open Noctule
 
-The "Noctule" Desktop shortcut, `launcher\Noctule.bat` (Windows), `launcher/Noctule.command` (macOS) or "Noctule" in the applications menu (Linux). On first launch a 3-step guide appears; you can reopen it with the "Getting started guide" button on the dashboard.
+The "Noctule" Desktop shortcut, `launcher\Noctule.bat` (Windows), `launcher/Noctule.command` (macOS) or "Noctule" in the applications menu (Linux). On first launch a 3-step guide (type a target in the search bar, read the accounts found, Graph then Report) appears; you can reopen it with the "Getting started guide" button on the dashboard.
 
 ![Noctule dashboard](../images/dashboard.png)
 

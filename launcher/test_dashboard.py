@@ -132,6 +132,19 @@ with tempfile.TemporaryDirectory() as tmp:
     import assistant
     assert 'trouvaille' in assistant.context_text({'results': rows})
 
+    # --- archiver l'investigation active la désactive ; import d'un export archivé : visible (Archivées cochée)
+    ip.refresh()
+    ip._toggle_arch()
+    assert fake.active is None and db.get(inv)['archived'] == 1
+    arch_file = os.path.join(tempfile.mkdtemp(), 'arch.json')
+    db.export_file(inv, arch_file)
+    with mock.patch.object(pages.filedialog, 'askopenfilename', return_value=arch_file):
+        ip._import()
+    assert fake.active != inv and db.get(fake.active)['archived'] == 1 and ip.arch.get() and fake.active in ip.rows
+    db.archive(inv, False)
+    fake.active = inv
+    ip.arch.set(False)
+
     # --- paramètres : tous les champs présents, Avancé replié par défaut
     sp = pages.SettingsPage(root, fake)
     sp.pack()
@@ -143,6 +156,25 @@ with tempfile.TemporaryDirectory() as tmp:
     assert sp.advanced.winfo_manager() == 'pack'
     sp._toggle()
     assert not sp.advanced.winfo_manager()
+    assert {('ai', 'api_key'), ('ai', 'endpoint')} <= sp.ESSENTIAL
+    sp.show_advanced()
+    sp.show_advanced()  # idempotent
+    assert sp.advanced.winfo_manager() == 'pack'
+    sp._toggle()
+    # num_ctx entier positif et catalogue https:// uniquement : sinon erreur, rien d'écrit
+    wrote = []
+    with mock.patch.object(pages.settings, 'put', lambda *a, **k: wrote.append(a)), \
+            mock.patch.object(pages.messagebox, 'showerror') as err:
+        for key, bad in ((('ai', 'num_ctx'), 'abc'), (('ai', 'num_ctx'), '0'), (('plugins', 'catalog_url'), 'http://x.y')):
+            sp.vars[key].set(bad)
+            sp._save()
+            assert err.call_count and not wrote
+            err.reset_mock()
+            sp.vars[key].set('')
+        sp.vars['ai', 'num_ctx'].set('4096')
+        sp.vars['plugins', 'catalog_url'].set('https://x.y/c.json')
+        sp._save()
+        assert not err.called and ('ai', 'num_ctx', '4096') in wrote and sp.status.cget('text').startswith('Enregistré')
     for f in pages.settings.FIELDS:
         if f[3]:  # secrets : champ masqué
             assert sp.vars[f[0], f[1]].get() == ''
@@ -157,6 +189,7 @@ with tempfile.TemporaryDirectory() as tmp:
         nxt = [w for w in g.winfo_children()[2].winfo_children() if w.cget('text') in ('Suivant', 'Terminer')][0]
         nxt.invoke()
     assert titles[0].startswith('1.') and titles[-1].startswith('3.') and closed == [1], (titles, closed)
+    assert len(dashboard.STEPS) == 3 and 'barre de recherche' in dashboard.STEPS[0][1] and 'Assistant IA' in dashboard.STEPS[2][1]
     assert not g.winfo_exists()
     g = dashboard.guide(root, lambda: closed.append(2))
     [w for w in g.winfo_children()[2].winfo_children() if w.cget('text') == 'Passer'][0].invoke()
@@ -186,10 +219,11 @@ with tempfile.TemporaryDirectory() as tmp:
     [w for w in top.winfo_children()[2].winfo_children() if w.cget('text') == 'Passer'][0].invoke()
     assert puts == [('ui', 'onboarded', '1')], puts
     # recherche rapide : outils filtrés par type, saisie préremplie ; « Enrichir » ouvre l'enrichissement
+    saved_en = ol.plugins.is_enabled
     app.quick_var.set('jdoe@example.com')
     app.quick_search()
     assert app._tools_view and all(t['input'] == 'email' for t in app._tools_view)
-    assert app.fields[0][2].get() == 'jdoe@example.com' and 'email' in app.quick_lbl.cget('text')
+    assert app.fields[0][2].get() == 'jdoe@example.com' and 'e-mail' in app.quick_lbl.cget('text')
     ran = []
     app.run = lambda: ran.append(app.current['name'])
     app.quick_search(launch=True)
@@ -197,9 +231,44 @@ with tempfile.TemporaryDirectory() as tmp:
     app.quick_var.set('8.8.8.8')
     app.quick_search(launch=True)
     assert len(ran) == 1, ran  # IP : Nmap seul = scan actif, jamais lancé par Entrée
+    ol.plugins.is_enabled = lambda *a, **k: False
+    try:
+        app.quick_search()  # aucun outil : message clair, pas « 0 outil(s) »
+    finally:
+        ol.plugins.is_enabled = saved_en
+    assert app.quick_lbl.cget('text') == 'Type détecté : adresse IP ; aucun outil activé', app.quick_lbl.cget('text')
     app.quick_var.set('jdoe@example.com')
     app.quick_enrich()
     assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
     assert 'leakcheck' in app.pages['enrich'].mods
+    # catégorie sans bouton dans le menu : pas d'erreur ; aucun outil activé : panneau vidé, « Lancer » inactif
+    app.show('cat:Pseudo')
+    assert app.page_name == 'search' and app.current
+    saved = ol.plugins.is_enabled
+    ol.plugins.is_enabled = lambda *a, **k: False
+    try:
+        app.refresh_tools()
+    finally:
+        ol.plugins.is_enabled = saved
+    assert app.current is None and not app._tools_view and app.title_var.get() == ''
+    assert app.run_btn.instate(['disabled']) and app.install_btn.instate(['disabled'])
+    # mises à jour au démarrage : bandeau non bloquant (aucune boîte modale), vérification laissée désactivée
+    puts.clear()
+    ol.settings.get = lambda s, k, *a, **kw: '' if k == 'check' else '1'
+    with mock.patch.object(ol.messagebox, 'askyesno', side_effect=AssertionError('boîte modale')):
+        app.update_startup()
+    assert ('update', 'check', '0') in puts and 'Paramètres > Mises à jour' in app.notes[-1][2], (puts, app.notes[-1])
+    # « Voir dans le graphe » : sans investigation active, un message ; sinon page Graphe puis ajout des profils
+    got = []
+    app.active = None
+    app.links_to_graph()
+    assert app.notes[-1][2] == 'Aucune investigation active'
+    app.active = 'x'
+    app.pages['graph'] = type('G', (), {'add_profiles': lambda s: got.append('add'), 'pack': lambda *a, **k: None,
+                                        'pack_forget': lambda *a: None})()
+    with mock.patch.object(app, 'show', lambda n: got.append(n)):
+        app.links_to_graph()
+    assert got == ['graph', 'add'], got
+    assert 'double-clic' in app.links_var.get()
     app.destroy()
 print('TEST DASHBOARD OK')

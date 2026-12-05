@@ -1,5 +1,6 @@
 """Pages de l'interface : tableau de bord, investigations, rapports, paramètres (contrat : docs/ui-contract.md)."""
 import os
+import re
 import subprocess
 import threading
 import time
@@ -252,7 +253,7 @@ class InvestigationsPage(_Page):
         grid.pack(fill='x')
         grid.columnconfigure(1, weight=1)
         for r, (label, var, ex) in enumerate(((tr('Nom'), self.name, tr('Nom court, ex. : Dossier Dupont')),
-                                              (tr('Description'), self.desc, tr("Contexte de l'enquête en une phrase")),
+                                              (tr('Description'), self.desc, tr("Contexte de l'investigation en une phrase")),
                                               (tr('Cible'), None, ''),
                                               (tr("Cadre d'autorisation"), self.scope,
                                                tr('ex. : source publique, mandat du client, consentement écrit')))):
@@ -422,6 +423,8 @@ class InvestigationsPage(_Page):
         inv = _active(self.app)
         if inv:
             self.app.db.archive(inv['id'], not inv['archived'])
+            if not inv['archived']:  # archivée : plus d'investigation active (elle disparaît de la liste)
+                self.app.set_active(None)
             self.refresh()
 
     def _export(self):
@@ -471,7 +474,7 @@ class InvestigationsPage(_Page):
         for r, (key, label, ex) in enumerate((
                 ('name', tr('Nom'), tr('Nom court, ex. : Dossier Dupont')),
                 ('target', tr('Cible'), tr('ex. : jean@exemple.com, exemple.com, 93.184.216.34, jdoe42, Jean Dupont')),
-                ('description', tr('Description'), tr("Contexte de l'enquête en une phrase")),
+                ('description', tr('Description'), tr("Contexte de l'investigation en une phrase")),
                 ('scope', tr("Cadre d'autorisation"), tr('ex. : source publique, mandat du client, consentement écrit')))):
             ttk.Label(top, text=label).grid(row=r, column=0, sticky='w', padx=10, pady=4)
             vars_[key] = tk.StringVar()
@@ -505,6 +508,8 @@ class InvestigationsPage(_Page):
         except (ValueError, KeyError, OSError) as exc:  # JSONDecodeError est un ValueError
             messagebox.showerror(tr('Import'), tr('Fichier invalide : {v}', v=security.redact(str(exc), self.app.secrets())))
             return
+        if self.app.db.get(inv_id)['archived']:
+            self.arch.set(True)  # export archivé : on affiche les archivées pour qu'elle reste visible
         self.app.set_active(inv_id)
         self.refresh()
 
@@ -651,7 +656,7 @@ class ReportsPage(_Page):
 
 
 class SettingsPage(_Page):
-    ESSENTIAL = {('ui', 'lang'), ('ai', 'provider'), ('ai', 'model')}
+    ESSENTIAL = {('ui', 'lang'), ('ai', 'provider'), ('ai', 'model'), ('ai', 'api_key'), ('ai', 'endpoint')}
 
     def __init__(self, master, app):
         super().__init__(master, app, tr('Paramètres'))
@@ -666,8 +671,8 @@ class SettingsPage(_Page):
             grid.columnconfigure(1, weight=1)
             for r, (sec, key, label, secret) in enumerate(fields):
                 self._row(grid, r, sec, key, label, secret)
-        ttk.Label(essential, text=tr("anthropic = API Anthropic ; openai = API compatible OpenAI ; local = modèle local "
-                  "(Ollama, http://localhost:11434/v1). Désactivé si vide. Tout envoi vers un service externe "
+        ttk.Label(essential, text=tr("anthropic = Claude (Anthropic) ; openai = service compatible OpenAI ; local = Ollama sur ce PC "
+                  "(http://localhost:11434/v1, sans clé API). Désactivé si vide. Tout envoi vers un service externe "
                   "est confirmé avant."), style='Muted.TLabel', wraplength=720, justify='left').grid(
                       row=9, column=0, columnspan=4, sticky='w', pady=(2, 0))
         self.adv_btn = ttk.Button(self, text=tr('Avancé : clés API, adresses, dossiers (afficher)'), command=self._toggle)
@@ -716,6 +721,10 @@ class SettingsPage(_Page):
             link.grid(row=r, column=4, padx=(8, 0))
             link.bind('<Button-1>', lambda _e, u=settings.TERMS[sec]: webbrowser.open(u))
 
+    def show_advanced(self):
+        if not self.advanced.winfo_manager():
+            self._toggle()
+
     def _toggle(self):
         """Niveau « Avancé » replié par défaut ; tous les champs restent accessibles."""
         if self.advanced.winfo_manager():
@@ -737,6 +746,12 @@ class SettingsPage(_Page):
     def _save(self):
         restart = False
         try:
+            num = self.vars['ai', 'num_ctx'].get().strip()
+            if num and not (re.fullmatch('[0-9]+', num) and int(num) > 0):
+                raise ValueError(tr('La taille du contexte doit être un entier positif (ou vide).'))
+            url = self.vars['plugins', 'catalog_url'].get().strip()
+            if url and not url.lower().startswith('https://'):
+                raise ValueError(tr("L'adresse du catalogue doit commencer par https:// (ou rester vide)."))
             for sec, key, _label, secret in settings.FIELDS:
                 new = self.vars[sec, key].get().strip()
                 if (sec, key) == ('ui', 'lang'):  # vide = français ; pas d'écriture si rien ne change
