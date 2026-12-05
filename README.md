@@ -78,7 +78,7 @@ Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux
 - **Recherche par nom et prénom** : liens de recherche (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) et pseudos probables testés avec Sherlock et Maigret.
 - **« ★ Tous les outils »** : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés (avancement « Outil i/N » à l'écran ; la synthèse s'ouvre avec le bouton « Ouvrir la synthèse »).
 - **Dark web** : démarrage automatique de Tor (proxy SOCKS, port 9050) pour les outils concernés.
-- **Enrichissement passif**, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), LeakCheck public (noms des fuites seulement, sans clé), EmailRep (clé gratuite), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, DNS de l'email, profil GitHub, numéro de téléphone (hors ligne), DNS inverse, ASN, technologies web.
+- **Enrichissement passif**, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), LeakCheck public (noms des fuites seulement, sans clé), EmailRep (clé gratuite), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, DNS de l'email, profil GitHub, numéro de téléphone (hors ligne), DNS inverse, ASN, technologies web. Les mentions de source (HIBP, OpenStreetMap, ipinfo...) sont affichées en bas de la page Enrichissement ; les conditions de ces services s'appliquent.
 - **Gestionnaire d'outils** : état (installé, absent, système), version, installation des dépendances, plugins.
 - **Analyse** : corrélations automatiques (même pseudo sur plusieurs sites, email et pseudo, domaines...), suggestions à valider, analyse de plusieurs investigations par lots.
 - **Interface sombre** avec menu latéral, guide de démarrage au premier lancement, notifications non bloquantes.
@@ -92,14 +92,14 @@ Historique détaillé : [docs/CHANGELOG.md](docs/CHANGELOG.md) ; audit et feuill
 | Email | adresse email | Holehe, GitSint, Blackbird, user-scanner, Eyes, Zehef, h8mail |
 | Pseudo | nom d'utilisateur | Sherlock, Maigret, Blackbird, user-scanner, GitSint |
 | Nom / Prénom | nom et prénom | recherche web (liens), Sherlock et Maigret sur pseudos probables |
-| Réseaux sociaux | profil Instagram | Toutatis, yesitsme |
+| Réseaux sociaux | profil Instagram | Toutatis, yesitsme (désactivés par défaut, voir plus bas) |
 | Téléphone | numéro (un 06/07 français est converti en format international) | PhoneInfoga |
 | Domaine / Web | domaine, URL | xurlfind3r, robofinder, bbot (Docker) |
-| Réseau | adresse IP, domaine | Nmap, ngrok |
+| Réseau | adresse IP, domaine | Nmap (scan actif, confirmation demandée), ngrok |
 | Dark web | recherche sur Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus et d'autres (voir plus bas) |
-| Bibliothèques | à utiliser dans vos scripts | instagrapi, twint, socid-extractor, stem, torrequest |
+| Bibliothèques | à utiliser dans vos scripts | instagrapi (désactivé par défaut), twint, socid-extractor, stem, torrequest |
 
-La liste exacte, avec l'état de chaque outil, est dans les pages « Recherche » et « Outils » de l'application. En haut de « Recherche », une barre unique détecte le type de la saisie (e-mail, pseudo, téléphone, domaine, IP, URL, nom) et propose les outils adaptés ; Entrée lance aussitôt la série « Tous les outils » de ce type (jamais Nmap, scan actif) ; « Enrichir » envoie la même saisie à l'enrichissement.
+La liste exacte, avec l'état de chaque outil, est dans les pages « Recherche » et « Outils » de l'application. En haut de « Recherche », une barre unique détecte le type de la saisie (e-mail, pseudo, téléphone, domaine, IP, URL, nom) et propose les outils adaptés, en cartes sous la barre pendant la frappe (6 au plus ; un clic choisit l'outil sans le lancer) ; Entrée lance aussitôt la série « Tous les outils » de ce type (jamais Nmap, scan actif) ; « Enrichir » envoie la même saisie à l'enrichissement.
 
 ## Investigations
 
@@ -187,7 +187,7 @@ Les autres distributions Linux ne sont pas annoncées comme compatibles.
 
 ## Installation
 
-Chaque système a sa branche, sans les fichiers des autres (générées automatiquement depuis `main`, qui contient tout). Aucune version publiée pour le moment : on clone la branche (ou on télécharge son ZIP depuis GitHub).
+Chaque système a sa branche, sans les fichiers des autres (générées automatiquement depuis `main`, qui contient tout). On clone la branche (ou on télécharge son ZIP depuis GitHub) ; les versions publiées sont sur la [page des releases](https://github.com/amex-32/noctule/releases/latest).
 
 | Système | Clone | Guide pas à pas |
 |---|---|---|
@@ -280,11 +280,11 @@ models_dir =              ; local : dossier des modèles (vide = défaut d'Ollam
 api_key =
 ```
 
-Le `sessionid` Instagram (Toutatis, yesitsme) se met dans la section `[instagram]` de `config.ini`, de préférence d'un compte secondaire. Ne jamais publier ce fichier.
+Le `sessionid` Instagram (Toutatis, yesitsme) se met dans la section `[instagram]` de `config.ini`, de préférence d'un compte secondaire. Ne jamais publier ce fichier. Ces deux outils et instagrapi sont **désactivés par défaut** : Instagram refuse leurs appels et leur collecte est contraire aux conditions de Meta. Ils se réactivent dans la page « Outils ». À côté des clés HIBP, Shodan et EmailRep, un lien « Conditions » ouvre les conditions du service.
 
 ## Outils intégrés
 
-Les outils ne sont pas inclus dans ce dépôt : ce sont des projets tiers clonés dans `Tools/` par l'installateur.
+Les outils ne sont pas inclus dans ce dépôt : ce sont des projets tiers clonés dans `Tools/` par l'installateur. Licence et conditions de chacun : [THIRD_PARTY.md](THIRD_PARTY.md).
 
 | Outil | Dépôt d'origine |
 |---|---|
@@ -314,7 +314,7 @@ Dark web (dossier `Tools/DarkWeb/`) : OnionSearch, Darkdump, TorCrawl, TorBot, o
 
 Autres : ngrok (exposer un port local, compte ngrok requis) et Consensus (https://github.com/OSINT-Experts-Society/Consensus-OSINT, installé depuis `Tools/Consensus/` avec le bouton Consensus du tableau de bord, bloc « Outils externes »). Le bouton FOCA (https://github.com/ElevenPaths/FOCA, GPL-3.0, Windows, .NET 4.7.1 + SQL Server) lance `FOCA.exe` (réglage `[foca] path` ou `Tools/FOCA/`) ou ouvre la page officielle des versions : rien n'est téléchargé ni installé automatiquement. Les rapports de ces outils (dossier `Reports/`) s'importent dans une investigation (« Importer un résultat… ») : leur texte devient une donnée pour l'Assistant IA, jamais une instruction.
 
-Ajouter un outil sans modifier le code : [docs/plugins.md](docs/plugins.md).
+Ajouter un outil sans modifier le code : [docs/plugins.md](docs/plugins.md). Dans la page « Outils », le bouton « Ajouter depuis GitHub… » demande l'adresse du dépôt, le nom, la section, le type de saisie et la commande ; le bouton « Tutoriel » explique les étapes. Pas à pas : [docs/ajouter-un-outil.md](docs/ajouter-un-outil.md).
 
 ## Mise à jour
 
@@ -362,6 +362,9 @@ Cet outil est destiné à un usage éthique et légal uniquement : sur soi-même
 | FAQ | [docs/FAQ.md](docs/FAQ.md) |
 | Architecture | [docs/architecture.md](docs/architecture.md) |
 | Plugins | [docs/plugins.md](docs/plugins.md) |
+| Ajouter un outil | [docs/ajouter-un-outil.md](docs/ajouter-un-outil.md) |
+| Outils tiers (licences, conditions) | [THIRD_PARTY.md](THIRD_PARTY.md) |
+| Aspects légaux | [docs/LEGAL.md](docs/LEGAL.md) |
 | Contrat des pages | [docs/ui-contract.md](docs/ui-contract.md) |
 | Feuille de route | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Journal des versions | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
