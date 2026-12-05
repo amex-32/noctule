@@ -146,7 +146,6 @@ Examples of models offered for download (12 in total, full list in the guide):
 | `llama3.2:3b` | 2.0 GB | Modest PC, short summaries |
 | `mistral-nemo` | 7.1 GB | Writing, versatile |
 | `gemma3:12b` | 8.2 GB | Analysis, text and images |
-| `huihui_ai/foundation-sec-abliterated:8b` | 4.9 GB | Cybersecurity, **uncensored** (warning before download) |
 
 ![Local AI page](../images/local-ai.png)
 

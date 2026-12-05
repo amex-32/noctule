@@ -77,7 +77,10 @@ class EnrichPage(ttk.Frame):
         for conf, col in theme.CONF.items():
             self.tree.tag_configure(conf, foreground=col)
         self.tree.bind('<Double-1>', self.open_row)
-        frame.pack(fill='both', expand=True, padx=16, pady=(0, 14))
+        frame.pack(fill='both', expand=True, padx=16, pady=(0, 4))
+        # mentions exigées par les conditions des services (HIBP : CC BY 4.0 avec lien ; OSM ; ipinfo)
+        ttk.Label(self, text=tr("Sources : Have I Been Pwned (haveibeenpwned.com, CC BY 4.0) · Shodan · ipinfo.io · © les contributeurs d'OpenStreetMap · crt.sh · Internet Archive · URLScan · AlienVault OTX"), style='Muted.TLabel', wraplength=800,
+                  justify='left').pack(anchor='w', padx=16, pady=(0, 12))
 
     def refresh(self):
         if not self.var.get().strip() and self.app.active:
@@ -123,7 +126,7 @@ class EnrichPage(ttk.Frame):
         target = self.target
         services = '\n'.join(f"- {enrich.service_of(m, target)}" for m in chosen)
         if not messagebox.askyesno(tr('Confirmer l\'envoi'),
-                                   tr('Services qui seront contactés :\n{services}\n\nDonnée envoyée : {target}', services=services, target=target)):
+                                   tr("Services qui seront contactés :\n{services}\n\nDonnée envoyée : {target}\n\nEn lançant, tu acceptes les conditions d'utilisation de ces services (liens dans Paramètres et docs/LEGAL.md).", services=services, target=target)):
             return
         inv = self.app.ensure_investigation(target, 'Enrichissement')
         if inv is None:
