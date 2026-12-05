@@ -623,6 +623,8 @@ EN = {
     'Recherche rapide : e-mail, pseudo, téléphone, domaine, IP, URL ou nom complet': 'Quick search: e-mail, username, phone, domain, IP, URL or full name',
     'Type détecté : {v} ; {n} outil(s)': 'Detected type: {v}; {n} tool(s)',
     'Chercher': 'Search',
+    'Choisir': 'Choose',
+    '{n} autre(s) : cliquez sur Chercher pour tout voir': '{n} more: click Search to see them all',
     'Enrichir': 'Enrich',
     'Quels comptes semblent liés à cet e-mail ?': 'Which accounts seem linked to this e-mail?',
     'Trouve les points communs entre les sources.': 'Find the common points between the sources.',

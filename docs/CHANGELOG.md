@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Recherche : pendant la frappe, les outils adaptés à la cible s'affichent en cartes sous la barre (6 au plus) ; un clic choisit l'outil sans le lancer.
+- Windows : le logo de Noctule s'affiche dans la barre des tâches, au lieu de celui de Python.
 - Toutatis, yesitsme et instagrapi sont désactivés par défaut : Instagram refuse leurs appels, et leur collecte est contraire aux conditions de Meta. Ils se réactivent dans la page Outils.
 - Nmap demande une confirmation avant chaque scan, avec un rappel de la loi.
 - Enrichissement : mentions de source obligatoires (HIBP, OpenStreetMap, ipinfo...) en bas de la page ; la confirmation rappelle que les conditions des services s'appliquent.
