@@ -171,7 +171,7 @@ class GraphPage(ttk.Frame):
         super().__init__(master)
         self.app = app
         self.fonts = app.fonts
-        self.small = (self.fonts['base'][0], 8)
+        self.small = self.fonts['small']
         self.ents, self.lnks = {}, {}      # id -> ligne
         self.pos = {}                       # id -> (x, y) en coordonnées canvas
         self.node_r = {}                    # id -> rayon affiché (px), nœuds visibles
@@ -186,7 +186,7 @@ class GraphPage(ttk.Frame):
         self.last = (0, 0)
         self.moved = False
 
-        ttk.Label(self, text=tr("Graphe d'entités"), style='Title.TLabel').pack(anchor='w', padx=12, pady=(10, 4))
+        ttk.Label(self, text=tr("Graphe d'entités"), style='Title.TLabel').pack(anchor='w', padx=12, pady=(12, 4))
         bar = ttk.Frame(self)
         bar.pack(fill='x', padx=12)
         self.fc = {}
@@ -242,7 +242,7 @@ class GraphPage(ttk.Frame):
         self.btn_add = ttk.Button(cv, text=tr('Ajouter les profils trouvés'), command=self.add_profiles)
         self.btn_inv = ttk.Button(cv, text=tr('Ouvrir les investigations'), command=lambda: app.show('investigations'))
         ttk.Label(self, text=tr('Vert : fait vérifié · Orange : correspondance possible · Violet : hypothèse à vérifier'),
-                  style='Muted.TLabel').pack(anchor='w', padx=12, pady=6)
+                  style='Muted.TLabel').pack(anchor='w', padx=12, pady=8)
         self._build_side()
 
     # --- panneau latéral
@@ -255,44 +255,44 @@ class GraphPage(ttk.Frame):
         self.nb.add(a, text=tr('Ajouter'))
         self._build_link_tab(lk)
         self.v_kind, self.v_value, self.v_conf, self.v_src = (tk.StringVar() for _ in range(4))
-        ttk.Label(d, textvariable=self.v_kind, style='H2.TLabel').pack(anchor='w', padx=6, pady=(4, 0))
+        ttk.Label(d, textvariable=self.v_kind, style='H2.TLabel').pack(anchor='w', padx=8, pady=(4, 0))
         v_entry = ttk.Entry(d, textvariable=self.v_value, state='readonly')
-        v_entry.pack(fill='x', padx=6, pady=2)
+        v_entry.pack(fill='x', padx=8, pady=2)
         theme.hint(v_entry, tr('Cliquez une entité du graphe'))
         self.cb_conf = ttk.Combobox(d, textvariable=self.v_conf, values=store.CONFIDENCE, state='readonly')
-        self.cb_conf.pack(fill='x', padx=6, pady=2)
+        self.cb_conf.pack(fill='x', padx=8, pady=2)
         theme.hint(self.cb_conf, tr('Fiabilité : vérifié, possible ou hypothèse'))
         self.cb_conf.bind('<<ComboboxSelected>>', self._set_conf)
-        ttk.Label(d, textvariable=self.v_src, style='Muted.TLabel', wraplength=230).pack(anchor='w', padx=6)
+        ttk.Label(d, textvariable=self.v_src, style='Muted.TLabel', wraplength=230).pack(anchor='w', padx=8)
         self.note = tk.Text(d, height=3, width=24, wrap='word', font=self.small)
-        self.note.pack(fill='x', padx=6, pady=2)
+        self.note.pack(fill='x', padx=8, pady=2)
         theme.hint(self.note, tr("Note libre sur cette entité, ex. : où l'information a été trouvée"))
-        ttk.Button(d, text=tr('Enregistrer la note'), command=self._save_note).pack(fill='x', padx=6, pady=2)
+        ttk.Button(d, text=tr('Enregistrer la note'), command=self._save_note).pack(fill='x', padx=8, pady=2)
         ttk.Label(d, text=tr('Liens de cette entité (cliquez pour en choisir un) :'), style='Muted.TLabel',
-                  wraplength=230).pack(anchor='w', padx=6, pady=(4, 0))
+                  wraplength=230).pack(anchor='w', padx=8, pady=(4, 0))
         self.lb = tk.Listbox(d, height=4, font=self.small, exportselection=False)
-        self.lb.pack(fill='x', padx=6, pady=2)
+        self.lb.pack(fill='x', padx=8, pady=2)
         self.lb.bind('<<ListboxSelect>>', self._pick_link)
-        ttk.Button(d, text=tr('Supprimer le lien'), command=self._del_link).pack(fill='x', padx=6)
+        ttk.Button(d, text=tr('Supprimer le lien'), command=self._del_link).pack(fill='x', padx=8)
         self.btn_open = ttk.Button(d, text=tr('Ouvrir'), command=self._open)
-        self.btn_open.pack(fill='x', padx=6, pady=2)
-        ttk.Button(d, text=tr('Fusionner avec…'), command=self._merge).pack(fill='x', padx=6, pady=2)
+        self.btn_open.pack(fill='x', padx=8, pady=2)
+        ttk.Button(d, text=tr('Fusionner avec…'), command=self._merge).pack(fill='x', padx=8, pady=2)
         ttk.Button(d, text=tr("Supprimer l'entité"), style='Danger.TButton', command=self._del_ent).pack(
-            fill='x', padx=6, pady=(2, 6))
+            fill='x', padx=8, pady=(2, 8))
         self.a_kind, self.a_value, self.a_conf = tk.StringVar(value='pseudo'), tk.StringVar(), \
             tk.StringVar(value='hypothèse')
-        ttk.Combobox(a, textvariable=self.a_kind, values=KINDS).pack(fill='x', padx=6, pady=(4, 2))
+        ttk.Combobox(a, textvariable=self.a_kind, values=KINDS).pack(fill='x', padx=8, pady=(4, 2))
         a_entry = ttk.Entry(a, textvariable=self.a_value)
-        a_entry.pack(fill='x', padx=6, pady=2)
+        a_entry.pack(fill='x', padx=8, pady=2)
         theme.hint(a_entry, lambda: tr('ex. : {v}', v=KIND_EXAMPLES.get(self.a_kind.get(), '')))
         self.a_kind.trace_add('write', lambda *_: a_entry._hint.refresh())
         ttk.Combobox(a, textvariable=self.a_conf, values=store.CONFIDENCE, state='readonly').pack(
-            fill='x', padx=6, pady=2)
+            fill='x', padx=8, pady=2)
         self.a_note = tk.Text(a, height=2, width=24, wrap='word', font=self.small)
-        self.a_note.pack(fill='x', padx=6, pady=2)
+        self.a_note.pack(fill='x', padx=8, pady=2)
         theme.hint(self.a_note, tr('Note facultative : contexte, source de la trouvaille'))
         ttk.Button(a, text=tr('Ajouter'), style='Accent.TButton', command=self._add_entity).pack(
-            fill='x', padx=6, pady=(2, 6))
+            fill='x', padx=8, pady=(2, 8))
         self._fill_side()
 
     def _fill_side(self):
@@ -324,33 +324,33 @@ class GraphPage(ttk.Frame):
     # --- onglet « Lien » : origine, source, date, confiance, justification, historique
     def _build_link_tab(self, f):
         self.l_rel, self.l_meta, self.l_conf, self.l_relation = (tk.StringVar() for _ in range(4))
-        ttk.Label(f, textvariable=self.l_rel, style='H2.TLabel', wraplength=270).pack(anchor='w', padx=6, pady=(6, 0))
+        ttk.Label(f, textvariable=self.l_rel, style='H2.TLabel', wraplength=270).pack(anchor='w', padx=8, pady=(8, 0))
         ttk.Label(f, textvariable=self.l_meta, style='Muted.TLabel', wraplength=270, justify='left').pack(
-            anchor='w', padx=6)
-        ttk.Label(f, text=tr('Relation')).pack(anchor='w', padx=6)
+            anchor='w', padx=8)
+        ttk.Label(f, text=tr('Relation')).pack(anchor='w', padx=8)
         self.l_rel_e = ttk.Entry(f, textvariable=self.l_relation)
-        self.l_rel_e.pack(fill='x', padx=6, pady=2)
+        self.l_rel_e.pack(fill='x', padx=8, pady=2)
         theme.hint(self.l_rel_e, tr('ex. : utilise, appartient à, même personne que'))
         ends = ttk.Frame(f)
-        ends.pack(fill='x', padx=6, pady=2)
+        ends.pack(fill='x', padx=8, pady=2)
         self.btn_swap = ttk.Button(ends, text=tr('Inverser le sens'), command=self._swap_link)
         self.btn_swap.pack(side='left', fill='x', expand=True, padx=(0, 2))
         self.btn_ends = ttk.Button(ends, text=tr('Changer les entités…'), command=self._reattach)
         self.btn_ends.pack(side='left', fill='x', expand=True, padx=(2, 0))
         self.l_cb = ttk.Combobox(f, textvariable=self.l_conf, values=store.CONFIDENCE, state='readonly')
-        self.l_cb.pack(fill='x', padx=6, pady=2)
+        self.l_cb.pack(fill='x', padx=8, pady=2)
         theme.hint(self.l_cb, tr('Fiabilité : vérifié, possible ou hypothèse'))
-        ttk.Label(f, text=tr('Justification')).pack(anchor='w', padx=6)
+        ttk.Label(f, text=tr('Justification')).pack(anchor='w', padx=8)
         self.l_reason = tk.Text(f, height=4, width=28, wrap='word', font=self.small)
-        self.l_reason.pack(fill='x', padx=6, pady=2)
+        self.l_reason.pack(fill='x', padx=8, pady=2)
         theme.hint(self.l_reason, tr('Pourquoi ces deux éléments sont liés, ex. : même photo de profil'))
         self.btn_lsave = ttk.Button(f, text=tr('Enregistrer le lien'), command=self._save_link)
-        self.btn_lsave.pack(fill='x', padx=6, pady=2)
+        self.btn_lsave.pack(fill='x', padx=8, pady=2)
         self.btn_valid = ttk.Button(f, text=tr('Valider (hypothèse IA → possible)'), command=self._validate_link)
-        self.btn_valid.pack(fill='x', padx=6, pady=2)
-        ttk.Label(f, text=tr('Historique')).pack(anchor='w', padx=6)
+        self.btn_valid.pack(fill='x', padx=8, pady=2)
+        ttk.Label(f, text=tr('Historique')).pack(anchor='w', padx=8)
         self.l_hist = tk.Text(f, height=6, width=28, wrap='word', font=self.small, state='disabled')
-        self.l_hist.pack(fill='both', expand=True, padx=6, pady=(2, 6))
+        self.l_hist.pack(fill='both', expand=True, padx=8, pady=(2, 8))
         theme.hint(self.l_hist, tr('Modifications du lien, avec leur date'))
 
     def _fill_link(self):
@@ -426,7 +426,7 @@ class GraphPage(ttk.Frame):
         top.transient(self.winfo_toplevel())
         boxes = []  # sélection par position : deux libellés tronqués peuvent être identiques
         for text, cur in ((tr('De'), ln['src']), (tr('Vers'), ln['dst'])):
-            ttk.Label(top, text=text).pack(anchor='w', padx=12, pady=(10, 2))
+            ttk.Label(top, text=text).pack(anchor='w', padx=12, pady=(12, 2))
             box = ttk.Combobox(top, values=labels, state='readonly', width=50)
             box.pack(fill='x', padx=12)
             box.current(ids.index(cur))
@@ -739,7 +739,7 @@ class GraphPage(ttk.Frame):
                                "sont seulement signalées."), wraplength=640).pack(anchor='w', padx=12, pady=(12, 4))
         tree = ttk.Treeview(top, columns=('t', 'e', 'r'), show='headings', height=min(len(props), 14))
         for col, text, w in (('t', tr('Type'), 100), ('e', tr('Élément'), 300), ('r', tr('Raison'), 300)):
-            tree.heading(col, text=text)
+            tree.heading(col, text=text, anchor='w')
             tree.column(col, width=w)
         tree.pack(fill='both', expand=True, padx=12, pady=4)
         kinds = {'merge': tr('fusion'), 'relation': tr('relation'), 'confidence': tr('confiance'),

@@ -4,9 +4,11 @@ from tkinter import ttk, font
 
 from i18n import tr
 
-C = {'bg': '#16181d', 'panel': '#1e2128', 'field': '#262a33', 'border': '#333845', 'fg': '#e4e6eb',
-     'muted': '#8b93a3', 'accent': '#4c8dff', 'accent2': '#2f6fe0', 'link': '#6ea8ff', 'danger': '#e5534b',
-     'side': '#111318', 'select': '#2d3d5c'}
+C = {'bg': '#16181d', 'panel': '#1e2128', 'field': '#262a33', 'border': '#5c667b', 'fg': '#e4e6eb',
+     'muted': '#8b93a3', 'accent': '#4c8dff', 'accent2': '#2f6fe0', 'link': '#6ea8ff', 'danger': '#ff6b63',
+     'side': '#111318', 'select': '#252f48', 'thumb': '#3b4252', 'accent_hover': '#265bbd', 'danger_hover': '#33282c'}
+# espacements (px) : à utiliser pour padx/pady
+S = {'xs': 4, 'sm': 8, 'md': 12, 'lg': 16}
 # niveau de confiance -> couleur (graphe, badges)
 CONF = {'vérifié': '#3fb67a', 'possible': '#e0a43a', 'hypothèse': '#a28be0'}
 
@@ -15,14 +17,15 @@ def apply(root):
     base = font.nametofont('TkDefaultFont').actual('family')
     mono = 'Consolas' if root.tk.call('tk', 'windowingsystem') == 'win32' else 'Menlo' \
         if root.tk.call('tk', 'windowingsystem') == 'aqua' else 'DejaVu Sans Mono'
-    root.fonts = {'base': (base, 10), 'title': (base, 15, 'bold'), 'h2': (base, 11, 'bold'), 'mono': (mono, 9),
-                  'big': (base, 22, 'bold')}
+    root.fonts = {'base': (base, 10), 'small': (base, 9), 'title': (base, 16, 'bold'),
+                  'h2': (base, 12, 'bold'), 'mono': (mono, 10), 'big': (base, 24, 'bold')}
     root.configure(bg=C['bg'])
     s = ttk.Style(root)
     s.theme_use('clam')
     s.configure('.', background=C['bg'], foreground=C['fg'], fieldbackground=C['field'], bordercolor=C['border'],
                 lightcolor=C['border'], darkcolor=C['border'], troughcolor=C['panel'], insertcolor=C['fg'],
-                selectbackground=C['select'], selectforeground=C['fg'], font=root.fonts['base'])
+                selectbackground=C['select'], selectforeground=C['fg'], font=root.fonts['base'],
+                focuscolor=C['accent'])
     s.map('.', foreground=[('disabled', C['muted'])])
     s.configure('TFrame', background=C['bg'])
     s.configure('Panel.TFrame', background=C['panel'])
@@ -37,8 +40,9 @@ def apply(root):
     s.configure('TButton', background=C['field'], foreground=C['fg'], padding=(10, 4), borderwidth=1)
     s.map('TButton', background=[('disabled', C['panel']), ('active', C['border'])])
     s.configure('Accent.TButton', background=C['accent2'], foreground='#ffffff')
-    s.map('Accent.TButton', background=[('disabled', C['panel']), ('active', C['accent'])])
+    s.map('Accent.TButton', background=[('disabled', C['panel']), ('active', C['accent_hover'])])
     s.configure('Danger.TButton', foreground=C['danger'])
+    s.map('Danger.TButton', background=[('active', C['danger_hover'])], foreground=[('disabled', C['muted'])])
     s.configure('Side.TButton', background=C['side'], foreground=C['muted'], anchor='w', padding=(14, 7),
                 borderwidth=0, relief='flat')
     s.map('Side.TButton', background=[('active', C['panel'])], foreground=[('active', C['fg'])])
@@ -46,33 +50,51 @@ def apply(root):
                 borderwidth=0, relief='flat')
     s.map('SideOn.TButton', background=[('active', C['select'])])
     s.configure('TEntry', fieldbackground=C['field'], foreground=C['fg'], padding=4)
+    s.map('TEntry', bordercolor=[('focus', C['accent'])], lightcolor=[('focus', C['accent'])],
+          darkcolor=[('focus', C['accent'])])
     s.configure('TCombobox', fieldbackground=C['field'], background=C['field'], foreground=C['fg'],
                 arrowcolor=C['fg'])
-    s.map('TCombobox', fieldbackground=[('readonly', C['field'])], foreground=[('readonly', C['fg'])])
-    s.configure('TCheckbutton', background=C['bg'], foreground=C['fg'], indicatorbackground=C['field'])
-    s.map('TCheckbutton', background=[('active', C['bg'])], indicatorbackground=[('selected', C['accent'])])
-    s.configure('TRadiobutton', background=C['bg'], foreground=C['fg'], indicatorbackground=C['field'])
-    s.map('TRadiobutton', background=[('active', C['bg'])], indicatorbackground=[('selected', C['accent'])])
+    s.map('TCombobox', fieldbackground=[('readonly', C['field'])], foreground=[('readonly', C['fg'])],
+          bordercolor=[('focus', C['accent'])], lightcolor=[('focus', C['accent'])], darkcolor=[('focus', C['accent'])])
+    s.configure('TCheckbutton', background=C['bg'], foreground=C['fg'], indicatorbackground=C['field'], indicatorforeground=C['fg'],
+                upperbordercolor=C['border'], lowerbordercolor=C['border'])
+    s.map('TCheckbutton', background=[('active', C['bg'])], indicatorbackground=[('selected', C['accent'])],
+          upperbordercolor=[('focus', C['accent'])], lowerbordercolor=[('focus', C['accent'])])
+    s.configure('TRadiobutton', background=C['bg'], foreground=C['fg'], indicatorbackground=C['field'], indicatorforeground=C['fg'],
+                upperbordercolor=C['border'], lowerbordercolor=C['border'])
+    s.map('TRadiobutton', background=[('active', C['bg'])], indicatorbackground=[('selected', C['accent'])],
+          upperbordercolor=[('focus', C['accent'])], lowerbordercolor=[('focus', C['accent'])])
     s.configure('Treeview', background=C['panel'], fieldbackground=C['panel'], foreground=C['fg'], rowheight=24,
                 borderwidth=0)
     s.map('Treeview', background=[('selected', C['select'])], foreground=[('selected', C['fg'])])
-    s.configure('Treeview.Heading', background=C['field'], foreground=C['muted'], relief='flat')
+    s.configure('Treeview.Heading', background=C['field'], foreground=C['muted'], relief='flat', anchor='w')
     s.map('Treeview.Heading', background=[('active', C['border'])])
     s.configure('TNotebook', background=C['bg'], borderwidth=0)
     s.configure('TNotebook.Tab', background=C['panel'], foreground=C['muted'], padding=(12, 5))
     s.map('TNotebook.Tab', background=[('selected', C['field'])], foreground=[('selected', C['fg'])])
-    s.configure('TScrollbar', background=C['field'], arrowcolor=C['muted'], troughcolor=C['bg'])
+    # barre fine sans flèches
+    s.layout('Vertical.TScrollbar', [('Vertical.Scrollbar.trough', {'sticky': 'ns', 'children': [
+        ('Vertical.Scrollbar.thumb', {'expand': '1', 'sticky': 'nswe'})]})])
+    s.layout('Horizontal.TScrollbar', [('Horizontal.Scrollbar.trough', {'sticky': 'we', 'children': [
+        ('Horizontal.Scrollbar.thumb', {'expand': '1', 'sticky': 'nswe'})]})])
+    s.configure('TScrollbar', background=C['thumb'], troughcolor=C['bg'], bordercolor=C['bg'], lightcolor=C['thumb'],
+                darkcolor=C['thumb'], gripcount=0, width=10)
+    s.map('TScrollbar', background=[('active', C['border'])], lightcolor=[('active', C['border'])],
+          darkcolor=[('active', C['border'])])
     s.configure('TLabelframe', background=C['bg'], bordercolor=C['border'])
     s.configure('TLabelframe.Label', background=C['bg'], foreground=C['muted'])
     s.configure('TPanedwindow', background=C['bg'])
     # widgets tk classiques (Listbox, Text, Canvas, menus) : base d'options
     for k, v in (('*Listbox.background', C['panel']), ('*Listbox.foreground', C['fg']),
                  ('*Listbox.selectBackground', C['select']), ('*Listbox.selectForeground', C['fg']),
-                 ('*Listbox.highlightThickness', 0), ('*Listbox.borderWidth', 0),
+                 ('*Listbox.highlightThickness', 1), ('*Listbox.highlightBackground', C['border']),
+                 ('*Listbox.highlightColor', C['accent']), ('*Listbox.borderWidth', 0),
                  ('*Text.background', C['panel']), ('*Text.foreground', C['fg']),
                  ('*Text.insertBackground', C['fg']), ('*Text.selectBackground', C['select']),
-                 ('*Text.highlightThickness', 0), ('*Text.borderWidth', 0),
-                 ('*Canvas.background', C['bg']), ('*Canvas.highlightThickness', 0),
+                 ('*Text.highlightThickness', 1), ('*Text.highlightBackground', C['border']),
+                 ('*Text.highlightColor', C['accent']), ('*Text.borderWidth', 0),
+                 ('*Canvas.background', C['bg']), ('*Canvas.highlightThickness', 1), ('*Canvas.highlightBackground', C['border']),
+                 ('*Canvas.highlightColor', C['accent']),
                  ('*Menu.background', C['panel']), ('*Menu.foreground', C['fg']),
                  ('*TCombobox*Listbox.background', C['field']), ('*Toplevel.background', C['bg'])):
         root.option_add(k, v)
@@ -95,21 +117,21 @@ def text_dialog(root, title, intro, text, ok='Envoyer', cancel='Annuler'):
     top.title(title)
     top.geometry('760x520')
     top.transient(root)
-    ttk.Label(top, text=intro, wraplength=720, justify='left').pack(anchor='w', padx=12, pady=(12, 6))
+    ttk.Label(top, text=intro, wraplength=720, justify='left').pack(anchor='w', padx=S['md'], pady=(S['md'], S['sm']))
     frame, box = scrolled(top, tk.Text, wrap='word', font=root.fonts['mono'])
-    frame.pack(fill='both', expand=True, padx=12)
+    frame.pack(fill='both', expand=True, padx=S['md'])
     box.insert('1.0', text)
     box.configure(state='disabled')
     answer = {'v': False}
     btns = ttk.Frame(top)
-    btns.pack(anchor='e', padx=12, pady=10)
+    btns.pack(anchor='e', padx=S['md'], pady=S['md'])
 
     def done(v):
         answer['v'] = v
         top.destroy()
-    ttk.Button(btns, text=tr(cancel), command=lambda: done(False)).pack(side='right', padx=4)
+    ttk.Button(btns, text=tr(cancel), command=lambda: done(False)).pack(side='right', padx=S['xs'])
     if ok:
-        ttk.Button(btns, text=tr(ok), style='Accent.TButton', command=lambda: done(True)).pack(side='right', padx=4)
+        ttk.Button(btns, text=tr(ok), style='Accent.TButton', command=lambda: done(True)).pack(side='right', padx=S['xs'])
     top.bind('<Escape>', lambda e: done(False))
     top.grab_set()
     root.wait_window(top)
