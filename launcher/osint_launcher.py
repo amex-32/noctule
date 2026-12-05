@@ -67,6 +67,10 @@ CONSENT = (tr("Nouvelle investigation sur « {} ».\n\n"
            "Confirmes-tu agir dans un cadre légal : sur toi-même, avec l'autorisation explicite de la personne "
            "ou du propriétaire de la cible, ou dans le cadre d'une mission autorisée ?\n\n"
            "Ta réponse est enregistrée dans la chronologie de l'investigation."))
+ACTIVE_WARN = tr("Scan actif sur « {} » : l'outil contacte directement la cible.\n\n"
+                 "Scanner un système sans autorisation est puni par la loi (Code pénal, art. 323-1). "
+                 "Lance-le seulement sur un système qui t'appartient ou avec une autorisation écrite.\n\n"
+                 "Continuer ?")
 CONSENSUS_DIR = os.path.join(TOOLS_DIR, 'Consensus')  # paquet d'installation ; l'appli s'installe dans le profil
 CONSENSUS_CMD = os.path.join(os.path.expanduser('~'), '.local', 'share', 'consensus-app', 'bin',
                              'consensus.cmd' if WIN else 'consensus')
@@ -160,13 +164,15 @@ TOOLS = [
     {'name': 'Toutatis', 'cat': 'Réseaux sociaux', 'input': 'pseudo', 'folder': 'toutatis',
      'desc': "Instagram : infos d'un compte (email/téléphone masqués, ID, bio...). "
              "Nécessite le sessionid Instagram dans launcher\\config.ini. "
-             "ATTENTION (25/11/2026) : Instagram refuse les appels de l'outil, il répond « User not found » pour tout compte.",
+             "Désactivé par défaut : Instagram refuse ses appels depuis le 25/11/2026 et sa collecte automatisée "
+             "est contraire aux CGU de Meta.",
      'cmd': ['python', '-c', TOUTATIS, '-u', '{target}', '-s', '{ig_session}']},
     {'name': 'yesitsme', 'cat': 'Réseaux sociaux', 'input': 'name', 'extra': ['email_hint', 'phone_hint'],
      'folder': 'yesitsme',
      'desc': "Instagram : retrouve un compte à partir du nom + email et téléphone masqués. "
              "Nécessite le sessionid Instagram dans launcher\\config.ini. "
-             "ATTENTION (25/11/2026) : utilise la même API Instagram que Toutatis, actuellement refusée.",
+             "Désactivé par défaut : même API Instagram que Toutatis, refusée depuis le 25/11/2026, "
+             "et collecte contraire aux CGU de Meta.",
      'cmd': ['python', 'yesitsme.py', '-s', '{ig_session}', '-n', '{target}', '-e', '{target2}',
              '-p', '{target3}', '-t', '10']},
     {'name': 'PhoneInfoga', 'cat': 'Téléphone', 'input': 'phone', 'folder': 'phoneinfoga',
@@ -188,7 +194,7 @@ TOOLS = [
      'desc': "Ports ouverts et services d'une IP, d'une plage ou d'un domaine. "
              "Mode sans pilote (Npcap absent) : découverte via les ports courants.",
      'cmd': ['nmap', '--unprivileged', '-sT', '-sV', '-T4', '-PS21,22,53,80,135,443,445,3389,8006,8080',
-             '{target}']},
+             '{target}'], 'active': True},
     {'name': 'ngrok', 'cat': 'Réseau', 'input': 'port', 'folder': None,
      'desc': "Expose un port local sur Internet (nécessite un compte ngrok). Bouton Arrêter pour couper.",
      'cmd': ['ngrok', 'http', '{target}', '--log', 'stdout'], 'timeout': None},
@@ -233,7 +239,8 @@ TOOLS = [
     {'name': 'deepdarkCTI', 'cat': 'Dark web', 'folder': 'DarkWeb/deepdarkCTI',
      'desc': "Listes de sources (forums, marchés, canaux Telegram...) en fichiers Markdown."},
     {'name': 'instagrapi', 'cat': 'Bibliothèques', 'folder': 'instagrapi',
-     'desc': "Bibliothèque Python pour Instagram, à utiliser dans tes scripts."},
+     'desc': "Bibliothèque Python pour Instagram, à utiliser dans tes scripts. Désactivée par défaut : "
+             "collecte contraire aux CGU de Meta."},
     {'name': 'twint', 'cat': 'Bibliothèques', 'folder': 'twint',
      'desc': "Bibliothèque de scraping Twitter/X (projet archivé, peut ne plus fonctionner)."},
     {'name': 'socid-extractor', 'cat': 'Bibliothèques', 'folder': 'socid-extractor',
@@ -1072,6 +1079,8 @@ class App(tk.Tk):
             target = build_command(tool, raws)[2]
         except ValueError as exc:
             messagebox.showwarning(tr('Saisie'), str(exc))
+            return
+        if tool.get('active') and not messagebox.askyesno(tr('Scan actif'), ACTIVE_WARN.format(target), icon='warning'):
             return
         inv_id = self.ensure_investigation(target, tool['cat'])  # cadre légal confirmé à la 1re recherche
         if inv_id is None:

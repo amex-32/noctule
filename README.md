@@ -144,7 +144,6 @@ Exemples de modèles proposés au téléchargement (12 au total, liste complète
 | `llama3.2:3b` | 2,0 Go | PC modeste, résumés courts |
 | `mistral-nemo` | 7,1 Go | Rédaction, polyvalent |
 | `gemma3:12b` | 8,2 Go | Analyse, texte et images |
-| `huihui_ai/foundation-sec-abliterated:8b` | 4,9 Go | Cybersécurité, **sans restriction** (avertissement avant téléchargement) |
 
 ![Page IA locale](docs/images/local-ai.png)
 
