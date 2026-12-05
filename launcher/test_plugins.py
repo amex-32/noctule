@@ -263,4 +263,18 @@ finally:
 assert not pl.is_enabled({}, 'Toutatis') and pl.is_enabled({'Toutatis': {'enabled': True}}, 'Toutatis')
 assert pl.is_enabled({}, 'twint') and pl.is_enabled({}, 'Holehe')
 assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Nmap']  # confirmation avant chaque scan actif
+# « Ajouter depuis GitHub » : manifeste git construit depuis le formulaire, validé
+m = pl.manifest_from_repo('https://github.com/Exemple/Mon.Outil.git/', '', 'Email', 'email',
+                          'python main.py --mail "{target}" -o {outdir}', INPUTS, 'Desc')
+assert m['id'] == 'mon-outil' and m['folder'] == 'Mon.Outil' and m['name'] == 'Mon.Outil', m
+assert m['cmd'] == ['python', 'main.py', '--mail', '{target}', '-o', '{outdir}'] and m['description'] == 'Desc'
+assert m['install'] == {'git': 'https://github.com/Exemple/Mon.Outil'} and not pl.validate(m, INPUTS)
+for bad in (('http://github.com/a/b', 'python x.py {target}'), ('https://evil.com/a/b', 'python x.py {target}'),
+            ('https://github.com/a/b', 'python x.py'), ('https://github.com/a/b', 'python "x.py {target}'),
+            ('https://github.com/a/..', 'python x.py {target}'), ('https://github.com/a/b', 'cmd /c {target}')):
+    try:
+        pl.manifest_from_repo(bad[0], 'X', 'Email', 'email', bad[1], INPUTS)
+        raise AssertionError(f'accepté : {bad}')
+    except ValueError:
+        pass
 print('test_plugins OK')
