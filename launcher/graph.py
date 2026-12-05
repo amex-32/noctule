@@ -18,7 +18,7 @@ KIND_EXAMPLES = {'pseudo': 'jdoe42', 'email': 'jean@exemple.com', 'téléphone':
 KINDS = ('pseudo', 'email', 'téléphone', 'nom', 'profil', 'domaine', 'ip', 'organisation', 'adresse', 'autre')
 DASH = {'vérifié': (), 'possible': (6, 4), 'hypothèse': (2, 4)}
 MARGIN = 40
-CLUSTER_COLORS = ('#4f8cff', '#e06c75', '#56b6c2', '#d19a66', '#98c379', '#c678dd', '#e5c07b', '#7f8c8d')
+CLUSTER_COLORS = ('#6f8dff', '#ff7a90', '#8fe0ff', '#ff9e64', '#6fd3b0', '#d8d8d0', '#e08ad8', '#9aa0a6')
 EXPORT_FORMATS = (('JSON', '.json'), ('GraphML', '.graphml'), ('DOT (Graphviz)', '.dot'))
 _XML_BAD = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]')  # interdits en XML 1.0
 

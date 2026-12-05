@@ -870,7 +870,7 @@ class App(tk.Tk):
                                    highlightthickness=2, highlightbackground=theme.C['accent'])
         color = {'ok': theme.C['accent2'], 'error': theme.C['danger']}.get(level, theme.C['field'])
         # liseré d'accent (highlight, 4 côtés : Tk n'a pas de bordure par côté) ; texte sombre sur le rouge clair (contraste)
-        fg = {'ok': '#ffffff', 'error': theme.C['bg']}.get(level, theme.C['fg'])
+        fg = {'ok': theme.C['on_accent'], 'error': theme.C['bg']}.get(level, theme.C['fg'])
         self.banner.configure(text=text, bg=color, fg=fg)
         self.banner.place(relx=0, rely=1, relwidth=1, anchor='sw')
         self.banner.lift()
