@@ -12,18 +12,14 @@ from i18n import tr
 DAYS = 14
 
 STEPS = [
-    (tr('1. Créer une investigation'),
-     tr("Une investigation regroupe tout ce que vous trouvez sur une cible (email, pseudo, domaine...). "
-     "Ouvrez « Investigations », puis « Nouvelle » : donnez un nom et la cible. "
-     "N'enquêtez que sur ce que la loi et votre cadre vous permettent.")),
-    (tr('2. Lancer une recherche par catégorie'),
-     tr("Dans le menu de gauche, choisissez Email, Téléphone, Domaine / Web, IP / Réseau ou Dark web. "
-     "Noctule propose les outils adaptés : saisissez la cible et cliquez sur « Lancer ». "
-     "Les résultats rejoignent l'investigation active.")),
-    (tr('3. Générer un rapport'),
-     tr("Ouvrez « Rapports », choisissez le format et le modèle, puis générez. "
-     "Facultatif : l'Assistant IA (Paramètres, section Essentiel) peut résumer l'investigation ; "
-     "Noctule fonctionne très bien sans lui.")),
+    (tr('1. Saisir une cible'),
+     tr("Tapez un e-mail, un pseudo, un téléphone, un domaine ou une IP dans la barre de recherche rapide, "
+        "puis appuyez sur Entrée. Ne menez d'investigation que dans ce que la loi et votre cadre vous permettent.")),
+    (tr('2. Lire les comptes trouvés'),
+     tr("Les comptes et profils trouvés s'affichent dans la liste de résultats : double-cliquez pour les ouvrir.")),
+    (tr('3. Graphe puis Rapport'),
+     tr("Ouvrez « Graphe d'entités » pour relier ce que vous avez trouvé, puis « Rapports » pour générer le document. "
+        "L'IA est facultative : elle a sa propre page « Assistant IA ».")),
 ]
 
 

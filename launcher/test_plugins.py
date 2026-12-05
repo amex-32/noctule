@@ -259,4 +259,8 @@ except ValueError as exc:
     assert 'npx.cmd' in str(exc)
 finally:
     ol.resolve_exe = saved_resolve
+# outils Instagram : désactivés tant que l'utilisateur ne les active pas
+assert not pl.is_enabled({}, 'Toutatis') and pl.is_enabled({'Toutatis': {'enabled': True}}, 'Toutatis')
+assert pl.is_enabled({}, 'twint') and pl.is_enabled({}, 'Holehe')
+assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Nmap']  # confirmation avant chaque scan actif
 print('test_plugins OK')

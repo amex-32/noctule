@@ -76,7 +76,7 @@ Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux
 - **Lanceur d'outils** en 3 colonnes (usage, outil, saisie) ; validation de la saisie ; aperçu de la commande (secrets masqués) ; sortie en direct ; bouton « Arrêter » qui coupe l'outil et tous ses sous-processus ; arrêt automatique d'un outil bloqué après 30 minutes.
 - **Rapport PDF** par lancement dans `Reports/<cible>/`, horodaté ; si l'outil produit son propre PDF (Blackbird, Maigret, user-scanner), il est conservé.
 - **Recherche par nom et prénom** : liens de recherche (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) et pseudos probables testés avec Sherlock et Maigret.
-- **« ★ Tous les outils »** : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés.
+- **« ★ Tous les outils »** : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés (avancement « Outil i/N » à l'écran ; la synthèse s'ouvre avec le bouton « Ouvrir la synthèse »).
 - **Dark web** : démarrage automatique de Tor (proxy SOCKS, port 9050) pour les outils concernés.
 - **Enrichissement passif**, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), LeakCheck public (noms des fuites seulement, sans clé), EmailRep (clé gratuite), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, DNS de l'email, profil GitHub, numéro de téléphone (hors ligne), DNS inverse, ASN, technologies web.
 - **Gestionnaire d'outils** : état (installé, absent, système), version, installation des dépendances, plugins.
@@ -144,7 +144,6 @@ Exemples de modèles proposés au téléchargement (12 au total, liste complète
 | `llama3.2:3b` | 2,0 Go | PC modeste, résumés courts |
 | `mistral-nemo` | 7,1 Go | Rédaction, polyvalent |
 | `gemma3:12b` | 8,2 Go | Analyse, texte et images |
-| `huihui_ai/foundation-sec-abliterated:8b` | 4,9 Go | Cybersécurité, **sans restriction** (avertissement avant téléchargement) |
 
 ![Page IA locale](docs/images/local-ai.png)
 
@@ -319,7 +318,7 @@ Ajouter un outil sans modifier le code : [docs/plugins.md](docs/plugins.md).
 
 ## Mise à jour
 
-Mise à jour intégrée : au premier lancement, Noctule demande s'il peut vérifier les nouvelles versions au démarrage (il lit seulement le numéro de la dernière release sur GitHub ; aucune donnée d'enquête n'est envoyée). Si une version est disponible, il propose de l'installer ; rien n'est installé sans votre accord. Bouton « Vérifier maintenant » et réglage dans **Paramètres → Mises à jour**. Copie Git : `git pull --ff-only` (refusé si vous avez modifié des fichiers). Copie issue d'une archive : l'archive officielle de votre système est téléchargée depuis GitHub, vérifiée puis copiée par-dessus ; les fichiers remplacés sont sauvegardés dans `Data/updates/`. Redémarrez ensuite Noctule.
+Mise à jour intégrée : la vérification au démarrage est désactivée par défaut ; un bandeau au premier lancement indique où l'activer (**Paramètres → Mises à jour**). Une fois activée, Noctule lit seulement le numéro de la dernière release sur GitHub ; aucune donnée d'investigation n'est envoyée). Si une version est disponible, il propose de l'installer ; rien n'est installé sans votre accord. Bouton « Vérifier maintenant » et réglage dans **Paramètres → Mises à jour**. Copie Git : `git pull --ff-only` (refusé si vous avez modifié des fichiers). Copie issue d'une archive : l'archive officielle de votre système est téléchargée depuis GitHub, vérifiée puis copiée par-dessus ; les fichiers remplacés sont sauvegardés dans `Data/updates/`. Redémarrez ensuite Noctule.
 
 À la main : sauvegarder `Data/` et `Reports/`, puis `git pull` (ou extraire la nouvelle archive par-dessus), relancer l'installateur (les outils présents sont sautés) et redémarrer Noctule : les migrations de la base s'appliquent seules. `launcher/config.ini`, `Data/` et `Reports/` ne sont jamais écrasés. Détail : [FAQ](docs/FAQ.md#comment-mettre-noctule-à-jour). Désinstallation : [FAQ](docs/FAQ.md#comment-désinstaller-noctule).
 

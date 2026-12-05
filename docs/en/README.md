@@ -78,7 +78,7 @@ Real-world verification: only **Windows** is tested locally by the author. Linux
 - **Tool launcher** with 3 columns (use case, tool, input); input validation; command preview (secrets masked); live output; a "Stop" button that kills the tool and all its subprocesses; automatic stop of a stuck tool after 30 minutes.
 - **PDF report** per run in `Reports/<target>/`, timestamped; if the tool produces its own PDF (Blackbird, Maigret, user-scanner), it is kept.
 - **First name / last name search**: search links (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) and likely usernames tested with Sherlock and Maigret.
-- **"★ All tools"**: runs every tool of a section one after the other, then writes a PDF summary with all the links found.
+- **"★ All tools"**: runs every tool of a section one after the other, then writes a PDF summary with all the links found (progress "Tool i/N" on screen; open the summary with the "Open the summary" button).
 - **Dark web**: automatic start of Tor (SOCKS proxy, port 9050) for the tools that need it.
 - **Passive enrichment**, started only after confirmation and with no scanning: DNS (Cloudflare DoH), RDAP, crt.sh certificates, Wayback Machine, Have I Been Pwned and Shodan (API key), OpenStreetMap Nominatim, email DNS, GitHub profile, phone number (offline), reverse DNS, ASN, web technologies.
 - **Tool manager**: status (installed, missing, system), version, dependency installation, plugins.
@@ -146,7 +146,6 @@ Examples of models offered for download (12 in total, full list in the guide):
 | `llama3.2:3b` | 2.0 GB | Modest PC, short summaries |
 | `mistral-nemo` | 7.1 GB | Writing, versatile |
 | `gemma3:12b` | 8.2 GB | Analysis, text and images |
-| `huihui_ai/foundation-sec-abliterated:8b` | 4.9 GB | Cybersecurity, **uncensored** (warning before download) |
 
 ![Local AI page](../images/local-ai.png)
 
@@ -325,7 +324,7 @@ Adding a tool without changing the code: [plugins.md](plugins.md).
 
 ## Updating
 
-Built-in updates: on first launch, Noctule asks whether it may check for new versions at startup (it only reads the latest release number on GitHub; no investigation data is sent). If a version is available, it offers to install it; nothing is installed without your consent. **Check now** button and setting in **Settings → Updates**. Git copy: `git pull --ff-only` (refused if you changed files). Archive copy: your system's official archive is downloaded from GitHub, checked, then copied over; replaced files are backed up in `Data/updates/`. Then restart Noctule.
+Built-in updates: checking at startup is off by default; a banner on first launch says where to turn it on (**Settings → Updates**). Once enabled, Noctule only reads the latest release number on GitHub (no investigation data is sent). If a version is available, it offers to install it; nothing is installed without your consent. **Check now** button and setting in **Settings → Updates**. Git copy: `git pull --ff-only` (refused if you changed files). Archive copy: your system's official archive is downloaded from GitHub, checked, then copied over; replaced files are backed up in `Data/updates/`. Then restart Noctule.
 
 By hand: back up `Data/` and `Reports/`, then `git pull` (or extract the new archive over the old one), run the installer again (tools already present are skipped) and restart Noctule: database migrations apply on their own. `launcher/config.ini`, `Data/` and `Reports/` are never overwritten. Detail: [FAQ](FAQ.md#how-do-i-update-noctule). Uninstalling: [FAQ](FAQ.md#how-do-i-uninstall-noctule).
 

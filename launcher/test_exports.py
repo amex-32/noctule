@@ -149,4 +149,12 @@ with tempfile.TemporaryDirectory() as tmp:
         sneaky = os.path.join(tmp, '..', os.path.basename(out), 'x.png')
         assert exports._images({'reports': [{'path': ext}, {'path': sneaky}]}) == []
         assert '<img' not in exports._html(dict(D3, reports=[{'ts': 'x', 'tool': 'T', 'path': ext}]))
+# valeur de 300 caractères sans espace : le PDF ne plante pas (colonnes bornées, cellules à la ligne)
+with tempfile.TemporaryDirectory() as tmp:
+    big = 'http://x.y/' + 'a' * 300
+    DL = json.loads(json.dumps(DATA2))
+    DL['entities'][0]['value'], DL['entities'][0]['source'] = big, big
+    DL['links'][0]['reason'], DL['links'][0]['source'] = big, big
+    for tpl in ('complet', 'technique'):
+        assert open(exports.write(DL, 'pdf', os.path.join(tmp, f'l_{tpl}.pdf'), template=tpl), 'rb').read(4) == b'%PDF'
 print('OK - exports phase 15')

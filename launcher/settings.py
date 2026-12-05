@@ -14,7 +14,7 @@ FIELDS = [
     ('hibp', 'api_key', 'Have I Been Pwned : clé API', True),
     ('shodan', 'api_key', 'Shodan : clé API', True),
     ('emailrep', 'api_key', 'EmailRep : clé API (gratuite)', True),
-    ('ai', 'provider', 'Assistant : fournisseur (anthropic, openai, local ou vide)', False),
+    ('ai', 'provider', 'Assistant : fournisseur (vide = désactivé)', False),
     ('ai', 'model', 'Assistant : modèle (vide = défaut)', False),
     ('ai', 'endpoint', 'Assistant : adresse du service (vide = défaut)', False),
     ('ai', 'plan_model', "IA locale : modèle léger pour choisir les actions de l'agent (vide = même modèle)", False),
@@ -27,6 +27,9 @@ FIELDS = [
     ('foca', 'path', 'FOCA : chemin de FOCA.exe (vide = Tools/FOCA)', False),
     ('plugins', 'catalog_url', 'Plugins : adresse du catalogue (https, vide = catalogue local)', False),
 ]
+# conditions d'utilisation à lire avant d'utiliser une clé (lien affiché à côté du champ)
+TERMS = {'hibp': 'https://haveibeenpwned.com/TermsOfUse', 'shodan': 'https://account.shodan.io/legal/terms',
+         'emailrep': 'https://sublimesecurity.com/terms'}
 
 
 def get(section, key, path=None):
