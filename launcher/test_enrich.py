@@ -66,6 +66,17 @@ def fake(url, headers):
             return b'{"success": false, "error": "Too many requests"}'
         return json.dumps({'success': True, 'found': 2, 'fields': ['username', 'password'],
                            'sources': [{'name': 'Adobe.com', 'date': '2013-10'}, {'name': 'X', 'date': ''}]}).encode()
+    if 'internetdb.shodan.io' in url:
+        if '10.9.9.9' in url:
+            raise http(404)
+        return json.dumps({'ports': [443, 22], 'vulns': ['CVE-2023-1234'], 'cpes': ['cpe:/a:nginx:nginx'],
+                           'hostnames': ['h.example.com'], 'tags': ['cloud']}).encode()
+    if 'hudsonrock' in url:
+        if 'clean' in url:
+            return b'{"stealers": []}'
+        assert ('search-by-email?email=' in url) or ('search-by-username?username=' in url)
+        return json.dumps({'stealers': [{'date_compromised': '2026-10-28T18:04:40.000Z', 'operating_system': 'Windows 10',
+                                         'total_user_services': 12, 'total_corporate_services': 1, 'ip': '104.28.***.**'}]}).encode()
     if 'shodan' in url:
         return json.dumps({'ports': [443, 80], 'org': 'Org X', 'country_name': 'France', 'hostnames': ['h.example.com'],
                            'data': [{'port': 80, 'product': 'nginx'}]}).encode()
@@ -95,7 +106,7 @@ assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
 assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech']
-assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns']
+assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
 assert 'data_breach' in r[0]['detail'] and not any(x['value'] == 'never' for x in r)
@@ -172,8 +183,8 @@ import urllib.parse as up
 assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' and kind_of('a') == 'address'
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') != 'phone' and kind_of('fe80::1%eth0') != 'ip'
-assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github'] and modules_for('+33612345678') == ['phone']
-assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn']
+assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock'] and modules_for('+33612345678') == ['phone']
+assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
 DNS13 = {
@@ -253,6 +264,15 @@ assert run('phone', '+1 202 555 0100', None, nonet)[1]['value'].startswith('Éta
 assert run('phone', '+212612345678', None, nonet)[1]['value'] == 'Maroc'
 assert len(run('phone', '+999 123 456 78', None, nonet)) == 1  # indicatif inconnu : normalisation seule
 assert enrich.MODULES['phone']['service'] == 'aucun (hors ligne)'
+
+# InternetDB et Hudson Rock (sans clé)
+r = check('internetdb', '1.2.3.4', minimum=5)
+assert {'port', 'alerte', 'service', 'domaine'} <= {x['kind'] for x in r} and any('CVE-2023-1234' == x['value'] for x in r)
+assert run('internetdb', '10.9.9.9', None, fake) == []
+r = check('hudsonrock', 'a@b.fr')
+assert r[0]['kind'] == 'fuite' and '2026-10-28' in r[0]['value'] and '104.28.***' in r[0]['detail']
+check('hudsonrock', 'jdoe42')
+assert run('hudsonrock', 'clean@b.fr', None, fake) == []
 err(lambda: run('phone', 'example.com', None, nonet))
 
 r = chk('ptr', '1.2.3.4')
