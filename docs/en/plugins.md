@@ -2,6 +2,7 @@
 
 A plugin adds a tool to Noctule without changing the code: a JSON file (the manifest) in `noctule/plugins/<id>.json`.
 Managed from the **Tools** page (install, update, enable, approve, catalog).
+The easiest way: the **Add from GitHub…** button, explained step by step in [add-a-tool.md](add-a-tool.md).
 
 ## Manifest
 
