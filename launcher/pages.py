@@ -745,7 +745,7 @@ class SettingsPage(_Page):
             messagebox.showerror(tr('Paramètres'), str(exc))
             return
         self.refresh()
-        self.status.configure(text=tr('Enregistré. Redémarrez Sonar pour appliquer la langue.') if restart
+        self.status.configure(text=tr('Enregistré. Redémarrez Noctule pour appliquer la langue.') if restart
                               else tr('Enregistré'))
 
     def _clear(self, sec, key):

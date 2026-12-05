@@ -260,7 +260,7 @@ finally:
     rr.REPORT_DIR = orig_dir
 
 # journal : secret masqué, trace d'erreur comprise
-log_file = os.path.join(tempfile.mkdtemp(), 'logs', 'sonar.log')
+log_file = os.path.join(tempfile.mkdtemp(), 'logs', 'noctule.log')
 lg = security.setup_log(log_file, lambda: ['SECRETCOOKIE42'])
 try:
     raise RuntimeError('échec avec SECRETCOOKIE42')
@@ -275,7 +275,7 @@ assert 'SECRETCOOKIE42' not in text and security.MASK in text and 'RuntimeError'
 
 # --- investigations (SQLite)
 import store
-db = store.Store(os.path.join(tempfile.mkdtemp(), 'sonar.db'))
+db = store.Store(os.path.join(tempfile.mkdtemp(), 'noctule.db'))
 a = db.create('Enquête A', 'jdupont92', categories='Pseudo', scope='autorisé')
 assert db.by_target('jdupont92')['id'] == a
 db.add_results(a, 'Sherlock', ['https://x.com/j', 'https://y.com/j', 'https://x.com/j'])

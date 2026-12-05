@@ -501,7 +501,7 @@ class LocalAIPage(ttk.Frame):
             return self.her.pack_forget()
         self.her.pack(fill='x', padx=16, pady=(8, 0), after=self.eng_bar)
         note = tr("Heretic ne répond pas aux questions : il retire les refus d'un modèle Hugging Face et l'enregistre "
-                  "dans un dossier. Sonar l'utilise ensuite via « Importer dans Ollama… ».")
+                  "dans un dossier. Noctule l'utilise ensuite via « Importer dans Ollama… ».")
         if e == 'heretic':
             note += ' ' + tr("Sans Ollama, servez ce dossier avec un serveur local compatible OpenAI et réglez l'assistant "
                              "sur le fournisseur openai avec une adresse http://localhost:…")
@@ -664,7 +664,7 @@ class LocalAIPage(ttk.Frame):
         self._app_dir_warning(self.state.get('app_dir', ''))
         if local_ai.WIN and messagebox.askyesno(tr('Dossier des modèles'), (
                 tr("Enregistrer aussi ce dossier dans la variable Windows OLLAMA_MODELS de votre compte ?\n"
-                "Ollama l'utilisera même lancé hors de Sonar (au démarrage de Windows). Pas besoin des droits "
+                "Ollama l'utilisera même lancé hors de Noctule (au démarrage de Windows). Pas besoin des droits "
                 "administrateur."))):
             try:
                 local_ai.remember_models_dir(path)

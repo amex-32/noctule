@@ -6,10 +6,10 @@ _lang = None
 
 
 def language():
-    """Langue courante : variable SONAR_LANG, sinon [ui] lang de config.ini, sinon « fr »."""
+    """Langue courante : variable NOCTULE_LANG, sinon [ui] lang de config.ini, sinon « fr »."""
     global _lang
     if _lang is None:
-        code = os.environ.get('SONAR_LANG', '')
+        code = os.environ.get('NOCTULE_LANG', '')
         if not code:
             try:
                 import settings

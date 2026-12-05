@@ -1,16 +1,16 @@
 # Démarrage rapide
 
-Objectif : réaliser une première investigation en quelques minutes. Sonar doit déjà être installé ([Windows](installation/windows.md), [Linux](installation/linux.md), [macOS](installation/macos.md)).
+Objectif : réaliser une première investigation en quelques minutes. Noctule doit déjà être installé ([Windows](installation/windows.md), [Linux](installation/linux.md), [macOS](installation/macos.md)).
 
 Les captures d'écran de ce guide sont réelles mais utilisent des données fictives (`example.com`, `example.org`, `203.0.113.x`, `demo_user`).
 
-**Règle d'or : n'utilisez que des cibles qui vous appartiennent ou pour lesquelles vous avez une autorisation explicite.** Sonar vous le demande à la création de chaque investigation et enregistre votre réponse.
+**Règle d'or : n'utilisez que des cibles qui vous appartiennent ou pour lesquelles vous avez une autorisation explicite.** Noctule vous le demande à la création de chaque investigation et enregistre votre réponse.
 
-## 1. Ouvrir Sonar
+## 1. Ouvrir Noctule
 
-Raccourci « Sonar » du Bureau, `launcher\Sonar.bat` (Windows), `launcher/Sonar.command` (macOS) ou « Sonar » dans le menu des applications (Linux). Au premier lancement, un guide en 3 étapes s'affiche ; il se rouvre avec le bouton « Guide de démarrage » du tableau de bord.
+Raccourci « Noctule » du Bureau, `launcher\Noctule.bat` (Windows), `launcher/Noctule.command` (macOS) ou « Noctule » dans le menu des applications (Linux). Au premier lancement, un guide en 3 étapes s'affiche ; il se rouvre avec le bouton « Guide de démarrage » du tableau de bord.
 
-![Tableau de bord de Sonar](images/dashboard.png)
+![Tableau de bord de Noctule](images/dashboard.png)
 
 Le menu de gauche donne accès à toutes les pages : Tableau de bord, Investigations, Graphe d'entités, Recherche, accès directs (Email, Téléphone, Domaine / Web, IP / Réseau, Dark web), Enrichissement, Outils, Rapports, IA locale, Assistant IA, Paramètres.
 
@@ -19,13 +19,13 @@ Le menu de gauche donne accès à toutes les pages : Tableau de bord, Investigat
 Une investigation regroupe tout ce qui concerne une cible : chronologie, résultats, entités, rapports. Deux façons de la créer :
 
 - page **Investigations** > **Nouvelle** ;
-- ou en lançant simplement un outil sur une cible : Sonar crée l'investigation et demande de **confirmer le cadre légal**. Votre réponse est enregistrée dans la chronologie.
+- ou en lançant simplement un outil sur une cible : Noctule crée l'investigation et demande de **confirmer le cadre légal**. Votre réponse est enregistrée dans la chronologie.
 
 ![Page Investigations](images/investigations.png)
 
 ## 3. Choisir une cible autorisée
 
-Une cible peut être un domaine (`example.com`), un pseudo (`demo_user`), un email, un numéro de téléphone, une adresse IP. Pour un premier essai, prenez votre propre domaine ou pseudo. Sonar valide le format saisi selon le type d'outil.
+Une cible peut être un domaine (`example.com`), un pseudo (`demo_user`), un email, un numéro de téléphone, une adresse IP. Pour un premier essai, prenez votre propre domaine ou pseudo. Noctule valide le format saisi selon le type d'outil.
 
 ## 4. Sélectionner une catégorie
 
@@ -55,7 +55,7 @@ Page **Graphe d'entités** : cliquer sur **Ajouter les profils trouvés** pour i
 
 ## 9. Utiliser l'assistant IA (facultatif)
 
-L'IA est désactivée par défaut. Pour l'activer sans rien envoyer à l'extérieur : page **IA locale** (voir [IA locale](installation/local-ai.md)). Ensuite, page **Assistant IA** : discussion, suggestions (à valider avant d'entrer dans le graphe), analyse par lots. Les corrélations automatiques fonctionnent sans IA. Avec une IA externe, Sonar montre ce qui sera envoyé et demande confirmation à chaque fois.
+L'IA est désactivée par défaut. Pour l'activer sans rien envoyer à l'extérieur : page **IA locale** (voir [IA locale](installation/local-ai.md)). Ensuite, page **Assistant IA** : discussion, suggestions (à valider avant d'entrer dans le graphe), analyse par lots. Les corrélations automatiques fonctionnent sans IA. Avec une IA externe, Noctule montre ce qui sera envoyé et demande confirmation à chaque fois.
 
 ## 10. Générer un rapport
 
@@ -67,4 +67,4 @@ Page **Rapports** : choisir le format (PDF, HTML, JSON, CSV) et le modèle (Comp
 
 - Sauvegarder une investigation : bouton « Exporter (JSON) » ([FAQ](FAQ.md#comment-sauvegarder-une-investigation)).
 - Un problème : [FAQ et dépannage](FAQ.md).
-- Étendre Sonar avec un outil : [plugins](plugins.md).
+- Étendre Noctule avec un outil : [plugins](plugins.md).

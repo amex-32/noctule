@@ -1,4 +1,4 @@
-"""Assistant d'analyse optionnel pour Sonar (stdlib uniquement, HTTP brut)."""
+"""Assistant d'analyse optionnel pour Noctule (stdlib uniquement, HTTP brut)."""
 import json
 import re
 import urllib.error

@@ -36,5 +36,5 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Extrait de Data/logs/sonar.log (relu, sans secret) / Log excerpt (reviewed, no secrets)
+      label: Extrait de Data/logs/noctule.log (relu, sans secret) / Log excerpt (reviewed, no secrets)
       render: text

@@ -198,15 +198,15 @@ def install_plan():
     """Méthode d'installation officielle pour ce système."""
     if WIN:
         return {'kind': 'installer', 'url': WIN_INSTALLER,
-                'text': tr("Sonar télécharge l'installateur officiel d'Ollama (ollama.com), vérifie sa signature "
+                'text': tr("Noctule télécharge l'installateur officiel d'Ollama (ollama.com), vérifie sa signature "
                         "numérique, puis le lance. L'installation se fait dans votre dossier utilisateur.")}
     if MAC:
         return {'kind': 'app', 'url': MAC_ZIP,
-                'text': tr("Sonar télécharge l'application officielle Ollama (ollama.com), vérifie sa signature "
+                'text': tr("Noctule télécharge l'application officielle Ollama (ollama.com), vérifie sa signature "
                         "Apple, l'installe dans votre dossier Applications personnel puis l'ouvre.")}
     return {'kind': 'script', 'url': 'https://ollama.com/install.sh', 'command': LINUX_SCRIPT,
             'text': tr("Sur Linux, le script officiel d'Ollama installe un service système : il demande le mot de "
-                    "passe administrateur (sudo). Sonar ouvre un terminal avec la commande officielle ; "
+                    "passe administrateur (sudo). Noctule ouvre un terminal avec la commande officielle ; "
                     "tapez votre mot de passe quand il est demandé.")}
 
 
@@ -267,10 +267,10 @@ def parse_authenticode(out):
 
 
 def verify_windows(path):
-    ps = ('$s = Get-AuthenticodeSignature -LiteralPath $env:SONAR_FILE; '
+    ps = ('$s = Get-AuthenticodeSignature -LiteralPath $env:NOCTULE_FILE; '
           'Write-Output ($s.Status.ToString() + "|" + $s.SignerCertificate.Subject)')
     r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps], capture_output=True,
-                       text=True, timeout=60, env={**os.environ, 'SONAR_FILE': path}, creationflags=NO_WINDOW)
+                       text=True, timeout=60, env={**os.environ, 'NOCTULE_FILE': path}, creationflags=NO_WINDOW)
     return parse_authenticode(r.stdout)
 
 
@@ -289,7 +289,7 @@ def install(progress=None, cancel=None, home=''):
     plan = install_plan()
     if plan['kind'] not in ('installer', 'app'):
         raise OllamaError(tr('Installation automatique indisponible sur ce système.'))
-    work = tempfile.mkdtemp(prefix='sonar-ollama-')
+    work = tempfile.mkdtemp(prefix='noctule-ollama-')
     try:
         return _install(plan, work, progress, cancel, home)
     finally:  # shortcut: l'installateur Windows en cours est verrouillé et reste dans %TEMP% ; tout le reste est supprimé
@@ -335,7 +335,7 @@ def models_dir(chosen='', home=''):
 
 def app_models_dir(db=''):
     """Réglage « Model location » de l'application Ollama (Windows), prioritaire sur OLLAMA_MODELS ; '' si absent.
-    Lecture seule : Sonar ne modifie jamais ce fichier."""
+    Lecture seule : Noctule ne modifie jamais ce fichier."""
     import sqlite3
     db = db or os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Ollama', 'db.sqlite')
     if not os.path.isfile(db):
@@ -466,7 +466,7 @@ def check_models_dir(path):
         raise OllamaError(tr('Choisissez un dossier, pas un fichier.'))
     try:
         os.makedirs(path, exist_ok=True)
-        probe = os.path.join(path, '.sonar-write-test')
+        probe = os.path.join(path, '.noctule-write-test')
         with open(probe, 'w') as f:
             f.write('ok')
         os.remove(probe)

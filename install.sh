@@ -103,19 +103,19 @@ done
 if [ -z "$ONLY" ] && ! command -v nmap >/dev/null 2>&1; then
     echo "Nmap : brew install nmap tor (macOS)  ou  apt install nmap tor python3-tk (Debian/Ubuntu)"
 fi
-# Linux : entrée « Sonar » dans le menu des applications (les gestionnaires de fichiers n'exécutent plus les .sh au double-clic)
+# Linux : entrée « Noctule » dans le menu des applications (les gestionnaires de fichiers n'exécutent plus les .sh au double-clic)
 if [ "$OS" = linux ] && [ -z "$ONLY" ]; then
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-    mkdir -p "$apps" && cat > "$apps/sonar.desktop" <<EOF
+    mkdir -p "$apps" && cat > "$apps/noctule.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Sonar
-Exec="$ROOT/launcher/sonar.sh"
+Name=Noctule
+Exec="$ROOT/launcher/noctule.sh"
 Icon=$ROOT/launcher/icon.png
 Terminal=false
 Categories=Utility;
 EOF
-    echo "Menu des applications : « Sonar » ajouté."
+    echo "Menu des applications : « Noctule » ajouté."
 fi
 
 # raccourci sur le Bureau, avec le logo (question posée seulement dans un terminal)
@@ -125,10 +125,10 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
         desk="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
         if [ "$(uname -s)" = Darwin ]; then
             # applet AppleScript (osacompile) : une .app « maison » autour d'un script shell ne se lance pas toujours depuis le Finder
-            app="$desk/Sonar.app"
+            app="$desk/Noctule.app"
             rm -rf "$app"
-            # chemin complet de python3 : lancée depuis le Finder, l'app n'a pas le PATH du terminal ; erreurs dans launcher/sonar.log
-            osacompile -o "$app" -e "do shell script \"cd \" & quoted form of \"$ROOT/launcher\" & \" && \" & quoted form of \"$(command -v python3)\" & \" osint_launcher.py > sonar.log 2>&1 &\""
+            # chemin complet de python3 : lancée depuis le Finder, l'app n'a pas le PATH du terminal ; erreurs dans launcher/noctule.log
+            osacompile -o "$app" -e "do shell script \"cd \" & quoted form of \"$ROOT/launcher\" & \" && \" & quoted form of \"$(command -v python3)\" & \" osint_launcher.py > noctule.log 2>&1 &\""
             # l'icône du catalogue Assets.car (CFBundleIconName) passe avant applet.icns : on la retire
             rm -f "$app/Contents/Resources/Assets.car"
             /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "$app/Contents/Info.plist" 2>/dev/null
@@ -136,11 +136,11 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
             codesign --force --deep -s - "$app" 2>/dev/null   # re-signe après modification du bundle
             touch "$app"
         else
-            mkdir -p "$desk" && cp "$apps/sonar.desktop" "$desk/" && chmod +x "$desk/sonar.desktop"
+            mkdir -p "$desk" && cp "$apps/noctule.desktop" "$desk/" && chmod +x "$desk/noctule.desktop"
             # GNOME : autorise le lancement sans passer par « Autoriser le lancement »
-            command -v gio >/dev/null 2>&1 && gio set "$desk/sonar.desktop" metadata::trusted true 2>/dev/null
+            command -v gio >/dev/null 2>&1 && gio set "$desk/noctule.desktop" metadata::trusted true 2>/dev/null
         fi
-        echo "Raccourci « Sonar » créé sur le Bureau." ;;
+        echo "Raccourci « Noctule » créé sur le Bureau." ;;
     esac
 fi
 if [ -n "$FAILED" ]; then echo "Échecs :$FAILED" >&2; exit 1; fi

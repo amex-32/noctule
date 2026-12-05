@@ -1,4 +1,4 @@
-"""Plugins : un manifeste JSON par outil dans sonar/plugins/<id>.json.
+"""Plugins : un manifeste JSON par outil dans noctule/plugins/<id>.json.
 Un plugin n'est lançable que s'il est valide, approuvé (sha256 du manifeste) et activé.
 Aucun code de plugin n'est exécuté ici : installation et mise à jour renvoient seulement une commande,
 que l'interface montre et fait confirmer. Aucun réseau hors fetch_catalog (appelé sur clic)."""
@@ -30,7 +30,7 @@ SHELLS = ('cmd', 'powershell', 'pwsh', 'sh', 'bash', 'zsh', 'wsl', 'wscript', 'c
           'regsvr32', 'msiexec', 'node', 'perl', 'ruby', 'php', 'py', 'pythonw')  # pas d'interpréteur en cmd[0]
 # scripts lancés via cmd.exe (.bat/.cmd : la cible y serait réinterprétée, ex. « & ») ou via un hôte de script
 SCRIPT_EXT = ('.bat', '.cmd', '.com', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.hta', '.lnk', '.scr', '.msi')
-# noms réservés : fichiers de Sonar dans plugins/ et périphériques Windows
+# noms réservés : fichiers de Noctule dans plugins/ et périphériques Windows
 RESERVED_IDS = {'state', 'catalog', 'con', 'prn', 'aux', 'nul'} | {f'{d}{i}' for d in ('com', 'lpt') for i in range(10)}
 KEYS = {'id', 'name', 'description', 'category', 'version', 'input', 'extra', 'folder', 'cmd', 'timeout',
         'outputs', 'dependencies', 'install', 'terms', 'source', 'license'}
@@ -194,7 +194,7 @@ def load_all(inputs, base=None, reserved=()):
     return [load_file(os.path.join(base, n), inputs, reserved=reserved) for n in names]
 
 
-# --- état (sonar/plugins/state.json)
+# --- état (noctule/plugins/state.json)
 def load_state(base=None):
     try:
         with open(os.path.join(base or PLUGINS_DIR, STATE_NAME), encoding='utf-8') as f:
@@ -388,7 +388,7 @@ def fetch_catalog(url, inputs, timeout=15):
         raise ValueError(f"URL refusée : https sur {', '.join(CATALOG_HOSTS)} seulement.")
     opener = urllib.request.build_opener(_SameHosts)
     try:
-        with opener.open(urllib.request.Request(url, headers={'User-Agent': 'Sonar'}), timeout=timeout) as r:
+        with opener.open(urllib.request.Request(url, headers={'User-Agent': 'Noctule'}), timeout=timeout) as r:
             raw = r.read(MAX_CATALOG + 1)
     except (urllib.error.URLError, OSError) as exc:
         raise ValueError(f'Téléchargement impossible : {exc}') from exc

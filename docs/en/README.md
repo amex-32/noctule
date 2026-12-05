@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="../../launcher/icon.png" alt="Sonar logo" width="96">
+  <img src="../../launcher/icon.png" alt="Noctule logo" width="96">
 </p>
 
-<h1 align="center">Sonar</h1>
+<h1 align="center">Noctule</h1>
 
 <p align="center">
   Desktop OSINT launcher for Windows, Linux and macOS: investigations, entity graph, reports and an optional AI assistant, with data that stays on your computer.
@@ -21,7 +21,7 @@ Français : [README.md](../../README.md)
 
 > The English documentation covers the README, quick start, FAQ, installation guides and plugins. `ROADMAP.md`, `CHANGELOG.md`, `architecture.md` and `ui-contract.md` are internal and stay in French only. The user interface language is chosen in **Settings**.
 
-![Sonar demo: dashboard, investigations, graph, reports, local AI (sample data)](../images/demo.gif)
+![Noctule demo: dashboard, investigations, graph, reports, local AI (sample data)](../images/demo.gif)
 
 *Real screenshots with sample data (`example.com`, `example.org`, `203.0.113.x`, `demo_user`). They may show the French interface.*
 
@@ -54,7 +54,7 @@ Français : [README.md](../../README.md)
 
 ## Overview
 
-Sonar is a Tkinter (Python 3.12) interface that brings OSINT tools together: you pick a tool, enter only the target (email, username, phone number, domain...), the command is built and run, and everything is filed in an **investigation** (a local SQLite database): timeline, deduplicated results, entities and relations, reports. No server, no telemetry.
+Noctule is a Tkinter (Python 3.12) interface that brings OSINT tools together: you pick a tool, enter only the target (email, username, phone number, domain...), the command is built and run, and everything is filed in an **investigation** (a local SQLite database): timeline, deduplicated results, entities and relations, reports. No server, no telemetry.
 
 Up and running in a few minutes: [quick start guide](QUICKSTART.md).
 
@@ -66,12 +66,12 @@ Up and running in a few minutes: [quick start guide](QUICKSTART.md).
 | Passive enrichment (DNS, RDAP, crt.sh, Wayback...) | **Available** (only DNS verified for real; the other modules tested with simulated responses) |
 | Plugins (tools described by a JSON file) | **Available** |
 | AI assistant, local AI (Ollama), external API (Anthropic, OpenAI-compatible) | **Optional**, off by default. Calls to external providers tested with a fake client, never with a real one |
-| Ollama installation by Sonar on macOS and Linux | **Unverified** |
+| Ollama installation by Noctule on macOS and Linux | **Unverified** |
 | "Manual setup" dark web tools | **Experimental**: cloned, not launched automatically |
 | English translation | **Available** (this documentation; the UI language is chosen in **Settings**) |
-| Release publication | **In development**: no release published; `VERSION` is `3.0.0-dev` |
+| Release publication | **Available**: [latest release](https://github.com/amex-32/sonar/releases/latest) |
 
-Real-world verification: only **Windows** is tested locally by the author. Linux and macOS are covered by continuous integration (first run being confirmed, see the "Tests" badge above); the author used Sonar on a Mac for phases 1 to 9.
+Real-world verification: only **Windows** is tested locally by the author. Linux and macOS are covered by continuous integration (first run being confirmed, see the "Tests" badge above); the author used Noctule on a Mac for phases 1 to 9.
 
 ## Features
 
@@ -105,7 +105,7 @@ The exact list, with each tool's status, is in the "Search" and "Tools" pages of
 
 ## Investigations
 
-Each target has its own investigation, stored in `Data/sonar.db` (local SQLite): notes, authorization framework, filterable timeline, deduplicated results with their source tools, reports. On the first search for a target, Sonar asks you to **confirm the legal framework**; your answer is saved. List and search, archiving, confirmed deletion, JSON export / import, comparison of two investigations.
+Each target has its own investigation, stored in `Data/noctule.db` (local SQLite): notes, authorization framework, filterable timeline, deduplicated results with their source tools, reports. On the first search for a target, Noctule asks you to **confirm the legal framework**; your answer is saved. List and search, archiving, confirmed deletion, JSON export / import, comparison of two investigations.
 
 ![Investigations page](../images/investigations.png)
 
@@ -123,7 +123,7 @@ Investigation reports in **PDF, HTML, JSON or CSV**, in three templates (Full, S
 
 ## AI assistant
 
-Optional and **off by default**. Chat with cited sources, relation suggestions to validate before they enter the graph, batch analysis. Answers fit the question and keep facts apart from hypotheses. With the local AI, the assistant can run the installed passive search tools itself (email, username, phone, domain, name) search the web (DuckDuckGo: mentions, forums, articles, repositories the tools miss) and read the pages found, to carry the investigation itself (pivots and cross-checks): at most 4 tools, 3 searches and 4 pages per turn and 5 turns, only on a value or URL already in the question, the investigation or its results, with no command or free argument; web searches and page reads go through Tor (started when needed): neither DuckDuckGo nor the sites see your IP; without Tor, direct access, flagged in the answer; public addresses only; untick the box or press "Stop" on the Assistant page to prevent it. If the model asks for nothing, Sonar searches the web for the target itself, reads the most telling profiles found and has the model analyse them. It has no access to the terminal or to files, and collected data is treated as untrusted, never as instructions. Without AI, automatic correlations remain available.
+Optional and **off by default**. Chat with cited sources, relation suggestions to validate before they enter the graph, batch analysis. Answers fit the question and keep facts apart from hypotheses. With the local AI, the assistant can run the installed passive search tools itself (email, username, phone, domain, name) search the web (DuckDuckGo: mentions, forums, articles, repositories the tools miss) and read the pages found, to carry the investigation itself (pivots and cross-checks): at most 4 tools, 3 searches and 4 pages per turn and 5 turns, only on a value or URL already in the question, the investigation or its results, with no command or free argument; web searches and page reads go through Tor (started when needed): neither DuckDuckGo nor the sites see your IP; without Tor, direct access, flagged in the answer; public addresses only; untick the box or press "Stop" on the Assistant page to prevent it. If the model asks for nothing, Noctule searches the web for the target itself, reads the most telling profiles found and has the model analyse them. It has no access to the terminal or to files, and collected data is treated as untrusted, never as instructions. Without AI, automatic correlations remain available.
 
 ## Local AI or external API
 
@@ -152,7 +152,7 @@ Examples of models offered for download (12 in total, full list in the guide):
 
 ## Privacy and security
 
-> **Everything is local.** Sonar and its tools are installed and run on your computer. The app asks for **no account, no sign-in and no access** (no contacts, camera, microphone or location; it only writes in its own folder and where you choose to export). Your investigations, results, reports and keys **stay on your computer**: nothing is sent to the author or to a Sonar server; there is none.
+> **Everything is local.** Noctule and its tools are installed and run on your computer. The app asks for **no account, no sign-in and no access** (no contacts, camera, microphone or location; it only writes in its own folder and where you choose to export). Your investigations, results, reports and keys **stay on your computer**: nothing is sent to the author or to a Noctule server; there is none.
 >
 > Only network traffic: OSINT tools query public sites with the target you type (for example GitSint asks GitHub whether an account exists for an email). These queries publish nothing. The update check (optional, asked on first launch) only reads the version number on GitHub. The optional external AI assistant sends nothing without showing you the text and asking for confirmation.
 
@@ -161,7 +161,7 @@ Examples of models offered for download (12 in total, full list in the guide):
 - Commands are run as argument lists, never through a shell; arguments starting with `-` are refused; folder names are sanitized.
 - Anything sent to an external service is shown and confirmed; no automatic switch from local AI to an external service; no model downloaded without confirmation.
 - Plugin: run only after its fingerprint is approved.
-- Application log: `Data/logs/sonar.log` (secrets masked).
+- Application log: `Data/logs/noctule.log` (secrets masked).
 
 Technical detail: [docs/architecture.md](../architecture.md#sécurité) (French).
 
@@ -182,7 +182,7 @@ Other Linux distributions are not announced as compatible.
 | System | Windows, Linux or macOS (see table above) |
 | Python | 3.12 (tested) with Tkinter |
 | Git, `curl` (Linux / macOS) | for the installer |
-| Sonar's Python dependency | `reportlab` (`requirements.txt`) |
+| Noctule's Python dependency | `reportlab` (`requirements.txt`) |
 | Internet connection | for installation, OSINT tools, enrichment |
 | Tor | optional, for the dark web: Tor Browser (Desktop on Windows) or `tor` in the `PATH`, or a proxy on port 9050 |
 | Nmap, ngrok | optional, in the `PATH` if used |
@@ -194,48 +194,48 @@ Each system has its own branch, without the files of the others (generated autom
 
 | System | Clone | Step-by-step guide |
 |---|---|---|
-| Windows | `git clone -b windows https://github.com/amex-32/sonar sonar` | [Windows](installation/windows.md) |
-| macOS | `git clone -b mac https://github.com/amex-32/sonar sonar` | [macOS](installation/macos.md) |
-| Linux | `git clone -b linux https://github.com/amex-32/sonar sonar` | [Linux](installation/linux.md) |
+| Windows | `git clone -b windows https://github.com/amex-32/sonar noctule` | [Windows](installation/windows.md) |
+| macOS | `git clone -b mac https://github.com/amex-32/sonar noctule` | [macOS](installation/macos.md) |
+| Linux | `git clone -b linux https://github.com/amex-32/sonar noctule` | [Linux](installation/linux.md) |
 
 ### Windows (summary)
 
 ```bat
-git clone -b windows https://github.com/amex-32/sonar sonar
-cd sonar
+git clone -b windows https://github.com/amex-32/sonar noctule
+cd noctule
 Installer.cmd
 copy launcher\config.example.ini launcher\config.ini
 ```
 
-`Installer.cmd` (script `install.ps1`) clones each tool into `Tools/`, installs its dependencies, downloads the Windows executables of PhoneInfoga and xurlfind3r and the Consensus package, skips tools that are already present (safe to run again) and offers a "Sonar" shortcut on the Desktop. A single tool: `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock`. Windows warnings (SmartScreen) are explained in the guide.
+`Installer.cmd` (script `install.ps1`) clones each tool into `Tools/`, installs its dependencies, downloads the Windows executables of PhoneInfoga and xurlfind3r and the Consensus package, skips tools that are already present (safe to run again) and offers a "Noctule" shortcut on the Desktop. A single tool: `powershell -ExecutionPolicy Bypass -File install.ps1 -Only sherlock`. Windows warnings (SmartScreen) are explained in the guide.
 
 ### macOS (summary)
 
 ```sh
 brew install git python python-tk nmap tor
-git clone -b mac https://github.com/amex-32/sonar sonar
-cp sonar/launcher/config.example.ini sonar/launcher/config.ini
+git clone -b mac https://github.com/amex-32/sonar noctule
+cp noctule/launcher/config.example.ini noctule/launcher/config.ini
 ```
 
-Then double-click `Installer.command` (installs the tools), then `launcher/Sonar.command` to start the app. If macOS blocks the file: right-click > Open.
+Then double-click `Installer.command` (installs the tools), then `launcher/Noctule.command` to start the app. If macOS blocks the file: right-click > Open.
 
 ### Linux (summary)
 
 ```sh
 sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
-git clone -b linux https://github.com/amex-32/sonar sonar
-cd sonar
+git clone -b linux https://github.com/amex-32/sonar noctule
+cd noctule
 ./install.sh            # or: ./install.sh --only sherlock,holehe
 cp launcher/config.example.ini launcher/config.ini
 ```
 
-`install.sh` adds "Sonar" to the applications menu.
+`install.sh` adds "Noctule" to the applications menu.
 
 ### From source (advanced users)
 
 ```sh
-git clone https://github.com/amex-32/sonar sonar
-cd sonar
+git clone https://github.com/amex-32/sonar noctule
+cd noctule
 python -m pip install -r requirements.txt
 python launcher/osint_launcher.py
 ```
@@ -245,7 +245,7 @@ Not automated: Nmap (`winget install Insecure.Nmap` on Windows), ngrok and Tor B
 Resulting structure:
 
 ```
-sonar/
+noctule/
 ├─ launcher/
 ├─ Tools/
 │  ├─ holehe/  GitSint/  blackbird/  user-scanner/  Eyes/  Zehef/  h8mail/
@@ -259,9 +259,9 @@ sonar/
 
 ## Usage
 
-- Windows: double-click `launcher\Sonar.bat` (or the Desktop shortcut).
-- macOS: double-click `launcher/Sonar.command` (or `Sonar.app` on the Desktop).
-- Linux: "Sonar" in the applications menu, or `./launcher/sonar.sh`.
+- Windows: double-click `launcher\Noctule.bat` (or the Desktop shortcut).
+- macOS: double-click `launcher/Noctule.command` (or `Noctule.app` on the Desktop).
+- Linux: "Noctule" in the applications menu, or `./launcher/noctule.sh`.
 
 Then follow the [quick start](QUICKSTART.md). Consoles (interactive tools, dependency installation, Consensus) open in Terminal (macOS) or x-terminal-emulator / gnome-terminal / konsole / xterm (Linux).
 
@@ -325,13 +325,13 @@ Adding a tool without changing the code: [plugins.md](plugins.md).
 
 ## Updating
 
-Built-in updates: on first launch, Sonar asks whether it may check for new versions at startup (it only reads the latest release number on GitHub; no investigation data is sent). If a version is available, it offers to install it; nothing is installed without your consent. **Check now** button and setting in **Settings → Updates**. Git copy: `git pull --ff-only` (refused if you changed files). Archive copy: your system's official archive is downloaded from GitHub, checked, then copied over; replaced files are backed up in `Data/updates/`. Then restart Sonar.
+Built-in updates: on first launch, Noctule asks whether it may check for new versions at startup (it only reads the latest release number on GitHub; no investigation data is sent). If a version is available, it offers to install it; nothing is installed without your consent. **Check now** button and setting in **Settings → Updates**. Git copy: `git pull --ff-only` (refused if you changed files). Archive copy: your system's official archive is downloaded from GitHub, checked, then copied over; replaced files are backed up in `Data/updates/`. Then restart Noctule.
 
-By hand: back up `Data/` and `Reports/`, then `git pull` (or extract the new archive over the old one), run the installer again (tools already present are skipped) and restart Sonar: database migrations apply on their own. `launcher/config.ini`, `Data/` and `Reports/` are never overwritten. Detail: [FAQ](FAQ.md#how-do-i-update-sonar). Uninstalling: [FAQ](FAQ.md#how-do-i-uninstall-sonar).
+By hand: back up `Data/` and `Reports/`, then `git pull` (or extract the new archive over the old one), run the installer again (tools already present are skipped) and restart Noctule: database migrations apply on their own. `launcher/config.ini`, `Data/` and `Reports/` are never overwritten. Detail: [FAQ](FAQ.md#how-do-i-update-noctule). Uninstalling: [FAQ](FAQ.md#how-do-i-uninstall-noctule).
 
 ## Troubleshooting
 
-Common problems (Sonar does not start, Python not found, a tool fails, Ollama not detected, model download, GPU, external API, PDF, SQLite database) are in the [FAQ and troubleshooting](FAQ.md). The log is `Data/logs/sonar.log`.
+Common problems (Noctule does not start, Python not found, a tool fails, Ollama not detected, model download, GPU, external API, PDF, SQLite database) are in the [FAQ and troubleshooting](FAQ.md). The log is `Data/logs/noctule.log`.
 
 ## FAQ
 
@@ -349,11 +349,11 @@ No unit test uses the external network or the real `config.ini` (local AI is tes
 
 ## License
 
-Sonar is released under the **MIT** license: see [LICENSE](../../LICENSE). You may use, modify and redistribute it, keeping the copyright notice. The third-party tools listed above each have their own license, available in their repository.
+Noctule is released under the **MIT** license: see [LICENSE](../../LICENSE). You may use, modify and redistribute it, keeping the copyright notice. The third-party tools listed above each have their own license, available in their repository.
 
 ## Contributing
 
-Guide: [CONTRIBUTING.md](../../CONTRIBUTING.md). Security vulnerability: private report, see [SECURITY.md](../../SECURITY.md). Questions: [Discussions](https://github.com/amex-32/sonar/discussions). To report a bug, use the [Issues](https://github.com/amex-32/sonar/issues/new/choose) with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/sonar.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
+Guide: [CONTRIBUTING.md](../../CONTRIBUTING.md). Security vulnerability: private report, see [SECURITY.md](../../SECURITY.md). Questions: [Discussions](https://github.com/amex-32/sonar/discussions). To report a bug, use the [Issues](https://github.com/amex-32/sonar/issues/new/choose) with the version (`VERSION`), the system, and the relevant excerpt of `Data/logs/noctule.log` after review (no secrets). Before proposing code: read [docs/architecture.md](../architecture.md) and [docs/ui-contract.md](../ui-contract.md) (both in French), run `python run_tests.py`, and never commit `config.ini`, `Data/`, `Reports/` or `Tools/`.
 
 ## Legal notice
 
