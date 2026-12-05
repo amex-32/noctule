@@ -253,7 +253,7 @@ class InvestigationsPage(_Page):
         grid.pack(fill='x')
         grid.columnconfigure(1, weight=1)
         for r, (label, var, ex) in enumerate(((tr('Nom'), self.name, tr('Nom court, ex. : Dossier Dupont')),
-                                              (tr('Description'), self.desc, tr("Contexte de l'enquête en une phrase")),
+                                              (tr('Description'), self.desc, tr("Contexte de l'investigation en une phrase")),
                                               (tr('Cible'), None, ''),
                                               (tr("Cadre d'autorisation"), self.scope,
                                                tr('ex. : source publique, mandat du client, consentement écrit')))):
@@ -474,7 +474,7 @@ class InvestigationsPage(_Page):
         for r, (key, label, ex) in enumerate((
                 ('name', tr('Nom'), tr('Nom court, ex. : Dossier Dupont')),
                 ('target', tr('Cible'), tr('ex. : jean@exemple.com, exemple.com, 93.184.216.34, jdoe42, Jean Dupont')),
-                ('description', tr('Description'), tr("Contexte de l'enquête en une phrase")),
+                ('description', tr('Description'), tr("Contexte de l'investigation en une phrase")),
                 ('scope', tr("Cadre d'autorisation"), tr('ex. : source publique, mandat du client, consentement écrit')))):
             ttk.Label(top, text=label).grid(row=r, column=0, sticky='w', padx=10, pady=4)
             vars_[key] = tk.StringVar()
@@ -656,7 +656,7 @@ class ReportsPage(_Page):
 
 
 class SettingsPage(_Page):
-    ESSENTIAL = {('ui', 'lang'), ('ai', 'provider'), ('ai', 'model')}
+    ESSENTIAL = {('ui', 'lang'), ('ai', 'provider'), ('ai', 'model'), ('ai', 'api_key'), ('ai', 'endpoint')}
 
     def __init__(self, master, app):
         super().__init__(master, app, tr('Paramètres'))
@@ -671,8 +671,8 @@ class SettingsPage(_Page):
             grid.columnconfigure(1, weight=1)
             for r, (sec, key, label, secret) in enumerate(fields):
                 self._row(grid, r, sec, key, label, secret)
-        ttk.Label(essential, text=tr("anthropic = API Anthropic ; openai = API compatible OpenAI ; local = modèle local "
-                  "(Ollama, http://localhost:11434/v1). Désactivé si vide. Tout envoi vers un service externe "
+        ttk.Label(essential, text=tr("anthropic = Claude (Anthropic) ; openai = service compatible OpenAI ; local = Ollama sur ce PC "
+                  "(http://localhost:11434/v1, sans clé API). Désactivé si vide. Tout envoi vers un service externe "
                   "est confirmé avant."), style='Muted.TLabel', wraplength=720, justify='left').grid(
                       row=9, column=0, columnspan=4, sticky='w', pady=(2, 0))
         self.adv_btn = ttk.Button(self, text=tr('Avancé : clés API, adresses, dossiers (afficher)'), command=self._toggle)
@@ -720,6 +720,10 @@ class SettingsPage(_Page):
             link = ttk.Label(grid, text=tr('Conditions'), style='Link.TLabel', cursor='hand2')
             link.grid(row=r, column=4, padx=(8, 0))
             link.bind('<Button-1>', lambda _e, u=settings.TERMS[sec]: webbrowser.open(u))
+
+    def show_advanced(self):
+        if not self.advanced.winfo_manager():
+            self._toggle()
 
     def _toggle(self):
         """Niveau « Avancé » replié par défaut ; tous les champs restent accessibles."""

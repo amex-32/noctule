@@ -209,6 +209,41 @@ app.active = 'b'
 ep.refresh()
 assert ep.var.get() == 'b.fr'
 ep.destroy()
+# Enrichissement : cadre légal + envoi = UNE boîte de dialogue si l'investigation n'existe pas encore
+from unittest import mock  # noqa: E402
+known = [None]
+app.db = type('DB', (), {'get': staticmethod(invs.get), 'by_target': staticmethod(lambda t: known[0])})
+made, pages_shown, adv = [], [], []
+app.ensure_investigation = lambda t, c='', confirmed=False: made.append(confirmed) or 'newid'
+app.show = lambda n: pages_shown.append(n)
+app.pages = {'settings': type('SP', (), {'ESSENTIAL': {('ai', 'api_key')}, 'show_advanced': lambda s: adv.append(1)})()}
+app.active = None
+ep = intel.EnrichPage(root, app)
+ep._work = lambda *a: None
+ep.var.set('8.8.8.8')
+ep.analyse()
+with mock.patch.object(intel.settings, 'get', lambda *a, **k: ''):
+    ep.analyse()  # module à clé (Shodan) : bouton vers Paramètres, section Avancé dépliée
+    btns = []
+    stack = [ep.box]
+    while stack:
+        w = stack.pop()
+        stack.extend(w.winfo_children())
+        if isinstance(w, tk.Widget) and w.winfo_class() == 'TButton' and w.cget('text') == 'Ajouter la clé dans Paramètres':
+            btns.append(w)
+    assert btns, 'bouton « Ajouter la clé dans Paramètres » absent'
+    btns[0].invoke()
+assert pages_shown == ['settings'] and adv == [1], (pages_shown, adv)
+asked.clear()
+ep.launch()
+assert len(asked) == 1 and 'cadre légal' in asked[0][1] and 'Services qui seront contactés' in asked[0][1], asked
+assert made == [True]  # consentement enregistré par ensure_investigation, sans seconde question
+known[0] = 'inv'
+asked.clear()
+ep.running = False
+ep.launch()
+assert len(asked) == 1 and 'cadre légal' not in asked[0][1] and made == [True, True], (asked, made)
+ep.destroy()
 assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
 root.destroy()
 print('test_tools_page OK')

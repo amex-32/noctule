@@ -215,7 +215,8 @@ class GraphPage(ttk.Frame):
         self.btn_cl.pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Exporter'), command=self.export).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Comparer'), command=self.compare).pack(side='left', padx=4)
-        ttk.Button(bar2, text=tr('Suggestions IA'), command=self.ai_suggest).pack(side='left', padx=4)
+        ttk.Button(bar2, text=tr('Corrélations'), command=self.correlations).pack(side='left', padx=4)
+        ttk.Button(bar2, text=tr('Suggestions par IA'), command=self.ai_suggest).pack(side='left', padx=4)
         ttk.Button(bar2, text=tr('Réorganiser par IA'), command=self.ai_reorg).pack(side='left', padx=4)
         self.cl_info = tk.StringVar()
         ttk.Label(bar2, textvariable=self.cl_info, style='Muted.TLabel').pack(side='left', padx=8)
@@ -236,6 +237,7 @@ class GraphPage(ttk.Frame):
         cv.bind('<MouseWheel>', self._wheel)
         cv.bind('<Button-4>', self._wheel)
         cv.bind('<Button-5>', self._wheel)
+        self.btn_add = ttk.Button(cv, text=tr('Ajouter les profils trouvés'), command=self.add_profiles)
         self.btn_inv = ttk.Button(cv, text=tr('Ouvrir les investigations'), command=lambda: app.show('investigations'))
         ttk.Label(self, text=tr('Vert : fait vérifié · Orange : correspondance possible · Violet : hypothèse à vérifier'),
                   style='Muted.TLabel').pack(anchor='w', padx=12, pady=6)
@@ -533,6 +535,9 @@ class GraphPage(ttk.Frame):
                 db.link(inv_id, root, eid, 'compte possible', 'possible', r['tools'])
         db.event(inv_id, 'graphe', '', f'{len(urls)} profil(s) ajouté(s)')
         self.refresh()
+        self.app.notify(tr('{n} profil(s) ajouté(s)', n=len(urls)) if urls else tr('Aucun profil à ajouter'),
+                        'ok' if urls else 'info')
+        return len(urls)
 
     def _create_link(self, a, b, relation, confidence, reason=''):
         self.app.db.link(self.app.active, a, b, relation, confidence, 'manuel', reason, 'manuel')
@@ -699,6 +704,13 @@ class GraphPage(ttk.Frame):
             else:
                 self.pos[i] = (ox + rnd.uniform(MARGIN, w - MARGIN), oy + rnd.uniform(MARGIN, h - MARGIN))
 
+    def correlations(self):
+        """Corrélations locales (sans IA) : calculées par l'onglet Suggestions de l'assistant."""
+        self.app.show('assistant')
+        page = self.app.pages['assistant']
+        page.nb.select(page.t_sug)
+        page.correlations()
+
     def ai_suggest(self):
         """Réutilise l'onglet Suggestions de l'assistant : confirmation d'envoi, puis revue avant tout ajout au graphe."""
         self.app.show('assistant')
@@ -792,8 +804,9 @@ class GraphPage(ttk.Frame):
             cv.create_window(cx, cy + 20, window=self.btn_inv)
             return
         if not self.ents:
-            cv.create_text(cx, cy, text=tr('Aucune entité : lance un enrichissement ou ajoute les profils trouvés'),
+            cv.create_text(cx, cy - 20, text=tr('Aucune entité : lancez un enrichissement ou ajoutez les profils trouvés'),
                            fill=theme.C['muted'], font=self.fonts['base'])
+            cv.create_window(cx, cy + 20, window=self.btn_add)
             return
         ents, lks = self._filtered()
         vis = {e['id'] for e in ents}

@@ -357,3 +357,22 @@ assert ol.tools_for('jdoe42', T) == ('username', [T[0], T[4]])  # X : deux saisi
 assert ol.tools_for('example.com', T) == ('domain', [T[3], T[2]])
 assert ol.tools_for('1.2.3.4', T)[1] == [T[2]]
 print('OK - recherche rapide')
+
+# série « Tous les outils » : avancement « Outil i/N » (outils désactivés ignorés), aucune écriture dans Reports/
+from unittest import mock  # noqa: E402
+import enrich  # noqa: E402
+steps = []
+tmp_summary = os.path.join(tempfile.gettempdir(), 'noctule_test_synthese.txt')
+series = {'name': 'S', 'input': 'pseudo', 'all': ['Sherlock', 'Maigret', 'Holehe']}
+with mock.patch.object(ol, 'execute', lambda *a, **k: (0, None, ['https://x.y/a'])), \
+        mock.patch.object(ol.plugins, 'is_enabled', lambda st, n: n != 'Maigret'), \
+        mock.patch.object(ol.rr, 'report_path', lambda *a: tmp_summary), \
+        mock.patch.object(ol.rr, 'write_summary', lambda *a: None):
+    rc, path, links = ol.execute_all(series, ['jdupont92'], lambda l: None, lambda p: None, __import__('threading').Event(),
+                                     on_step=lambda i, n, name: steps.append(ol.series_text(i, n, name)))
+assert steps == ['Outil 1/2 : Sherlock', 'Outil 2/2 : Holehe'], steps
+assert rc == 0 and path == tmp_summary and links == ['https://x.y/a']
+# libellés français des types détectés
+assert [enrich.kind_label(k) for k in ('username', 'address', 'ip', 'phone', 'domain', 'email', 'url')] == [
+    'pseudo', 'nom ou adresse', 'adresse IP', 'téléphone', 'domaine', 'e-mail', 'URL']
+print('OK - série et libellés')

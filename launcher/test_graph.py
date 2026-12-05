@@ -218,7 +218,10 @@ print('OK - graphe pur et store')
 class FakeApp:
     def __init__(self, root, db, inv):
         self.db, self.active, self.fonts, self.L, self.log = db, inv, root.fonts, None, None
-        self.shown = []
+        self.shown, self.notes = [], []
+
+    def notify(self, text, level='info'):
+        self.notes.append(text)
 
     def set_active(self, i):
         pass
@@ -257,7 +260,7 @@ with tempfile.TemporaryDirectory() as d:
     page.refresh()
     root.update()
     assert set(page.node_r) == {e1, e2, e3}
-    page.add_profiles()
+    assert page.add_profiles() == 1 and app.notes[-1] == '1 profil(s) ajouté(s)'
     prof = [e for e in db.entities(inv) if e['kind'] == 'profil']
     assert prof and prof[0]['confidence'] == 'possible'
     assert len(page.node_r) == 4
@@ -275,6 +278,24 @@ with tempfile.TemporaryDirectory() as d:
     assert page.sel == e2
     page.fit()
     page.relayout()
+    # bouton Corrélations : onglet Suggestions de l'assistant, calcul local
+    class _Asst2:
+        nb = type('NB', (), {'select': lambda s, t: calls.append(('tab', t))})()
+        t_sug = 'sug'
+        def correlations(self): calls.append('corr')
+    calls, app.pages = [], {'assistant': _Asst2()}
+    app.show = lambda n: calls.append(('show', n))
+    page.correlations()
+    assert calls == [('show', 'assistant'), ('tab', 'sug'), 'corr'], calls
+    # état vide : bouton « Ajouter les profils trouvés » visible ; sans profil, le message le dit
+    inv2 = db.create('vide', 'vide.fr')
+    app.active = inv2
+    page.refresh()
+    root.update()
+    assert any(page.canvas.type(i) == 'window' for i in page.canvas.find_all()), 'bouton absent de l etat vide'
+    assert page.add_profiles() == 0 and app.notes[-1] == 'Aucun profil à ajouter'
+    app.active = inv
+    page.refresh()
     # bouton Suggestions IA : délègue à l'onglet Suggestions de l'assistant
     class _Asst:
         nb = type('NB', (), {'select': lambda s, t: calls.append(('tab', t))})()

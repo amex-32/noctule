@@ -64,12 +64,12 @@ LOG_FILE = os.path.join(store.DATA_DIR, 'logs', 'noctule.log')
 log = logging.getLogger('noctule')
 log.addHandler(logging.NullHandler())  # tests : pas de trace sur la console
 CONSENT = (tr("Nouvelle investigation sur « {} ».\n\n"
-           "Confirmes-tu agir dans un cadre légal : sur toi-même, avec l'autorisation explicite de la personne "
+           "Confirmez-vous agir dans un cadre légal : sur vous-même, avec l'autorisation explicite de la personne "
            "ou du propriétaire de la cible, ou dans le cadre d'une mission autorisée ?\n\n"
-           "Ta réponse est enregistrée dans la chronologie de l'investigation."))
+           "Votre réponse est enregistrée dans la chronologie de l'investigation."))
 ACTIVE_WARN = tr("Scan actif sur « {} » : l'outil contacte directement la cible.\n\n"
                  "Scanner un système sans autorisation est puni par la loi (Code pénal, art. 323-1). "
-                 "Lance-le seulement sur un système qui t'appartient ou avec une autorisation écrite.\n\n"
+                 "Lancez-le seulement sur un système qui vous appartient ou avec une autorisation écrite.\n\n"
                  "Continuer ?")
 CONSENSUS_DIR = os.path.join(TOOLS_DIR, 'Consensus')  # paquet d'installation ; l'appli s'installe dans le profil
 CONSENSUS_CMD = os.path.join(os.path.expanduser('~'), '.local', 'share', 'consensus-app', 'bin',
@@ -83,7 +83,7 @@ INPUTS = {
     'phone': (tr('Numéro'), '+33612345678', r'\+[0-9]{6,15}',
               tr("Format international (+33...). Un 06/07 français est converti automatiquement.")),
     'host': (tr('IP ou domaine'), 'scanme.nmap.org', r'[A-Za-z0-9.\-:/]{1,100}',
-             tr("Une IP, une plage (192.168.1.0/24) ou un domaine. Ne scanne que ce que tu as le droit de scanner.")),
+             tr("Une IP, une plage (192.168.1.0/24) ou un domaine. Ne scannez que ce que vous avez le droit de scanner.")),
     'port': (tr('Port local'), '8080', r'[0-9]{1,5}', tr("Le numéro du port local à exposer.")),
     'domain': (tr('Domaine'), 'example.com', r'[A-Za-z0-9.\-]{1,100}\.[A-Za-z]{2,}',
                tr("Le domaine seul, sans http:// ni chemin.")),
@@ -219,7 +219,7 @@ TOOLS = [
     {'name': 'Darkus', 'cat': 'Dark web', 'console': ['python', 'Main.py'], 'folder': 'DarkWeb/Darkus',
      'desc': "Moteur de recherche .onion interactif : s'ouvre dans une console, sans rapport automatique."},
     {'name': 'Robin (IA)', 'cat': 'Dark web', 'folder': 'DarkWeb/robin',
-     'desc': "Enquête dark web assistée par IA. Nécessite une clé API de LLM : configuration manuelle (README)."},
+     'desc': "Investigation dark web assistée par IA. Nécessite une clé API de LLM : configuration manuelle (README)."},
     {'name': 'VigilantOnion', 'cat': 'Dark web', 'folder': 'DarkWeb/VigilantOnion',
      'desc': "Surveillance de sites .onion avec base de données. Configuration manuelle (config.yml)."},
     {'name': 'OnionIngestor', 'cat': 'Dark web', 'folder': 'DarkWeb/OnionIngestor',
@@ -233,13 +233,13 @@ TOOLS = [
     {'name': 'Onion-nmap', 'cat': 'Dark web', 'folder': 'DarkWeb/docker-onion-nmap',
      'desc': "Nmap à travers Tor, en conteneur Docker. Nécessite Docker."},
     {'name': 'Darkfox', 'cat': 'Dark web', 'folder': 'DarkWeb/darkfox',
-     'desc': "Scripts d'installation d'une VM d'enquête dark web (Linux)."},
+     'desc': "Scripts d'installation d'une VM d'investigation dark web (Linux)."},
     {'name': 'Ahmia (site)', 'cat': 'Dark web', 'folder': 'DarkWeb/ahmia-site',
      'desc': "Code du moteur de recherche Ahmia (site Django). Utilisable en ligne : ahmia.fi."},
     {'name': 'deepdarkCTI', 'cat': 'Dark web', 'folder': 'DarkWeb/deepdarkCTI',
      'desc': "Listes de sources (forums, marchés, canaux Telegram...) en fichiers Markdown."},
     {'name': 'instagrapi', 'cat': 'Bibliothèques', 'folder': 'instagrapi',
-     'desc': "Bibliothèque Python pour Instagram, à utiliser dans tes scripts. Désactivée par défaut : "
+     'desc': "Bibliothèque Python pour Instagram, à utiliser dans vos scripts. Désactivée par défaut : "
              "collecte contraire aux CGU de Meta."},
     {'name': 'twint', 'cat': 'Bibliothèques', 'folder': 'twint',
      'desc': "Bibliothèque de scraping Twitter/X (projet archivé, peut ne plus fonctionner)."},
@@ -388,8 +388,8 @@ def build_command(tool, raws, need_secrets=True):
     if any('{ig_session}' in p for p in tool['cmd']):
         session = read_secret('instagram', 'sessionid')
         if need_secrets and not session:
-            raise ValueError(tr("Ajoute ton cookie sessionid Instagram dans launcher\\config.ini "
-                             "(compte secondaire conseillé), puis relance."))
+            raise ValueError(tr("Ajoutez votre cookie sessionid Instagram dans launcher\\config.ini "
+                             "(compte secondaire conseillé), puis relancez."))
         secrets['{ig_session}'] = session
 
     def fill(part, hide):
@@ -451,7 +451,7 @@ def ensure_tor(on_line):
         return True
     TOR_EXE = find_tor()  # installé depuis le démarrage de Noctule ?
     if not os.path.isfile(TOR_EXE):
-        on_line(tr("Tor introuvable ({p}). Bouton « Installer Tor » (Assistant IA), ou lance un proxy Tor sur le port 9050.", p=TOR_EXE))
+        on_line(tr("Tor introuvable ({p}). Bouton « Installer Tor » (Assistant IA), ou lancez un proxy Tor sur le port 9050.", p=TOR_EXE))
         return False
     on_line('Démarrage de Tor (jusqu\'à 2 minutes)...')
     data_dir = os.path.join(HERE, 'tor-data')
@@ -481,12 +481,12 @@ def install_tor():
                                          if os.path.isfile(p)), None)
     if sys.platform == 'darwin' and brew:
         open_console([brew, 'install', 'tor'], HERE)
-        return tr("Installation de Tor dans le Terminal (Homebrew). À la fin, relance la recherche.")
+        return tr("Installation de Tor dans le Terminal (Homebrew). À la fin, relancez la recherche.")
     if not WIN and sys.platform != 'darwin' and shutil.which('apt-get'):
         open_console(['sudo', 'apt-get', 'install', '-y', 'tor'], HERE)
-        return tr("Installation de Tor dans un terminal : tape ton mot de passe si demandé.")
+        return tr("Installation de Tor dans un terminal : tapez votre mot de passe si demandé.")
     webbrowser.open(TOR_PAGE)
-    return (tr("Télécharge Tor Browser et installe-le à l'emplacement proposé (le Bureau).") if WIN else
+    return (tr("Télécharge Tor Browser et l'installe à l'emplacement proposé (le Bureau).") if WIN else
             tr("Installe Tor Browser dans Applications (ou Homebrew puis « brew install tor »)."))
 
 
@@ -506,19 +506,25 @@ def _new_pdfs(dirs, since):
     return found
 
 
-def execute_all(tool, raws, on_line, on_start, cancel, on_done=None):
+def series_text(i, n, name):
+    """Texte d'avancement d'une série « Tous les outils »."""
+    return tr('Outil {i}/{n} : {name}', i=i, n=n, name=name)
+
+
+def execute_all(tool, raws, on_line, on_start, cancel, on_done=None, on_step=None):
     """Lance chaque outil de tool['all'] à la suite, puis écrit la synthèse. Retourne (0, synthèse, liens)."""
     target = build_command(tool, raws)[2]
     by_name = {t['name']: t for t in TOOLS}
     results, links_by_url = [], {}
     state = plugins.load_state()
-    for i, name in enumerate(tool['all'], 1):
-        if not plugins.is_enabled(state, name):  # outil intégré désactivé dans le gestionnaire
-            continue
+    names = [n for n in tool['all'] if plugins.is_enabled(state, n)]  # outil intégré désactivé : ignoré
+    for i, name in enumerate(names, 1):
         if cancel.is_set():
             results.append((name, None, None, 0))
             continue
-        on_line(f'\n===== {name} ({i}/{len(tool["all"])}) =====')
+        on_line(f'\n===== {name} ({i}/{len(names)}) =====')
+        if on_step:
+            on_step(i, len(names), name)
         try:
             rc, path, links = execute(by_name[name], raws, on_line, on_start, cancel=cancel, on_done=on_done)
         except Exception as exc:  # un outil en échec n'arrête pas la série
@@ -533,12 +539,12 @@ def execute_all(tool, raws, on_line, on_start, cancel, on_done=None):
     return 0, path, list(links_by_url)
 
 
-def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None, on_done=None):
+def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None, on_done=None, on_step=None):
     """Lance l'outil, transmet chaque ligne, range le rapport. Retourne (code, chemin du rapport, liens).
     on_done(outil, code, rapport, liens) est appelé pour chaque outil terminé (chaque outil d'une série)."""
     cancel = cancel or threading.Event()
     if tool.get('all'):
-        return execute_all(tool, raws, on_line, on_start, cancel, on_done)
+        return execute_all(tool, raws, on_line, on_start, cancel, on_done, on_step)
     args, cwd, target, shown = build_command(tool, raws)
     outdir = rr.target_dir(target)
     os.makedirs(outdir, exist_ok=True)  # les rapports natifs des outils y vont aussi
@@ -756,7 +762,7 @@ class App(tk.Tk):
 
         right = ttk.Frame(search, padding=12)
         right.pack(side='left', fill='both', expand=True)
-        self.title_var = tk.StringVar(value=tr('Choisis un usage puis un outil'))
+        self.title_var = tk.StringVar(value=tr('Choisissez un usage puis un outil'))
         ttk.Label(right, textvariable=self.title_var, style='Title.TLabel').pack(anchor='w')
         self.desc_var = tk.StringVar()
         ttk.Label(right, textvariable=self.desc_var, wraplength=640, justify='left').pack(anchor='w', pady=(2, 8))
@@ -802,14 +808,21 @@ class App(tk.Tk):
         scroll.pack(side='right', fill='y')
         self.output.pack(side='left', fill='both', expand=True)
 
-        self.links_var = tk.StringVar(value=tr('Comptes / profils trouvés'))
-        ttk.Label(right, textvariable=self.links_var).pack(anchor='w', pady=(6, 0))
+        self.links_var = tk.StringVar(value=tr('Comptes / profils trouvés - double-clic pour ouvrir'))
+        lrow = ttk.Frame(right)
+        lrow.pack(fill='x', pady=(6, 0))
+        ttk.Label(lrow, textvariable=self.links_var).pack(side='left')
+        ttk.Button(lrow, text=tr('Voir dans le graphe'), command=self.links_to_graph).pack(side='right')
         self.links = tk.Listbox(right, height=6, fg=theme.C['link'])
         self.links.pack(fill='x')
         self.links.bind('<Double-Button-1>', self.open_link)
 
+        srow = ttk.Frame(right)
+        srow.pack(anchor='w', fill='x', pady=(4, 0))
         self.status = tk.StringVar()
-        ttk.Label(right, textvariable=self.status, style='Muted.TLabel').pack(anchor='w', pady=(4, 0))
+        ttk.Label(srow, textvariable=self.status, style='Muted.TLabel').pack(side='left')
+        self.report_path, self.current_all = None, False
+        self.report_btn = ttk.Button(srow, text=tr('Ouvrir la synthèse'), command=lambda: open_path(self.report_path))
 
         os.makedirs(REPORT_DIR, exist_ok=True)
         self.cat_list.selection_set(0)
@@ -882,7 +895,8 @@ class App(tk.Tk):
             return
         state = plugins.load_state()
         kind, found = tools_for(text, [t for t in TOOLS if plugins.is_enabled(state, state_key(t['name']))])
-        self.quick_lbl.configure(text=tr('Type détecté : {v} ; {n} outil(s)', v=kind, n=len(found)))
+        self.quick_lbl.configure(text=tr('Type détecté : {v} ; {n} outil(s)', v=enrich.kind_label(kind), n=len(found))
+                                 if found else tr('Type non reconnu : essayez un e-mail, un pseudo, un téléphone, un domaine ou une IP'))
         self.cat_list.selection_clear(0, 'end')
         self._tools_view = found
         self.tool_list.delete(0, 'end')
@@ -931,10 +945,9 @@ class App(tk.Tk):
         """Au premier lancement après le guide : demande l'accord une fois ; ensuite vérifie si accepté."""
         choice = settings.get('update', 'check')
         if not choice and settings.get('ui', 'onboarded'):
-            choice = '1' if messagebox.askyesno(tr('Mises à jour'), tr(
-                "Vérifier automatiquement les mises à jour au démarrage ?\n\nNoctule lit seulement le numéro de la "
-                "dernière version sur GitHub (api.github.com). Aucune donnée d'enquête n'est envoyée. Rien n'est "
-                "installé sans votre accord.\n\nModifiable dans Paramètres.")) else '0'
+            choice = '0'  # vérification désactivée tant que l'utilisateur ne l'a pas activée lui-même
+            self.notify(tr("Mises à jour : la vérification automatique est désactivée. "
+                           "Activez-la dans Paramètres > Mises à jour (lit seulement la dernière version sur GitHub)."))
             try:
                 settings.put('update', 'check', choice)
             except (OSError, ValueError):
@@ -988,11 +1001,12 @@ class App(tk.Tk):
     def secrets(self):
         return security.config_secrets(CONFIG_FILE)
 
-    def ensure_investigation(self, target, categories=''):
-        """Investigation active sur la cible ; créée après confirmation du cadre légal. None si refus."""
+    def ensure_investigation(self, target, categories='', confirmed=False):
+        """Investigation active sur la cible ; créée après confirmation du cadre légal (confirmed : déjà demandée
+        dans une boîte de dialogue groupée). None si refus."""
         inv = self.db.by_target(target)
         if inv is None:
-            if not messagebox.askyesno(tr('Cadre légal'), CONSENT.format(target)):
+            if not confirmed and not messagebox.askyesno(tr('Cadre légal'), CONSENT.format(target)):
                 return None
             inv = self.db.get(self.db.create(
                 name=target, target=target, categories=categories,
@@ -1045,7 +1059,7 @@ class App(tk.Tk):
             self.run_btn.state(['!disabled'] if not self.proc else ['disabled'])
             self.fields[0][3].focus_set()
         elif tool.get('console'):
-            self.example_var.set(tr("Outil interactif : « Ouvrir » le lance dans une console, réponds à ses questions."))
+            self.example_var.set(tr("Outil interactif : « Ouvrir » le lance dans une console, répondez à ses questions."))
             self.run_btn.configure(text=tr('Ouvrir'))
             self.run_btn.state(['!disabled'])
         else:
@@ -1103,8 +1117,10 @@ class App(tk.Tk):
         self.output.configure(state='disabled')
         self.screen_lines = 0
         self.links.delete(0, 'end')
-        self.links_var.set(tr('Comptes / profils trouvés'))
+        self.links_var.set(tr('Comptes / profils trouvés - double-clic pour ouvrir'))
         self.proc = 'starting'
+        self.current_all = bool(tool.get('all'))
+        self.report_btn.pack_forget()
         self.run_btn.state(['disabled'])
         self.stop_btn.state(['!disabled'])
         self.status.set(tr('{v} en cours...', v=tool['name']))
@@ -1130,7 +1146,8 @@ class App(tk.Tk):
             try:
                 result = execute(tool, raws,
                                  on_line=lambda l: (tail.append(l), self.events.put(('line', l))),
-                                 on_start=lambda p: self.events.put(('proc', p)), cancel=cancel, on_done=record)
+                                 on_start=lambda p: self.events.put(('proc', p)), cancel=cancel, on_done=record,
+                                 on_step=lambda i, n, name: self.ui(self.status.set, series_text(i, n, name)))
                 if tool.get('all'):
                     self.db_safe('add_report', inv_id, 'Synthèse', result[1])
                 self.events.put(('done', result))
@@ -1185,7 +1202,12 @@ class App(tk.Tk):
                         self.links_var.set(tr('Comptes / profils trouvés ({v}) - double-clic pour ouvrir', v=len(links)))
                         self.status.set(tr('Terminé (code {rc}). Rapport : {path}', rc=rc, path=path))
                         self.write_output(tr('\n=== Rapport : {path}', path=path))
-                        open_path(path)
+                        if self.current_all:  # série : la synthèse n'est plus ouverte d'office
+                            self.report_path = path
+                            self.report_btn.pack(side='left', padx=(8, 0))
+                            self.notify(tr('Synthèse prête'), 'ok')
+                        else:
+                            open_path(path)
                     else:
                         self.status.set(tr('Erreur : ') + value)
                         self.notify(tr('Erreur : ') + value[:120], 'error')
@@ -1193,6 +1215,14 @@ class App(tk.Tk):
         except queue.Empty:
             pass
         self.after(100, self.poll)
+
+    def links_to_graph(self):
+        """Ajoute les profils trouvés au graphe de l'investigation active et ouvre la page Graphe."""
+        if not self.active:
+            self.notify(tr('Aucune investigation active'))
+            return
+        self.show('graph')
+        self.pages['graph'].add_profiles()
 
     def open_link(self, _event):
         sel = self.links.curselection()

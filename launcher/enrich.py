@@ -8,6 +8,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from i18n import tr
+
 UA = 'Noctule-OSINT/1.0 (+https://github.com/amex-32/noctule)'  # identifiable UA: Nominatim usage policy
 _DOM = r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}'
 RE_DOMAIN = re.compile(r'^(?=.{1,253}$)' + _DOM + r'$')
@@ -41,6 +43,12 @@ def _e164(t):
         return '+33' + s[1:]
     m = RE_PHONE.match(s)
     return '+' + m.group(1) if m else None
+
+
+def kind_label(kind):
+    """Libellé français d'un type détecté (kind_of) pour l'affichage."""
+    return {'username': tr('pseudo'), 'address': tr('nom ou adresse'), 'ip': tr('adresse IP'), 'phone': tr('téléphone'),
+            'domain': tr('domaine'), 'email': tr('e-mail'), 'url': tr('URL')}.get(kind, kind)
 
 
 def kind_of(target):
