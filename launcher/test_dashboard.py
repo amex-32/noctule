@@ -237,6 +237,16 @@ with tempfile.TemporaryDirectory() as tmp:
     finally:
         ol.plugins.is_enabled = saved_en
     assert app.quick_lbl.cget('text') == 'Type détecté : adresse IP ; aucun outil activé', app.quick_lbl.cget('text')
+    # suggestions pendant la frappe : cartes sous la barre, un clic choisit l'outil sans le lancer
+    app.quick_var.set('jdoe@example.com')
+    app.suggest_tools()
+    cards = [w for w in app.suggest.winfo_children() if isinstance(w, tk.Frame)]
+    assert 0 < len(cards) <= app.SUGGEST_MAX, len(cards)
+    app.pick_suggestion(1)
+    assert len(ran) == 1 and app.current is app._tools_view[1] and app.fields[0][2].get() == 'jdoe@example.com'
+    app.quick_var.set('')
+    app.suggest_tools()
+    assert not app.suggest.winfo_children()
     app.quick_var.set('jdoe@example.com')
     app.quick_enrich()
     assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
