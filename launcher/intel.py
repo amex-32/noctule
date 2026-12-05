@@ -47,7 +47,7 @@ class EnrichPage(ttk.Frame):
         self._inv_id = None     # investigation dont la cible est préremplie
         self.mods = {}          # module -> BooleanVar
         self.running = False
-        ttk.Label(self, text=tr('Enrichissement passif'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr('Enrichissement passif'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(16, 4))
         ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
                   text=tr("Interroge des services publics (DNS, registres, archives, certificats). "
                        "Aucun scan : seule la cible est envoyée au service choisi, après votre confirmation.")
@@ -64,16 +64,16 @@ class EnrichPage(ttk.Frame):
         self.box = ttk.Frame(self)
         self.box.pack(fill='x', padx=16)
         bar = ttk.Frame(self)
-        bar.pack(fill='x', padx=16, pady=6)
+        bar.pack(fill='x', padx=16, pady=8)
         self.run_btn = ttk.Button(bar, text=tr('Lancer'), style='Accent.TButton', command=self.launch, state='disabled')
         self.run_btn.pack(side='left')
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
-        self.status.pack(side='left', padx=10)
+        self.status.pack(side='left', padx=12)
         self.graph_btn = ttk.Button(bar, text=tr('Voir le graphe'), command=lambda: app.show('graph'))
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
                                           show='headings', height=10)
         for cid, label, w in self.COLS:
-            self.tree.heading(cid, text=label)
+            self.tree.heading(cid, text=label, anchor='w')
             self.tree.column(cid, width=w, anchor='w')
         for conf, col in theme.CONF.items():
             self.tree.tag_configure(conf, foreground=col)
@@ -117,7 +117,7 @@ class EnrichPage(ttk.Frame):
                       ).pack(side='left')
             if missing:
                 ttk.Button(r, text=tr('Ajouter la clé dans Paramètres'),
-                           command=lambda k=info['key']: self.open_key_settings(k)).pack(side='left', padx=6)
+                           command=lambda k=info['key']: self.open_key_settings(k)).pack(side='left', padx=8)
         if not self.running:
             self.run_btn.configure(state='normal')
 
@@ -229,24 +229,24 @@ class ToolsPage(ttk.Frame):
         self.versions_started = False
         self.proc = None  # installation / mise à jour en cours
         self.cat_entries = []  # catalogue affiché : [{'manifest', 'example'}]
-        ttk.Label(self, text=tr("Gestionnaire d'outils"), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr("Gestionnaire d'outils"), style='Title.TLabel').pack(anchor='w', padx=16, pady=(16, 4))
         row = ttk.Frame(self)
-        row.pack(fill='x', padx=16, pady=6)
+        row.pack(fill='x', padx=16, pady=8)
         self.cat = tk.StringVar(value=tr('Toutes'))
         self.state = tk.StringVar(value=tr('Tous'))
         ttk.Combobox(row, textvariable=self.cat, state='readonly', width=18,
                      values=[tr('Toutes')] + [tr(c) for c in app.L.CATEGORIES]).pack(side='left')
         ttk.Combobox(row, textvariable=self.state, state='readonly', width=12,
-                     values=[tr(x) for x in self.STATES]).pack(side='left', padx=6)
+                     values=[tr(x) for x in self.STATES]).pack(side='left', padx=8)
         self.summary = ttk.Label(row, text='', style='Muted.TLabel')
-        self.summary.pack(side='left', padx=10)
+        self.summary.pack(side='left', padx=12)
         for v in (self.cat, self.state):
             v.trace_add('write', lambda *a: self.fill())
         cols = ('outil', 'cat', 'source', 'etat', 'version', 'lancement', 'derniere')
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=cols, show='headings', height=12)
         for c, label, w in zip(cols, (tr('Outil'), tr('Catégorie'), tr('Source'), tr('État'), tr('Version'), tr('Lancement'), tr('Dernière exécution')),
                                (170, 110, 70, 100, 110, 90, 150)):
-            self.tree.heading(c, text=label)
+            self.tree.heading(c, text=label, anchor='w')
             self.tree.column(c, width=w, anchor='w')
         frame.pack(fill='both', expand=True, padx=16)
         self.tree.bind('<<TreeviewSelect>>', lambda e: self._buttons())
@@ -257,12 +257,12 @@ class ToolsPage(ttk.Frame):
                                 ('check', tr('Vérifier'), self.check), ('toggle', tr('Désactiver'), self.toggle),
                                 ('approve', tr('Approuver'), self.approve), ('last', tr('Dernière exécution'), self.last_run)):
             self.btn[key] = ttk.Button(bar, text=label, command=cmd)
-            self.btn[key].pack(side='left', padx=(0, 6))
+            self.btn[key].pack(side='left', padx=(0, 8))
         bar2 = ttk.Frame(self)
         bar2.pack(fill='x', padx=16, pady=4)
         for label, cmd in ((tr('Ajouter un plugin…'), self.add_plugin), (tr('Catalogue…'), self.open_catalog),
                            (tr('Ouvrir le dossier'), self.open_folder), (tr('Utiliser'), self.use)):
-            ttk.Button(bar2, text=label, command=cmd).pack(side='left', padx=(0, 6))
+            ttk.Button(bar2, text=label, command=cmd).pack(side='left', padx=(0, 8))
         self.cancel_btn = ttk.Button(bar2, text=tr('Annuler'), command=self.cancel, state='disabled')
         self.cancel_btn.pack(side='left')
         frame, self.out = theme.scrolled(self, tk.Text, height=6, wrap='none', font=app.fonts['mono'], state='disabled')
@@ -587,7 +587,7 @@ class ToolsPage(ttk.Frame):
             anchor='w', padx=12, pady=8)
         frame, tree = theme.scrolled(top, ttk.Treeview, columns=('n', 'v', 'c', 'd'), show='headings', height=10)
         for c, label, w in zip('nvcd', (tr('Plugin'), tr('Version'), tr('Catégorie'), tr('Description')), (170, 70, 100, 330)):
-            tree.heading(c, text=label)
+            tree.heading(c, text=label, anchor='w')
             tree.column(c, width=w, anchor='w')
         frame.pack(fill='both', expand=True, padx=12)
         status = ttk.Label(top, style='Muted.TLabel')
@@ -653,7 +653,7 @@ class AssistantPage(ttk.Frame):
         self.sugs, self.sug_inv = [], None
         self.batch_rows = {}
         self.cancel = threading.Event()
-        ttk.Label(self, text=tr('Assistant IA'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr('Assistant IA'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(16, 4))
         top = ttk.Frame(self)
         top.pack(fill='x', padx=16)
         self.info = ttk.Label(top, style='Muted.TLabel')
@@ -662,14 +662,14 @@ class AssistantPage(ttk.Frame):
         ttk.Button(self.choices, text=tr('IA locale (recommandé, rien ne quitte ce PC)'), style='Accent.TButton',
                    command=lambda: app.show('localai')).pack(anchor='w')
         ext = ttk.Frame(self.choices)
-        ext.pack(anchor='w', pady=6)
+        ext.pack(anchor='w', pady=8)
         ttk.Button(ext, text=tr('IA externe (Anthropic / OpenAI)'), command=lambda: app.show('settings')).pack(side='left')
         ttk.Label(ext, text=tr("  Attention : vos questions et les données jointes sont envoyées à un service tiers."),
                   style='Muted.TLabel').pack(side='left')
         ttk.Label(self.choices, text=tr('Ou continuez sans IA : les corrélations (onglet Suggestions) fonctionnent '
                                      'sans assistant, le reste de Noctule aussi.'), style='Muted.TLabel').pack(anchor='w')
         self.nb = ttk.Notebook(self)
-        self.nb.pack(fill='both', expand=True, padx=16, pady=(6, 14))
+        self.nb.pack(fill='both', expand=True, padx=16, pady=(8, 16))
         self.t_chat, self.t_sug, self.t_batch = (ttk.Frame(self.nb) for _ in range(3))
         self.nb.add(self.t_chat, text=tr('Discussion'))
         self.nb.add(self.t_sug, text=tr('Suggestions'))
@@ -685,12 +685,12 @@ class AssistantPage(ttk.Frame):
         ttk.Label(sel, text=tr('Investigation')).pack(side='left')
         self.inv_var, self.inv_ids = tk.StringVar(), {}
         self.inv_cb = ttk.Combobox(sel, textvariable=self.inv_var, state='readonly', width=34)
-        self.inv_cb.pack(side='left', padx=(6, 16))
+        self.inv_cb.pack(side='left', padx=(8, 16))
         self.inv_cb.bind('<<ComboboxSelected>>', lambda e: self._pick_inv())
         ttk.Label(sel, text=tr('Modèle')).pack(side='left')
         self.model_var = tk.StringVar()
         self.model_cb = ttk.Combobox(sel, textvariable=self.model_var, width=28)
-        self.model_cb.pack(side='left', padx=6)
+        self.model_cb.pack(side='left', padx=8)
         self.model_cb.bind('<<ComboboxSelected>>', lambda e: self._save_model())
         self.model_cb.bind('<Return>', lambda e: self._save_model())
         self.model_note = ttk.Label(p, text='', style='Muted.TLabel', wraplength=760, justify='left')
@@ -716,25 +716,25 @@ class AssistantPage(ttk.Frame):
                     self.status.configure(text=str(e))
             ttk.Button(p, text=tr('Installer Tor (recherches web anonymes)'), command=tor_install).pack(anchor='w', pady=(4, 0))
         self._ex_frame = ttk.Frame(p)
-        self._ex_frame.pack(fill='x', pady=(6, 0))
+        self._ex_frame.pack(fill='x', pady=(8, 0))
         for ex in self._examples():
             lab = tk.Label(self._ex_frame, text='• ' + ex, cursor='hand2', bg=theme.C['bg'],
                            fg=theme.C['link'], font=self.app.fonts['base'])
             lab.pack(anchor='w')
             lab.bind('<Button-1>', lambda _e, t=ex: self._fill(t))
         bar = ttk.Frame(p)
-        bar.pack(fill='x', pady=6)
+        bar.pack(fill='x', pady=8)
         self.send_btn = ttk.Button(bar, text=tr('Envoyer'), style='Accent.TButton', command=self.send)
         self.send_btn.pack(side='left')
-        ttk.Button(bar, text=tr('Effacer'), command=self.clear).pack(side='left', padx=6)
+        ttk.Button(bar, text=tr('Effacer'), command=self.clear).pack(side='left', padx=8)
         ttk.Button(bar, text=tr('Nouvelle discussion'), command=self.new_chat).pack(side='left')
         self.stop_btn = ttk.Button(bar, text=tr('Arrêter'), command=self.cancel.set, state='disabled')
-        self.stop_btn.pack(side='left', padx=(6, 0))
+        self.stop_btn.pack(side='left', padx=(8, 0))
         self.notes_btn = ttk.Button(bar, text=tr('Ajouter aux notes'), command=self.to_notes, state='disabled')
-        self.notes_btn.pack(side='left', padx=6)
+        self.notes_btn.pack(side='left', padx=8)
         self.prog = ttk.Progressbar(bar, mode='indeterminate', length=110)  # visible seulement pendant l'attente
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
-        self.status.pack(side='left', padx=10)
+        self.status.pack(side='left', padx=12)
         frame, self.out = theme.scrolled(p, tk.Text, wrap='word', height=12, state='disabled',
                                          font=self.app.fonts['base'])
         mdview.setup(self.out, self.app.fonts, theme.C)
@@ -748,18 +748,18 @@ class AssistantPage(ttk.Frame):
         self.corr_btn = ttk.Button(bar, text=tr('Corrélations'), style='Accent.TButton', command=self.correlations)
         self.corr_btn.pack(side='left')
         self.ai_btn = ttk.Button(bar, text=tr('Suggestions par IA'), command=self.ai_suggest)
-        self.ai_btn.pack(side='left', padx=6)
+        self.ai_btn.pack(side='left', padx=8)
         self.add_btn = ttk.Button(bar, text=tr('Ajouter la sélection au graphe'), command=self.add_selection)
         self.add_btn.pack(side='left')
-        ttk.Button(bar, text=tr('Ignorer'), command=self.ignore).pack(side='left', padx=6)
+        ttk.Button(bar, text=tr('Ignorer'), command=self.ignore).pack(side='left', padx=8)
         self.sug_status = ttk.Label(bar, text='', style='Muted.TLabel')
-        self.sug_status.pack(side='left', padx=10)
+        self.sug_status.pack(side='left', padx=12)
         cols = (('type', tr('Type'), 70), ('element', tr('Élément'), 300), ('confiance', tr('Confiance'), 80),
                 ('raison', tr('Raison'), 330), ('source', tr('Source'), 110))
         frame, self.sug_tree = theme.scrolled(p, ttk.Treeview, columns=[c[0] for c in cols], show='headings',
                                               selectmode='extended', height=12)
         for c, label, w in cols:
-            self.sug_tree.heading(c, text=label)
+            self.sug_tree.heading(c, text=label, anchor='w')
             self.sug_tree.column(c, width=w, anchor='w')
         for c, color in theme.CONF.items():
             self.sug_tree.tag_configure(c, foreground=color)
@@ -771,24 +771,24 @@ class AssistantPage(ttk.Frame):
         frame, self.inv_tree = theme.scrolled(p, ttk.Treeview, columns=('name', 'target'), show='headings',
                                               selectmode='extended', height=5)
         for c, label, w in (('name', 'Investigation', 320), ('target', 'Cible', 260)):
-            self.inv_tree.heading(c, text=label)
+            self.inv_tree.heading(c, text=label, anchor='w')
             self.inv_tree.column(c, width=w, anchor='w')
         frame.pack(fill='x')
         bar = ttk.Frame(p)
-        bar.pack(fill='x', pady=6)
+        bar.pack(fill='x', pady=8)
         self.summary = tk.BooleanVar(value=False)
         ttk.Checkbutton(bar, text=tr('Inclure une synthèse IA'), variable=self.summary).pack(side='left')
         self.run_btn = ttk.Button(bar, text=tr('Lancer'), style='Accent.TButton', command=self.run_batch)
         self.run_btn.pack(side='left', padx=8)
         ttk.Button(bar, text=tr('Annuler'), command=self.cancel.set).pack(side='left')
         self.bar = ttk.Progressbar(bar, length=180, mode='determinate')
-        self.bar.pack(side='left', padx=10)
+        self.bar.pack(side='left', padx=12)
         self.batch_status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.batch_status.pack(side='left')
         frame, self.res_tree = theme.scrolled(p, ttk.Treeview, columns=('name', 'n', 'state'), show='headings',
                                               selectmode='browse', height=5)
         for c, label, w in (('name', 'Investigation', 320), ('n', 'Suggestions', 90), ('state', 'État', 200)):
-            self.res_tree.heading(c, text=label)
+            self.res_tree.heading(c, text=label, anchor='w')
             self.res_tree.column(c, width=w, anchor='w')
         frame.pack(fill='x', pady=(4, 0))
         self.res_tree.bind('<<TreeviewSelect>>', lambda e: self._show_row())
@@ -804,7 +804,7 @@ class AssistantPage(ttk.Frame):
         cfg = settings.ai_config()
         if not assistant.enabled(cfg):
             self.info.configure(text=tr("Assistant désactivé. Choisissez comment l'utiliser :"))
-            self.choices.pack(fill='x', padx=16, pady=(6, 0), before=self.nb)
+            self.choices.pack(fill='x', padx=16, pady=(8, 0), before=self.nb)
         else:
             self._info(cfg)
             self.choices.pack_forget()
@@ -971,7 +971,7 @@ class AssistantPage(ttk.Frame):
         self.send_btn.configure(state='disabled')
         self.notes_btn.configure(state='disabled')
         self.t0, self.model_name = time.monotonic(), assistant._model(cfg)
-        self.prog.pack(side='left', padx=(10, 0), before=self.status)
+        self.prog.pack(side='left', padx=(12, 0), before=self.status)
         self.prog.start(15)
         n = len(data.get('entities', [])) + len(data.get('results', [])) if isinstance(data, dict) else 0
         self._show(tr('Question : {q}\n\n1. Données jointes : {v}\n2. Envoi au modèle {m}… réponse en attente (elle s\'affichera ici d\'un bloc).',

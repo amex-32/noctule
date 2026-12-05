@@ -51,18 +51,18 @@ class LocalAIPage(ttk.Frame):
         self.base = local_ai.DEFAULT_BASE
         self.tested = False
         self._last_ui = 0.0
-        ttk.Label(self, text=tr('IA locale'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(14, 4))
+        ttk.Label(self, text=tr('IA locale'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(16, 4))
         self.steps = ttk.Frame(self)
         self.steps.pack(fill='x', padx=16)
         self.step_lbl = []
         for i, s in enumerate(STEPS):
-            lb = tk.Label(self.steps, text=tr('{v} {s}', v=i + 1, s=s), bg=theme.C['panel'], fg=theme.C['muted'], padx=6, pady=3,
+            lb = tk.Label(self.steps, text=tr('{v} {s}', v=i + 1, s=s), bg=theme.C['panel'], fg=theme.C['muted'], padx=8, pady=3,
                           font=app.fonts['base'])
             lb.pack(side='left', padx=(0, 3))
             self.step_lbl.append(lb)
         hw = ttk.LabelFrame(self, text=tr('Matériel (estimation)'))
         hw.pack(fill='x', padx=16, pady=(8, 0))
-        self.hw_txt = ttk.Label(hw, text=tr('Analyse au premier affichage…'), justify='left', wraplength=980)
+        self.hw_txt = ttk.Label(hw, text=tr('Analyse au premier affichage…'), justify='left', wraplength=640)
         self.hw_txt.pack(anchor='w', padx=8, pady=4)
         ol = ttk.LabelFrame(self, text=tr('Ollama'))
         ol.pack(fill='x', padx=16, pady=(8, 0))
@@ -73,11 +73,11 @@ class LocalAIPage(ttk.Frame):
         self.install_btn = ttk.Button(ob, text=tr('Installer Ollama'), command=self.install)
         self.install_btn.pack(side='left')
         self.start_btn = ttk.Button(ob, text=tr('Démarrer le service'), command=self.start_service)
-        self.start_btn.pack(side='left', padx=6)
+        self.start_btn.pack(side='left', padx=8)
         self.refresh_btn = ttk.Button(ob, text=tr('Actualiser'), command=self.refresh)
         self.refresh_btn.pack(side='left')
         lk = ttk.Label(ob, text=tr('Page officielle'), style='Link.TLabel', cursor='hand2')
-        lk.pack(side='left', padx=10)
+        lk.pack(side='left', padx=12)
         lk.bind('<Button-1>', lambda e: webbrowser.open(local_ai.DOWNLOAD_PAGE))
         self.eng_bar = ttk.Frame(self)
         self.eng_bar.pack(fill='x', padx=16, pady=(8, 0))
@@ -85,25 +85,25 @@ class LocalAIPage(ttk.Frame):
         self.engine = tk.StringVar(value=heretic.engine(settings.ai_config()))
         for val, txt in (('ollama', tr('Ollama seul')), ('both', tr('Ollama + Heretic')), ('heretic', tr('Heretic seul'))):
             ttk.Radiobutton(self.eng_bar, text=txt, value=val, variable=self.engine,
-                            command=self.set_engine).pack(side='left', padx=6)
+                            command=self.set_engine).pack(side='left', padx=8)
         self.her = ttk.LabelFrame(self, text=tr('Heretic (préparation de modèles, optionnel)'))
-        self.her_txt = ttk.Label(self.her, text='', style='Muted.TLabel', wraplength=980, justify='left')
+        self.her_txt = ttk.Label(self.her, text='', style='Muted.TLabel', wraplength=640, justify='left')
         self.her_txt.pack(anchor='w', padx=8, pady=(4, 0))
         hb = ttk.Frame(self.her)
         hb.pack(fill='x', padx=8, pady=4)
         for text, cmd in ((tr('Vérifier'), self.heretic_check), (tr('Installer Heretic'), self.heretic_install),
                           (tr('Préparer un modèle…'), self.heretic_prepare), (tr('Importer dans Ollama…'), self.heretic_import)):
-            ttk.Button(hb, text=text, command=cmd).pack(side='left', padx=(0, 6))
+            ttk.Button(hb, text=text, command=cmd).pack(side='left', padx=(0, 8))
         hl = ttk.Label(hb, text=tr('Page officielle'), style='Link.TLabel', cursor='hand2')
-        hl.pack(side='left', padx=10)
+        hl.pack(side='left', padx=12)
         hl.bind('<Button-1>', lambda e: webbrowser.open(heretic.PAGE))
         self._engine_view()
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
                                           show='tree headings', height=9)
-        self.tree.heading('#0', text='')
+        self.tree.heading('#0', text='', anchor='w')
         self.tree.column('#0', width=24, stretch=False)
         for cid, label, w in self.COLS:
-            self.tree.heading(cid, text=label)
+            self.tree.heading(cid, text=label, anchor='w')
             self.tree.column(cid, width=w, anchor='w')
         self.tree.bind('<Double-1>', lambda e: self.open_license())
         self.tree.bind('<<TreeviewSelect>>', lambda e: self._buttons())
@@ -118,16 +118,16 @@ class LocalAIPage(ttk.Frame):
                                ('lic', tr('Licence'), self.open_license)):
             self.btn[key] = ttk.Button(bar, text=text, command=cmd,
                                        style='Accent.TButton' if key == 'pull' else 'TButton')
-            self.btn[key].pack(side='left', padx=(0, 6))
+            self.btn[key].pack(side='left', padx=(0, 8))
         self.bar = ttk.Progressbar(self, mode='determinate', maximum=100)
         self.bar.pack(fill='x', padx=16, pady=(8, 0))
-        self.status = ttk.Label(self, text='', style='Muted.TLabel', wraplength=980, justify='left')
+        self.status = ttk.Label(self, text='', style='Muted.TLabel', wraplength=640, justify='left')
         self.status.pack(anchor='w', padx=16, pady=(2, 4))
         ka = ttk.Frame(self)
-        ka.pack(fill='x', padx=16, pady=(0, 14))
+        ka.pack(fill='x', padx=16, pady=(0, 16))
         ttk.Label(ka, text=tr('Garder le modèle en mémoire :')).pack(side='left')
         self.ka = tk.StringVar(value=settings.get('ai', 'keep_alive') or '5m')
-        ttk.Entry(ka, textvariable=self.ka, width=6).pack(side='left', padx=6)
+        ttk.Entry(ka, textvariable=self.ka, width=6).pack(side='left', padx=8)
         ttk.Button(ka, text=tr('Enregistrer'), command=self.save_keep).pack(side='left')
         self.eco = tk.BooleanVar(value=self.ka.get() == '0')
         ttk.Checkbutton(ka, text=tr('Mode économie (libère la mémoire tout de suite)'), variable=self.eco,
@@ -138,22 +138,22 @@ class LocalAIPage(ttk.Frame):
         self.prev = []  # anciens dossiers de modèles de cette session (source possible d'un déplacement)
         ttk.Label(hm, text=tr("Dossier de l'IA locale :")).pack(side='left')
         self.home_txt = ttk.Label(hm, text=self.home or tr('(non choisi)'), style='Muted.TLabel')
-        self.home_txt.pack(side='left', padx=6)
+        self.home_txt.pack(side='left', padx=8)
         ttk.Button(hm, text=tr('Choisir…'), command=self.choose_home).pack(side='left')
         self.move_btn = ttk.Button(hm, text=tr('Déplacer les modèles ici'), command=self.move_here)
-        self.move_btn.pack(side='left', padx=6)
+        self.move_btn.pack(side='left', padx=8)
         if not local_ai.WIN:
             ttk.Label(hm, text=tr("Sur ce système, l'emplacement du programme Ollama n'est pas modifiable (seuls les modèles le sont)."),
-                      style='Muted.TLabel').pack(side='left', padx=6)
+                      style='Muted.TLabel').pack(side='left', padx=8)
         md = ttk.Frame(self)
-        md.pack(fill='x', padx=16, pady=(0, 14))
+        md.pack(fill='x', padx=16, pady=(0, 16))
         self.mdir = settings.get('ai', 'models_dir')
         self.restart_needed = False  # dossier changé alors qu'Ollama tournait déjà
         ttk.Label(md, text=tr('Dossier des modèles :')).pack(side='left')
         self.mdir_txt = ttk.Label(md, text=self._models(), style='Muted.TLabel')
-        self.mdir_txt.pack(side='left', padx=6)
+        self.mdir_txt.pack(side='left', padx=8)
         ttk.Button(md, text=tr('Choisir…'), command=self.choose_models).pack(side='left')
-        self.app_warn = ttk.Label(self, text='', foreground=theme.C['danger'], wraplength=980, justify='left')
+        self.app_warn = ttk.Label(self, text='', foreground=theme.C['danger'], wraplength=640, justify='left')
         self._buttons()
 
     def _models(self):
@@ -304,7 +304,7 @@ class LocalAIPage(ttk.Frame):
         """L'application Ollama a son propre dossier des modèles, qui passe avant OLLAMA_MODELS : un écart donne un 404."""
         if app_dir and not local_ai.same_dir(app_dir, self._models()):
             self.app_warn.configure(text=tr("Attention : l'application Ollama lit ses modèles dans {v}, pas dans {v2}. Dans Ollama : Settings → Model location → choisissez {v2}, puis redémarrez Ollama.", v=app_dir, v2=self._models()))
-            self.app_warn.pack(fill='x', padx=16, pady=(0, 10), after=self.mdir_txt.master)
+            self.app_warn.pack(fill='x', padx=16, pady=(0, 12), after=self.mdir_txt.master)
         else:
             self.app_warn.pack_forget()
 
