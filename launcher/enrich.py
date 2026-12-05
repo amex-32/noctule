@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-UA = 'Noctule-OSINT/1.0 (+https://github.com/amex-32/sonar)'  # identifiable UA: Nominatim usage policy
+UA = 'Noctule-OSINT/1.0 (+https://github.com/amex-32/noctule)'  # identifiable UA: Nominatim usage policy
 _DOM = r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}'
 RE_DOMAIN = re.compile(r'^(?=.{1,253}$)' + _DOM + r'$')
 RE_EMAIL = re.compile(r'^[A-Za-z0-9._%+-]{1,64}@(?=.{1,253}$)' + _DOM + r'$', re.I)

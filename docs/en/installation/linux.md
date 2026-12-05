@@ -33,7 +33,7 @@ sudo apt update
 sudo apt install git curl python3-tk python3-pip nmap tor
 
 # 2. download Noctule (linux branch)
-git clone -b linux https://github.com/amex-32/sonar noctule
+git clone -b linux https://github.com/amex-32/noctule noctule
 cd noctule
 
 # 3. install the OSINT tools
@@ -111,7 +111,7 @@ Other questions: [FAQ](../FAQ.md). Update: `git pull`, see [FAQ](../FAQ.md#how-d
 ## Installation from source (advanced users)
 
 ```sh
-git clone https://github.com/amex-32/sonar noctule
+git clone https://github.com/amex-32/noctule noctule
 cd noctule
 python3 -m pip install -r requirements.txt
 python3 launcher/osint_launcher.py
