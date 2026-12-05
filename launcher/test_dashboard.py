@@ -246,7 +246,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(ran) == 1 and app.current is app._tools_view[1] and app.fields[0][2].get() == 'jdoe@example.com'
     app.quick_var.set('')
     app.suggest_tools()
-    assert not app.suggest.winfo_children()
+    assert not app.suggest.winfo_children() and not app.suggest.winfo_manager()  # cadre masqué : pas de vide
     app.quick_var.set('jdoe@example.com')
     app.quick_enrich()
     assert app.page_name == 'enrich' and app.pages['enrich'].var.get() == 'jdoe@example.com'
