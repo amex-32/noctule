@@ -671,7 +671,7 @@ class SettingsPage(_Page):
             grid.columnconfigure(1, weight=1)
             for r, (sec, key, label, secret) in enumerate(fields):
                 self._row(grid, r, sec, key, label, secret)
-        ttk.Label(essential, text=tr("anthropic = Claude (Anthropic) ; openai = service compatible OpenAI ; local = Ollama sur ce PC "
+        ttk.Label(essential, text=tr("anthropic = Claude (Anthropic) ; openai = service compatible OpenAI ; gemini = Google Gemini (clé AI Studio) ; local = Ollama sur ce PC "
                   "(http://localhost:11434/v1, sans clé API). Désactivé si vide. Tout envoi vers un service externe "
                   "est confirmé avant."), style='Muted.TLabel', wraplength=720, justify='left').grid(
                       row=9, column=0, columnspan=4, sticky='w', pady=(2, 0))
@@ -706,7 +706,7 @@ class SettingsPage(_Page):
         ttk.Label(grid, text=tr(label)).grid(row=r, column=0, sticky='w', pady=3, padx=(0, 12))
         var = self.vars[sec, key] = tk.StringVar()
         if (sec, key) == ('ai', 'provider'):
-            w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['', 'anthropic', 'openai', 'local'])
+            w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['', 'anthropic', 'openai', 'gemini', 'local'])
         elif (sec, key) == ('ui', 'lang'):
             w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['fr', 'en'])
         else:
