@@ -102,7 +102,8 @@ for line in $TOOLS; do
         rm -rf "$tmp"; continue
     fi
     if [ ! -e "$dest" ]; then
-        git clone --depth 1 "https://github.com/$repo" "$dest" || { FAILED="$FAILED $folder"; continue; }
+        # clone raté (réseau, disque plein) : on retire le dossier partiel, sinon les lancements suivants le croient installé
+        git clone --depth 1 "https://github.com/$repo" "$dest" || { rm -rf "$dest"; FAILED="$FAILED $folder"; continue; }
     fi
     if [ "$deps" = pipfree ]; then
         # versions figées trop vieilles (ex. httpx 0.17 casse tous les outils sous Python 3.13) : on installe sans les versions
@@ -168,5 +169,5 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
         echo "Raccourci « Noctule » créé sur le Bureau." ;;
     esac
 fi
-if [ -n "$FAILED" ]; then echo "Échecs :$FAILED" >&2; exit 1; fi
+if [ -n "$FAILED" ]; then echo "Échecs :$FAILED (relancez ./install.sh pour réessayer ces outils)" >&2; exit 1; fi
 echo "Installation terminée."
