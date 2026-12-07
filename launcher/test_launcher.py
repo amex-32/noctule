@@ -340,6 +340,12 @@ text = open(cfg, encoding='utf-8').read()
 assert text.startswith('; commentaire') and text.count('[ai]') == 1 and text.count('sessionid') == 1, text
 assert settings.get('hibp', 'api_key', cfg) == 'K1' and settings.get('instagram', 'sessionid', cfg) == 'neuf%3A1'
 assert settings.ai_config(cfg)['provider'] == 'local'
+# écriture interrompue (disque plein...) : config.ini intact, pas de .tmp restant
+try:
+    security.write_atomic(cfg, None)
+except TypeError:
+    pass
+assert open(cfg, encoding='utf-8').read() == text and not os.path.exists(cfg + '.tmp')
 try:
     settings.put('ai', 'model', 'x\n[evil]', cfg)
     raise AssertionError('retour à la ligne accepté')
