@@ -237,7 +237,7 @@ python -m pip install -r requirements.txt
 python launcher/osint_launcher.py
 ```
 
-Non automatisés : Nmap (`winget install Insecure.Nmap` sous Windows), ngrok et Tor Browser. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
+Non automatisés : Nmap (sous Windows : installateur officiel sur <https://nmap.org/download.html>, Npcap compris ; winget ne propose qu'une version de 2019), ngrok et Tor Browser. Les outils dark web « configuration manuelle » sont clonés sans dépendances.
 
 Structure obtenue :
 
