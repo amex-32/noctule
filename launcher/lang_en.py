@@ -529,6 +529,7 @@ EN = {
     'Cherche le pseudo sur des centaines de sites (liens des profils + CSV).': 'Searches the username on hundreds of sites (profile links + CSV).',
     'Clé API refusée': 'API key rejected',
     'Limite de requêtes atteinte': 'Rate limit reached',
+    'Service surchargé ou indisponible (erreur {code}), même après plusieurs essais. Réessayez dans quelques minutes, ou choisissez un autre modèle dans les réglages.': 'Service overloaded or unavailable (error {code}), even after several tries. Try again in a few minutes, or choose another model in the settings.',
     'Erreur HTTP {code}': 'HTTP error {code}',
     'Assistant désactivé : choisissez un fournisseur dans les réglages.': 'Assistant disabled: choose a provider in the settings.',
     'Clé API manquante pour ce fournisseur.': 'API key missing for this provider.',
