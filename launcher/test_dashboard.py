@@ -157,6 +157,24 @@ with tempfile.TemporaryDirectory() as tmp:
     sp._toggle()
     assert not sp.advanced.winfo_manager()
     assert {('ai', 'api_key'), ('ai', 'endpoint')} <= sp.ESSENTIAL
+    # modèle : menu selon le fournisseur, saisie libre conservée
+    def _all(w):
+        for c in w.winfo_children():
+            yield c
+            yield from _all(c)
+    mbox = next(w for w in _all(sp) if isinstance(w, pages.ttk.Combobox)
+                and str(w.cget('textvariable')) == str(sp.vars['ai', 'model']))
+    assert str(mbox.cget('state')) != 'readonly'
+    sp.vars['ai', 'provider'].set('gemini')
+    mbox.tk.eval(mbox.cget('postcommand'))
+    assert 'gemini-3.8-flash' in mbox.cget('values') and 'claude-sonnet-5-5' not in mbox.cget('values')
+    sp.vars['ai', 'provider'].set('local')
+    mbox.tk.eval(mbox.cget('postcommand'))
+    assert list(mbox.cget('values')) in ([''], [], ('',))
+    sp.vars['ai', 'model'].set('mon-modele-perso')
+    assert sp.vars['ai', 'model'].get() == 'mon-modele-perso'
+    sp.vars['ai', 'provider'].set('')
+    sp.vars['ai', 'model'].set('')
     sp.show_advanced()
     sp.show_advanced()  # idempotent
     assert sp.advanced.winfo_manager() == 'pack'
