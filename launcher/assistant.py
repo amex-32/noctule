@@ -25,7 +25,7 @@ MODELS = {
     'gemini': ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.5-flash'],
 }
 ANTHROPIC_VERSION = '2023-06-01'
-TIMEOUT = 120
+TIMEOUT = 300  # service externe : délai sans aucun octet reçu (grosse enquête, modèle qui réfléchit)
 RETRY_WAIT = (3, 8)  # pauses (s) avant de réessayer un service externe surchargé (502/503/504)
 LOCAL_TIMEOUT = 600  # Ollama : délai sans aucun jeton reçu (chargement du modèle compris) ; la réponse arrive en flux
 
@@ -279,9 +279,16 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
         host = urlparse(base).hostname or base
         hint = tr(' Ollama est-il lancé ?') if name == 'local' else ''
         raise AssistantError(tr('Service injoignable : {host}.{hint}', host=host, hint=hint).replace('..', '.')) from None
-    except (TimeoutError, OSError):
-        hint = tr(' Le modèle local a mis plus de {m} min : essayez un modèle plus léger (page IA locale).', m=LOCAL_TIMEOUT // 60) if name == 'local' else ''
-        raise AssistantError(tr("Délai dépassé ou service injoignable.") + hint) from None
+    except TimeoutError:
+        hint = (tr(' Le modèle local a mis plus de {m} min : essayez un modèle plus léger (page IA locale).', m=LOCAL_TIMEOUT // 60)
+                if name == 'local' else
+                tr(" Pas de réponse de {host} en {m} min : grosse enquête ou modèle qui réfléchit longtemps. Essayez un modèle "
+                   "plus rapide (ex. « flash-lite ») ou posez une question plus ciblée.", host=urlparse(base).hostname or base,
+                   m=TIMEOUT // 60))
+        raise AssistantError(tr("Délai dépassé.") + hint) from None
+    except OSError as e:  # connexion coupée, certificat refusé... : la cause exacte aide à corriger
+        raise AssistantError(_clean(tr('Service injoignable : {host} ({v}).', host=urlparse(base).hostname or base,
+                                       v=f'{e.__class__.__name__} : {e}'[:200]), key)) from None
     try:
         j = None if name == 'local' else json.loads(raw.decode('utf-8'))
         if name == 'anthropic':
