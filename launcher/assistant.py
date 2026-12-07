@@ -1,6 +1,7 @@
 """Assistant d'analyse optionnel pour Noctule (stdlib uniquement, HTTP brut)."""
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
@@ -19,6 +20,7 @@ PROVIDERS = {
 }
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 120
+RETRY_WAIT = (3, 8)  # pauses (s) avant de réessayer un service externe surchargé (502/503/504)
 LOCAL_TIMEOUT = 600  # Ollama : délai sans aucun jeton reçu (chargement du modèle compris) ; la réponse arrive en flux
 
 NUM_CTX = 16384  # fenêtre de contexte par défaut du modèle local
@@ -201,9 +203,13 @@ def _http_message(e, key):
         return tr('Clé API refusée')
     if e.code == 429:
         return tr('Limite de requêtes atteinte')
+    if e.code in (502, 503, 504):
+        return tr('Service surchargé ou indisponible (erreur {code}), même après plusieurs essais. Réessayez dans quelques '
+                  'minutes, ou choisissez un autre modèle dans les réglages.', code=e.code)
     detail = ''
     try:
-        err = json.loads(e.read().decode('utf-8', 'replace')).get('error')
+        err = json.loads(e.read().decode('utf-8', 'replace'))
+        err = (err[0] if isinstance(err, list) and err else err).get('error')  # Gemini : erreur dans une liste
         detail = err.get('message', '') if isinstance(err, dict) else str(err or '')
     except Exception:
         pass
@@ -245,7 +251,15 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
         wait = LOCAL_TIMEOUT if name == 'local' else TIMEOUT
         send = post or (lambda u, h, b: _real_post(u, h, b, wait))
         try:
-            raw = send(url, headers, json.dumps(body).encode('utf-8'))
+            for pause in RETRY_WAIT + (None,):
+                try:
+                    raw = send(url, headers, json.dumps(body).encode('utf-8'))
+                    break
+                except urllib.error.HTTPError as e:
+                    # 502/503/504 : service surchargé (fréquent chez Gemini), souvent passager : on réessaie
+                    if pause is None or e.code not in (502, 503, 504) or name == 'local':
+                        raise
+                    time.sleep(pause)
         except urllib.error.HTTPError as e:
             if not (name == 'local' and e.code == 400):
                 raise
