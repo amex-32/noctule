@@ -56,26 +56,25 @@ cp launcher/config.example.ini launcher/config.ini
 
 - `sudo` is only needed for `apt install`. **Do not run `install.sh` with `sudo`**: it writes to your home folder.
 - If a ZIP archive lost the executable bit: `chmod +x install.sh launcher/noctule.sh`.
-- A Desktop `.desktop` file may ask for "Allow Launching" (right-click). On GNOME, `install.sh` tries to mark it as trusted.
+- A Desktop `.desktop` file may ask for "Allow Launching" (right-click). On GNOME and XFCE (Kali, Xubuntu), `install.sh` tries to mark it as trusted.
 
 ### System-managed Python
 
-On recent versions of Debian and Ubuntu, `pip` may refuse to install outside a virtual environment. `install.sh` uses `python3 -m pip`: the error may therefore appear (**not verified**). The standard solution, without touching the system protection:
+On recent Debian, Ubuntu, Kali, Arch and their derivatives, `pip` refuses to install into the system Python (`externally-managed-environment` error, PEP 668). `install.sh` detects this and creates a `.venv` virtual environment at the project root by itself (with the system packages, including Tkinter). All dependencies are installed there. You only need the `python3-venv` package:
 
 ```sh
 sudo apt install python3-venv
-python3 -m venv .venv
-. .venv/bin/activate
 ./install.sh
-python launcher/osint_launcher.py       # run with the same environment activated
 ```
 
-In this case the menu launcher (`noctule.sh`) uses the system `python3`, not the one from the environment: start Noctule from the terminal as above.
+The menu launcher (`noctule.sh`) uses `.venv` if it exists, otherwise the system `python3`. To start Noctule by hand with the same Python: `.venv/bin/python3 launcher/osint_launcher.py`.
+
+If Noctule does not open from the menu or the Desktop (no terminal, so no message), startup errors are in `launcher/noctule.log`.
 
 ## Start Noctule (normal use)
 
 - Applications menu > **Noctule**, or
-- `./launcher/noctule.sh` (equivalent to `python3 osint_launcher.py` in `launcher/`).
+- `./launcher/noctule.sh` (runs `osint_launcher.py` with the `.venv` Python if it exists, otherwise `python3`).
 
 The interface language is chosen in **Settings**.
 
@@ -101,7 +100,9 @@ Download a model: **Local AI** page > choose > **Download** (size and license sh
 |---|---|
 | `ModuleNotFoundError: No module named 'tkinter'` | `sudo apt install python3-tk` |
 | `git introuvable dans le PATH` (the installer's "git not found in PATH" message; same for `curl`, `python3`) | install the missing package |
-| `externally-managed-environment` | see above (virtual environment) |
+| `externally-managed-environment` | install `python3-venv`, then run `./install.sh` again (see above) |
+| Noctule does not open from the menu or the Desktop | read `launcher/noctule.log` |
+| `Moins de 1 Go libre sur le disque` (the installer's "less than 1 GB free" message) | free some space: a full disk empties files being written |
 | The menu does not show Noctule | log out and back in; check `~/.local/share/applications/noctule.desktop` |
 | A tool fails | Tools page, dependency installation button; see the [FAQ](../FAQ.md#an-osint-tool-does-not-work) |
 | No window (headless server) | Noctule needs a display; the tests use `xvfb-run -a python run_tests.py` |

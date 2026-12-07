@@ -17,3 +17,5 @@ plugins/*.tmp
 
 # Archives de distribution (launcher/build_release.py)
 dist/
+.venv/
+launcher/config.ini.tmp
