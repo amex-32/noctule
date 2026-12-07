@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## v3.4.4 (2026-12-07)
+
 - Assistant IA : nouveau fournisseur **Google Gemini** (clé Google AI Studio, API compatible OpenAI).
 - Assistant IA : menu « Modèle » avec les modèles du fournisseur (Anthropic, OpenAI, Gemini), dans la page Assistant IA et dans les Paramètres ; un nom peut toujours être tapé à la main.
 - Assistant IA : service surchargé (502/503/504) réessayé deux fois, puis deux autres modèles du même fournisseur ; délai porté à 5 minutes ; messages d'erreur avec la cause exacte (motif du service, erreur réseau).
