@@ -769,6 +769,7 @@ class AssistantPage(ttk.Frame):
         self.model_cb.pack(side='left', padx=8)
         self.model_cb.bind('<<ComboboxSelected>>', lambda e: self._save_model())
         self.model_cb.bind('<Return>', lambda e: self._save_model())
+        self.model_cb.bind('<FocusOut>', lambda e: self._save_model())  # nom tapé à la main : gardé sans Entrée
         self.model_note = ttk.Label(p, text='', style='Muted.TLabel', wraplength=760, justify='left')
         self.model_note.pack(anchor='w')
         self.need_inv = ttk.Label(p, text=tr('Sélectionnez une investigation pour lancer la discussion'),
@@ -938,8 +939,8 @@ class AssistantPage(ttk.Frame):
         cur = cfg['model'] or default
         self.model_cb.configure(state='normal')
         self.model_var.set(cur)
-        if cfg['provider'] != 'local':
-            self.model_cb.configure(values=list(dict.fromkeys([default, cur])))
+        if cfg['provider'] != 'local':  # API : modèles connus du fournisseur ; tout autre nom reste saisissable
+            self.model_cb.configure(values=list(dict.fromkeys([cur, default] + assistant.MODELS.get(cfg['provider'], []))))
             self.model_note.configure(text='')
             return
         self.model_cb.configure(values=[cur])
