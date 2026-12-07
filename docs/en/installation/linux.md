@@ -30,7 +30,7 @@ The **installation** commands (one time only):
 ```sh
 # 1. system dependencies (Debian / Ubuntu; administrator rights)
 sudo apt update
-sudo apt install git curl python3-tk python3-pip nmap tor
+sudo apt install git curl python3-tk python3-pip python3-venv nmap tor
 
 # 2. download Noctule (linux branch)
 git clone -b linux https://github.com/amex-32/noctule noctule

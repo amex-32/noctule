@@ -89,8 +89,10 @@ Noctule reads NVIDIA GPUs with `nvidia-smi` (VRAM known); on Apple Silicon Macs 
 ## An external API does not work
 
 Applies to the assistant (Anthropic, Google Gemini, OpenAI-compatible) and to the Have I Been Pwned and Shodan enrichments.
-- **Settings** page: provider, model, API key. The key is written to `launcher/config.ini` and is never displayed.
-- Message "HTTP error 401 / 403": invalid key or no permission; 429: rate limit or quota; 5xx: service unavailable, try again later.
+- **Settings** page: provider, model, API key. The key is written to `launcher/config.ini` and is never displayed. The model can also be chosen from the "Model" menu of the **AI assistant** page (the provider's list, or a name typed by hand).
+- "API key refused" (401 / 403): invalid key or no permission; "Rate limit reached" (429): rate limit or quota.
+- "Service overloaded" (502 / 503 / 504, common with Gemini): Noctule retries twice, then tries two other models from the same provider; the answer says which model replied. If everything fails, the message lists the models tried and the service's reason: try again later or pick a lighter model ("flash-lite").
+- "Timed out": no answer within 5 minutes (large investigation, model that thinks for a long time). Pick a faster model or ask a more focused question. Other network error: the message gives the exact cause.
 - Service address: empty = the provider's default address. Redirects to another host are refused (so the key is not sent elsewhere).
 - Noctule never switches to an external service on its own.
 - Go back to local: provider `local` (see [Local AI](installation/local-ai.md)).

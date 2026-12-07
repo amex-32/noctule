@@ -221,7 +221,7 @@ Then double-click `Installer.command` (installs the tools), then `launcher/Noctu
 ### Linux (summary)
 
 ```sh
-sudo apt install git curl python3-tk python3-pip nmap tor     # Debian / Ubuntu
+sudo apt install git curl python3-tk python3-pip python3-venv nmap tor     # Debian / Ubuntu / Kali
 git clone -b linux https://github.com/amex-32/noctule noctule
 cd noctule
 ./install.sh            # or: ./install.sh --only sherlock,holehe
