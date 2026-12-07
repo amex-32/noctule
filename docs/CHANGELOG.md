@@ -2,6 +2,15 @@
 
 ## Non publié
 
+- Assistant IA : nouveau fournisseur **Google Gemini** (clé Google AI Studio, API compatible OpenAI).
+- Assistant IA : menu « Modèle » avec les modèles du fournisseur (Anthropic, OpenAI, Gemini), dans la page Assistant IA et dans les Paramètres ; un nom peut toujours être tapé à la main.
+- Assistant IA : service surchargé (502/503/504) réessayé deux fois, puis deux autres modèles du même fournisseur ; délai porté à 5 minutes ; messages d'erreur avec la cause exacte (motif du service, erreur réseau).
+- Linux : sur Debian, Ubuntu, Kali, Arch (Python géré par le système, PEP 668), `install.sh` crée `.venv` et y installe les dépendances ; `noctule.sh` et `Noctule.command` l'utilisent. Même chose avec le Python de Homebrew sur macOS.
+- Linux : `install.sh` s'arrête s'il reste moins de 1 Go ou si `requirements.txt` échoue ; raccourci du Bureau approuvé aussi sous XFCE ; erreurs de démarrage dans `launcher/noctule.log`.
+- Linux : texte à la bonne taille (DPI du bureau, `Xft.dpi`) ; nouveau réglage « Taille du texte en % » ; les boutons de la fenêtre d'envoi restent visibles avec une grande police.
+- `config.ini`, l'état des plugins et les fichiers de mise à jour sont écrits d'un seul coup : un disque plein ou une coupure ne les vide plus.
+- Installateurs : un clone raté ne laisse plus de dossier partiel ; relancer l'installateur réessaie l'outil.
+
 - Page Outils : bouton **Ajouter depuis GitHub…** (adresse du dépôt, nom, section, type de saisie, commande) et bouton **Tutoriel**. Nouveau tutoriel [ajouter-un-outil.md](ajouter-un-outil.md).
 - Recherche : pendant la frappe, les outils adaptés à la cible s'affichent en cartes sous la barre (6 au plus) ; un clic choisit l'outil sans le lancer.
 - Windows : le logo de Noctule s'affiche dans la barre des tâches, au lieu de celui de Python.
