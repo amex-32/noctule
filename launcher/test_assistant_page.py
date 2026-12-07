@@ -223,10 +223,12 @@ intel.local_ai.installed = lambda base='': (_ for _ in ()).throw(OSError('refus�
 page.refresh()
 wait_ui()
 assert page.model_var.get() == 'b:2' and 'refusé' in page.model_note.cget('text')
-# externe : défaut + modèle configuré, éditable
+# externe : modèle configuré, défaut, puis modèles connus ; éditable
 settings.ai_config = lambda: {'provider': 'openai', 'model': 'gpt-x', 'endpoint': ''}
 page.refresh()
-assert list(page.model_cb['values']) == ['gpt-4.1-mini', 'gpt-x'] and page.model_var.get() == 'gpt-x'
+vals = list(page.model_cb['values'])
+assert vals[:2] == ['gpt-x', 'gpt-4.1-mini'] and 'gpt-6.2-sol' in vals and len(vals) == len(set(vals))
+assert page.model_var.get() == 'gpt-x'
 assert str(page.model_cb['state']) == 'normal'
 settings.ai_config = lambda: {'provider': ''}
 page.refresh()
