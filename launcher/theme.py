@@ -1,4 +1,6 @@
 """Thème sombre ttk, identique sur Windows, macOS et Linux (base « clam »)."""
+import re
+import subprocess
 import tkinter as tk
 from tkinter import ttk, font
 
@@ -15,7 +17,27 @@ S = {'xs': 4, 'sm': 8, 'md': 12, 'lg': 16}
 CONF = {'vérifié': '#c6ff3d', 'possible': '#ffb000', 'hypothèse': '#b48cff'}
 
 
-def apply(root):
+def scaling(root, text_size='', run=subprocess.run):
+    """Taille du texte. Linux (X11) : Tk déduit le DPI de la taille physique annoncée par l'écran, souvent fausse
+    (machine virtuelle, Kali...) : texte deux fois trop gros. On prend le DPI du bureau (Xft.dpi), sinon 96.
+    text_size : réglage ui.text_size en % (50 à 300), appliqué en plus, sur tous les systèmes."""
+    if root.tk.call('tk', 'windowingsystem') == 'x11':
+        dpi = 96.0
+        try:
+            m = re.search(r'^Xft\.dpi:\s*([\d.]+)', run(['xrdb', '-query'], capture_output=True, text=True,
+                                                          timeout=2).stdout or '', re.M)
+            if m and 48 <= float(m.group(1)) <= 480:
+                dpi = float(m.group(1))
+        except (OSError, subprocess.SubprocessError):
+            pass
+        root.tk.call('tk', 'scaling', dpi / 72)
+    pct = str(text_size or '').strip().rstrip('%').strip()
+    if pct.isdigit() and 50 <= int(pct) <= 300:
+        root.tk.call('tk', 'scaling', float(root.tk.call('tk', 'scaling')) * int(pct) / 100)
+
+
+def apply(root, text_size=''):
+    scaling(root, text_size)  # avant toute police ou fenêtre
     fams = set(font.families())
     base = next((f for f in ('Inter', 'Segoe UI', 'SF Pro Text', 'Helvetica Neue', 'Ubuntu', 'DejaVu Sans') if f in fams),
                 font.nametofont('TkDefaultFont').actual('family'))
@@ -122,16 +144,20 @@ def text_dialog(root, title, intro, text, ok='Envoyer', cancel='Annuler'):
     """Fenêtre modale qui montre un texte long (ex. ce qui sera envoyé) ; True si l'utilisateur valide."""
     top = tk.Toplevel(root)
     top.title(title)
-    top.geometry('760x520')
+    # taille suivant celle du texte (tk scaling), sans dépasser l'écran
+    f = max(1.0, float(root.tk.call('tk', 'scaling')) / (96 / 72))
+    w, h = min(int(760 * f), top.winfo_screenwidth() - 40), min(int(520 * f), top.winfo_screenheight() - 80)
+    top.geometry(f'{w}x{h}')
     top.transient(root)
-    ttk.Label(top, text=intro, wraplength=720, justify='left').pack(anchor='w', padx=S['md'], pady=(S['md'], S['sm']))
+    answer = {'v': False}
+    # boutons placés en premier : avec une grande police, ni l'intro ni le texte ne peuvent les pousser hors de la fenêtre
+    btns = ttk.Frame(top)
+    btns.pack(side='bottom', anchor='e', padx=S['md'], pady=S['md'])
+    ttk.Label(top, text=intro, wraplength=w - 40, justify='left').pack(anchor='w', padx=S['md'], pady=(S['md'], S['sm']))
     frame, box = scrolled(top, tk.Text, wrap='word', font=root.fonts['mono'])
     frame.pack(fill='both', expand=True, padx=S['md'])
     box.insert('1.0', text)
     box.configure(state='disabled')
-    answer = {'v': False}
-    btns = ttk.Frame(top)
-    btns.pack(anchor='e', padx=S['md'], pady=S['md'])
 
     def done(v):
         answer['v'] = v

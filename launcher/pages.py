@@ -656,7 +656,7 @@ class ReportsPage(_Page):
 
 
 class SettingsPage(_Page):
-    ESSENTIAL = {('ui', 'lang'), ('ai', 'provider'), ('ai', 'model'), ('ai', 'api_key'), ('ai', 'endpoint')}
+    ESSENTIAL = {('ui', 'lang'), ('ui', 'text_size'), ('ai', 'provider'), ('ai', 'model'), ('ai', 'api_key'), ('ai', 'endpoint')}
 
     def __init__(self, master, app):
         super().__init__(master, app, tr('Paramètres'))

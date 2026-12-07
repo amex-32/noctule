@@ -11,6 +11,7 @@ CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.i
 # (section, clé, libellé, secret)
 FIELDS = [
     ('ui', 'lang', "Langue de l'interface : fr ou en (redémarrage nécessaire)", False),
+    ('ui', 'text_size', 'Taille du texte en % (ex. 80 ou 125 ; vide = automatique ; redémarrage nécessaire)', False),
     ('hibp', 'api_key', 'Have I Been Pwned : clé API', True),
     ('shodan', 'api_key', 'Shodan : clé API', True),
     ('emailrep', 'api_key', 'EmailRep : clé API (gratuite)', True),
