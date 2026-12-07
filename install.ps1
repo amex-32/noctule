@@ -53,7 +53,8 @@ foreach ($line in $tools) {
     }
     if (-not (Test-Path $dest)) {
         git clone --depth 1 "https://github.com/$repo" $dest
-        if ($LASTEXITCODE -ne 0) { $failed += $folder; continue }
+        # clone raté (réseau, disque plein) : on retire le dossier partiel, sinon les lancements suivants le croient installé
+        if ($LASTEXITCODE -ne 0) { Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue; $failed += $folder; continue }
     }
     if ($deps -eq 'pipfree') {
         # versions figées trop vieilles (ex. httpx 0.17 casse tous les outils sous Python 3.13) : on installe sans les versions
@@ -103,5 +104,5 @@ if (-not $Only -and (Read-Host 'Créer un raccourci sur le Bureau ? (O/n)') -not
     $lnk.Save()
     Write-Host 'Raccourci « Noctule » créé sur le Bureau.' -ForegroundColor Green
 }
-if ($failed) { Write-Warning ("Échecs : " + ($failed -join ', ')); exit 1 }
+if ($failed) { Write-Warning ("Échecs : " + ($failed -join ', ') + " (relancez install.ps1 pour réessayer ces outils)"); exit 1 }
 Write-Host "Installation terminée." -ForegroundColor Green
