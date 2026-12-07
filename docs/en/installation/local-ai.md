@@ -10,7 +10,7 @@ Noctule's assistant can use a model that runs on your computer, with [Ollama](ht
 
 ## What is a local AI
 
-An AI model is a large file (2 to 17 GB in Noctule's catalog). A "local" AI runs this file on your own machine: your questions and the investigation data are sent to no service. An "external" AI (Anthropic or OpenAI-compatible API) sends this data to the provider, which processes it on its servers.
+An AI model is a large file (2 to 17 GB in Noctule's catalog). A "local" AI runs this file on your own machine: your questions and the investigation data are sent to no service. An "external" AI (Anthropic, Google Gemini or OpenAI-compatible API) sends this data to the provider, which processes it on its servers.
 
 | | Local AI (Ollama) | External API |
 |---|---|---|
@@ -99,7 +99,7 @@ More details: [FAQ](../FAQ.md#ollama-is-not-detected).
 
 "AI Assistant" page: three choices.
 - **Local AI (recommended)**: opens the "Local AI" page.
-- **External AI** (Anthropic, OpenAI): opens the settings. Investigation data is sent to this service; Noctule shows the text and asks for confirmation before each send.
+- **External AI** (Anthropic, Gemini, OpenAI): opens the settings. Investigation data is sent to this service; Noctule shows the text and asks for confirmation before each send.
 - **No AI**: Noctule works normally without an assistant.
 
 ## "Local AI" page, step by step

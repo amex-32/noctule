@@ -13,6 +13,8 @@ from i18n import tr
 PROVIDERS = {
     'anthropic': ('Anthropic', 'https://api.anthropic.com', 'claude-sonnet-5-5'),
     'openai': ('OpenAI (compatible)', 'https://api.openai.com/v1', 'gpt-4.1-mini'),
+    # API compatible OpenAI de Google : même requête /chat/completions, clé AI Studio en Bearer
+    'gemini': ('Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.8-flash'),
     'local': ('Local (Ollama)', 'http://localhost:11434', 'qwen3:8b'),
 }
 ANTHROPIC_VERSION = '2023-06-01'
@@ -213,7 +215,7 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
     if not enabled(cfg):
         raise AssistantError(tr("Assistant désactivé : choisissez un fournisseur dans les réglages."))
     name, key = _name(cfg), (cfg.get('api_key') or '').strip()
-    if name in ('anthropic', 'openai') and not key:
+    if name != 'local' and not key:
         raise AssistantError(tr("Clé API manquante pour ce fournisseur."))
     base, model, text = _endpoint(cfg), _model(cfg), _user_text(question, data)
     if is_external(cfg) and not base.lower().startswith('https://'):

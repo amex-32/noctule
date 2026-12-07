@@ -46,6 +46,18 @@ assert h['x-api-key'] == 'sk-SECRET' and h['anthropic-version'] and h['content-t
 assert b['model'] == 'claude-sonnet-5-5' and b['system'] == a.SYSTEM_PROMPT and b['max_tokens'] > 0
 assert 'jdoe' in b['messages'][0]['content'] and 'Qui ?' in b['messages'][0]['content']
 
+# gemini : API compatible OpenAI de Google
+c = []
+r = a.ask({'provider': 'gemini', 'api_key': 'g'}, 'q', post=fake({'choices': [{'message': {'content': 'ok'}}]}, c))
+url, h, b = c[0]
+assert r == 'ok' and url == 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+assert h['Authorization'] == 'Bearer g' and b['model'] == 'gemini-3.8-flash' and a.is_external({'provider': 'gemini'})
+try:
+    a.ask({'provider': 'gemini'}, 'q', post=fake({}, []))
+    raise AssertionError('clé absente acceptée')
+except a.AssistantError:
+    pass
+
 # openai
 c = []
 r = a.ask({'provider': 'openai', 'api_key': 'k'}, 'q', post=fake({'choices': [{'message': {'content': 'ok'}}]}, c))

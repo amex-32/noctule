@@ -63,7 +63,7 @@ Démarrage en quelques minutes : [guide de démarrage rapide](docs/QUICKSTART.md
 | Lanceur d'outils, investigations, graphe d'entités, rapports, tableau de bord, paramètres | **Disponible** |
 | Enrichissement passif (DNS, RDAP, crt.sh, Wayback...) | **Disponible** (seul le DNS vérifié en réel ; les autres modules testés avec des réponses simulées) |
 | Plugins (outils décrits par un fichier JSON) | **Disponible** |
-| Assistant IA, IA locale (Ollama), API externe (Anthropic, compatible OpenAI) | **Facultatif**, désactivé par défaut. Appels aux fournisseurs externes testés avec un faux client, jamais avec un vrai |
+| Assistant IA, IA locale (Ollama), API externe (Anthropic, Google Gemini, compatible OpenAI) | **Facultatif**, désactivé par défaut. Appels aux fournisseurs externes testés avec un faux client, jamais avec un vrai |
 | Installation d'Ollama par Noctule sous macOS et Linux | **Non vérifié** |
 | Outils dark web « configuration manuelle » | **Expérimental** : clonés, non lancés automatiquement |
 | Traduction anglaise | **Disponible** : interface (Réglages → langue) et [documentation](docs/en/README.md) |
@@ -125,7 +125,7 @@ Facultatif et **désactivé par défaut**. Discussion avec sources citées, sugg
 
 ## IA locale ou API externe
 
-| | IA locale (Ollama) | API externe (Anthropic, compatible OpenAI) |
+| | IA locale (Ollama) | API externe (Anthropic, Google Gemini, compatible OpenAI) |
 |---|---|---|
 | Où | modèle exécuté sur votre PC | serveurs du fournisseur |
 | Données | restent sur le PC | envoyées au fournisseur, montrées et confirmées avant chaque envoi |
@@ -272,7 +272,7 @@ api_key = ...
 [shodan]
 api_key = ...
 [ai]
-provider = local          ; anthropic, openai, local, ou vide (désactivé)
+provider = local          ; anthropic, openai, gemini, local, ou vide (désactivé)
 model =                   ; vide = modèle par défaut
 endpoint =                ; vide = adresse par défaut (local : http://localhost:11434)
 keep_alive = 5m           ; local : durée en mémoire après une réponse (0 = mode économie)

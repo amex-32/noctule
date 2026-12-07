@@ -10,7 +10,7 @@ L'assistant de Noctule peut utiliser un modèle qui tourne sur votre ordinateur,
 
 ## Qu'est-ce qu'une IA locale
 
-Un modèle d'IA est un gros fichier (de 2 à 17 Go dans le catalogue de Noctule). Une IA « locale » exécute ce fichier sur votre propre machine : vos questions et les données de l'investigation ne sont envoyées à aucun service. Une IA « externe » (API Anthropic ou compatible OpenAI) envoie ces données au fournisseur, qui les traite sur ses serveurs.
+Un modèle d'IA est un gros fichier (de 2 à 17 Go dans le catalogue de Noctule). Une IA « locale » exécute ce fichier sur votre propre machine : vos questions et les données de l'investigation ne sont envoyées à aucun service. Une IA « externe » (API Anthropic, Google Gemini ou compatible OpenAI) envoie ces données au fournisseur, qui les traite sur ses serveurs.
 
 | | IA locale (Ollama) | API externe |
 |---|---|---|
@@ -99,7 +99,7 @@ Plus de détails : [FAQ](../FAQ.md#ollama-nest-pas-détecté).
 
 Page « Assistant IA » : trois choix.
 - **IA locale (recommandé)** : ouvre la page « IA locale ».
-- **IA externe** (Anthropic, OpenAI) : ouvre les paramètres. Les données de l'enquête sont envoyées à ce service ; Noctule montre le texte et demande confirmation avant chaque envoi.
+- **IA externe** (Anthropic, Gemini, OpenAI) : ouvre les paramètres. Les données de l'enquête sont envoyées à ce service ; Noctule montre le texte et demande confirmation avant chaque envoi.
 - **Sans IA** : Noctule fonctionne normalement sans assistant.
 
 ## Page « IA locale », étape par étape
