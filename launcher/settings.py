@@ -72,9 +72,19 @@ def put(section_name, key, value, path=None):
             idx = sec_end + 1 if sec_end is not None else next(
                 i for i, l in enumerate(lines) if re.match(rf'\s*\[{section_name}\]', l)) + 1
             lines.insert(idx, f'{key} = {value}')
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(lines) + '\n')
-    security.private(path)
+    # écriture atomique : disque plein ou coupure = config.ini intact (avant : fichier vidé, clés perdues)
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+            f.flush()
+            os.fsync(f.fileno())
+        security.private(tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def ai_config(path=None):
