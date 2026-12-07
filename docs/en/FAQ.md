@@ -88,7 +88,7 @@ Noctule reads NVIDIA GPUs with `nvidia-smi` (VRAM known); on Apple Silicon Macs 
 
 ## An external API does not work
 
-Applies to the assistant (Anthropic, OpenAI-compatible) and to the Have I Been Pwned and Shodan enrichments.
+Applies to the assistant (Anthropic, Google Gemini, OpenAI-compatible) and to the Have I Been Pwned and Shodan enrichments.
 - **Settings** page: provider, model, API key. The key is written to `launcher/config.ini` and is never displayed.
 - Message "HTTP error 401 / 403": invalid key or no permission; 429: rate limit or quota; 5xx: service unavailable, try again later.
 - Service address: empty = the provider's default address. Redirects to another host are refused (so the key is not sent elsewhere).

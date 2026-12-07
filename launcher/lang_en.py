@@ -448,7 +448,7 @@ EN = {
     ' Synthèse IA non envoyée (refus).': ' AI summary not sent (declined).',
     'Les clés sont enregistrées dans launcher/config.ini (local, jamais publié, jamais dans la base).': 'Keys are saved in launcher/config.ini (local, never published, never in the database).',
     'Essentiel : assistant IA (facultatif)': 'Essential: AI assistant (optional)',
-    'anthropic = Claude (Anthropic) ; openai = service compatible OpenAI ; local = Ollama sur ce PC (http://localhost:11434/v1, sans clé API). Désactivé si vide. Tout envoi vers un service externe est confirmé avant.': 'anthropic = Claude (Anthropic); openai = OpenAI-compatible service; local = Ollama on this PC (http://localhost:11434/v1, no API key). Disabled if empty. Any send to an external service is confirmed first.',
+    'anthropic = Claude (Anthropic) ; openai = service compatible OpenAI ; gemini = Google Gemini (clé AI Studio) ; local = Ollama sur ce PC (http://localhost:11434/v1, sans clé API). Désactivé si vide. Tout envoi vers un service externe est confirmé avant.': 'anthropic = Claude (Anthropic); openai = OpenAI-compatible service; gemini = Google Gemini (AI Studio key); local = Ollama on this PC (http://localhost:11434/v1, no API key). Disabled if empty. Any send to an external service is confirmed first.',
     'Journal et données': 'Log and data',
     'Ouvrir le dossier Data': 'Open the Data folder',
     'Ouvrir le journal': 'Open the log',
