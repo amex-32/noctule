@@ -33,7 +33,7 @@ Prendre `windows`. Le fichier `VERSION` à la racine indique la version en cours
 | Git | oui, pour l'installateur | `git` doit être dans le `PATH` |
 | Connexion Internet | oui pendant l'installation | clone des outils, dépendances |
 | Espace disque | environ quelques Go pour les outils, plus la taille du modèle IA si utilisé | non mesuré précisément |
-| Nmap | facultatif | `winget install Insecure.Nmap` (droits administrateur), pour l'outil Nmap |
+| Nmap | facultatif | installateur officiel sur <https://nmap.org/download.html> (droits administrateur, Npcap compris), pour l'outil Nmap. `winget` ne propose que la 7.80 de 2019, trop ancienne pour le Npcap actuel |
 | Tor Browser sur le Bureau | facultatif | pour les outils dark web (`%USERPROFILE%\Desktop\Tor Browser`) ou un proxy Tor sur le port 9050 |
 | ngrok | facultatif | compte ngrok requis, non automatisé |
 

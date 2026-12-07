@@ -91,7 +91,7 @@ foreach ($line in $tools) {
 
 # Nmap s'utilise installé (le clone ne sert que de dossier) ; ngrok est optionnel.
 if (-not (Get-Command nmap -ErrorAction SilentlyContinue) -and -not $Only) {
-    Write-Host "Nmap : winget install Insecure.Nmap (droits admin)" -ForegroundColor Yellow
+    Write-Host "Nmap : installateur officiel sur https://nmap.org/download.html (droits admin ; winget ne propose que la 7.80 de 2019)" -ForegroundColor Yellow
 }
 if (-not $Only -and (Read-Host 'Créer un raccourci sur le Bureau ? (O/n)') -notmatch '^[nN]') {
     $launcher = Join-Path $PSScriptRoot 'launcher'
