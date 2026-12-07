@@ -117,6 +117,23 @@ def http(code, body=b''):
 assert 'Clé API refusée' in err(cfg, http(401))
 assert 'Clé API refusée' in err(cfg, http(403))
 assert 'Limite de requêtes atteinte' in err(cfg, http(429))
+# 503 (Gemini surchargé) : réessayé, puis message clair ; réussite si un essai passe
+a.RETRY_WAIT = (0, 0)
+calls = []
+
+
+def flaky(u, h, b):
+    calls.append(1)
+    if len(calls) < 3:
+        raise http(503, b'[{"error": {"code": 503, "message": "The model is overloaded."}}]')
+    return json.dumps({'choices': [{'message': {'content': 'ok'}}]}).encode()
+
+
+assert a.ask({'provider': 'gemini', 'api_key': 'g'}, 'q', post=flaky) == 'ok' and len(calls) == 3
+calls.clear()
+assert 'surchargé' in err({'provider': 'gemini', 'api_key': 'g'}, http(503))
+m = err(cfg, http(400, b'[{"error": {"message": "API key not valid"}}]'))
+assert 'API key not valid' in m, m
 m = err(cfg, http(500, json.dumps({'error': {'message': 'boom sk-SECRET'}}).encode()))
 assert '500' in m and 'boom' in m and 'sk-SECRET' not in m
 assert 'injoignable' in err(cfg, urllib.error.URLError('x')) and 'api.anthropic.com' in err(cfg, urllib.error.URLError('x'))
