@@ -387,3 +387,13 @@ assert rc == 0 and path == tmp_summary and links == ['https://x.y/a']
 assert [enrich.kind_label(k) for k in ('username', 'address', 'ip', 'phone', 'domain', 'email', 'url')] == [
     'pseudo', 'nom ou adresse', 'adresse IP', 'téléphone', 'domaine', 'e-mail', 'URL']
 print('OK - série et libellés')
+
+# Windows : exécutable retiré du PATH (mise à jour de Nmap) : trouvé dans son dossier d'installation standard
+if ol.WIN:
+    _d = tempfile.mkdtemp()
+    open(os.path.join(_d, 'zzz-noctule.exe'), 'w').close()
+    ol.WIN_DIRS['zzz-noctule'] = (_d,)
+    assert os.path.normcase(ol.resolve_exe('zzz-noctule', _d + '-absent')) == os.path.normcase(os.path.join(_d, 'zzz-noctule.exe'))
+    del ol.WIN_DIRS['zzz-noctule']
+    assert ol.resolve_exe('zzz-noctule', _d + '-absent') == 'zzz-noctule'
+    print('OK - dossier d\'installation standard')
