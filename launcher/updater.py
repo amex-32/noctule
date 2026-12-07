@@ -153,7 +153,9 @@ def apply_zip(raw, version, root=ROOT):
             for _info, rel in members:
                 target = os.path.join(root, *rel.split('/'))
                 os.makedirs(os.path.dirname(target), exist_ok=True)
-                shutil.copy2(os.path.join(stage, *rel.split('/')), target)
+                # copie à côté puis os.replace : un disque plein laisse l'ancien fichier, jamais un fichier tronqué
+                shutil.copy2(os.path.join(stage, *rel.split('/')), target + '.tmp')
+                os.replace(target + '.tmp', target)
     return len(members)
 
 

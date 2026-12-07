@@ -172,3 +172,21 @@ def private(path):
     """Droits 700/600 sur Linux/macOS (données d'enquête). Sans effet sous Windows."""
     if not WIN and os.path.exists(path):
         os.chmod(path, 0o700 if os.path.isdir(path) else 0o600)
+
+
+def write_atomic(path, text, secret=False):
+    """Écrit text d'un seul coup : fichier .tmp, fsync, puis os.replace.
+    Disque plein ou coupure : path reste intact (avant, config.ini se retrouvait vide). secret : droits 600 avant le remplacement."""
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        if secret:
+            private(tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
