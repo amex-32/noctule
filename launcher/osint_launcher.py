@@ -346,6 +346,9 @@ def read_secret(section, key):
     return cfg.get(section, key, fallback='').strip().strip('"\'').strip()  # guillemets tolérés
 
 
+WIN_DIRS = {'nmap': (r'%ProgramFiles(x86)%\Nmap', r'%ProgramFiles%\Nmap')}
+
+
 def resolve_exe(exe, cwd):
     if exe == 'python':
         return PYTHON
@@ -353,7 +356,11 @@ def resolve_exe(exe, cwd):
     if os.path.isfile(local):
         return local
     # PATH du registre en secours : un outil installé après l'ouverture de session reste trouvable
-    return shutil.which(exe) or shutil.which(exe, path=registry_path()) or exe
+    found = shutil.which(exe) or shutil.which(exe, path=registry_path())
+    if not found and WIN:
+        # dossier d'installation standard : une mise à jour de Nmap peut retirer son dossier du PATH
+        found = shutil.which(exe, path=os.pathsep.join(os.path.expandvars(d) for d in WIN_DIRS.get(exe, ())))
+    return found or exe
 
 
 def registry_path():
