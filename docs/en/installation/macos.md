@@ -64,9 +64,11 @@ These behaviors depend on the macOS version and have not all been reviewed by th
 
 ## First start
 
-- Double-click `launcher/Noctule.command` (runs `python3 osint_launcher.py`), or
+- Double-click `launcher/Noctule.command` (runs `osint_launcher.py` with the `.venv` Python if it exists, otherwise `python3`), or
 - the `Noctule.app` shortcut, or
-- `python3 launcher/osint_launcher.py` in a terminal.
+- `python3 launcher/osint_launcher.py` in a terminal (`.venv/bin/python3` if `.venv` exists).
+
+Homebrew's Python refuses `pip install` outside a virtual environment (PEP 668): `install.sh` then creates `.venv` at the project root and installs the dependencies there. `Noctule.command` and `Noctule.app` use it.
 
 A 3-step guide appears on first launch. The interface language is chosen in **Settings**. Then: [quick start](../QUICKSTART.md).
 
