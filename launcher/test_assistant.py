@@ -201,4 +201,13 @@ except a.AssistantError as e:
     assert 'min' in str(e), e
 else:
     raise AssertionError('délai non signalé')
+# externe : délai long (TIMEOUT) puis message clair ; autre erreur réseau : cause affichée, clé masquée
+for exc, want in ((TimeoutError(), 'generativelanguage.googleapis.com'), (ConnectionResetError('reset g-KEY'), 'ConnectionResetError')):
+    try:
+        a.ask({'provider': 'gemini', 'api_key': 'g-KEY'}, 'q', post=lambda *x, e=exc: (_ for _ in ()).throw(e))
+    except a.AssistantError as e:
+        assert want in str(e) and 'g-KEY' not in str(e), e
+    else:
+        raise AssertionError('erreur non signalée')
+assert a.TIMEOUT >= 300
 print('délai local OK')
