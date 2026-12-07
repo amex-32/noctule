@@ -192,8 +192,10 @@ TOOLS = [
              '-p', 'subdomain-enum', '-rf', 'passive', '-y'], 'timeout': 3600},
     {'name': 'Nmap', 'cat': 'Réseau', 'input': 'host', 'folder': 'nmap',
      'desc': "Ports ouverts et services d'une IP, d'une plage ou d'un domaine. "
-             "Mode sans pilote (Npcap absent) : découverte via les ports courants.",
-     'cmd': ['nmap', '--unprivileged', '-sT', '-sV', '-T4', '-PS21,22,53,80,135,443,445,3389,8006,8080',
+             "Mode sans pilote (Npcap absent). Compter 2 à 5 min ; les ports ouverts s'affichent au fil du scan.",
+     # -Pn : beaucoup d'IP (box, pare-feu) ne répondent pas au ping : sans lui, Nmap les dit « down » et s'arrête
+     # -v et --stats-every : ports trouvés et avancement affichés pendant le scan (sinon rien avant la fin)
+     'cmd': ['nmap', '--unprivileged', '-Pn', '-sT', '-sV', '-T4', '-v', '--stats-every', '30s',
              '{target}'], 'active': True},
     {'name': 'ngrok', 'cat': 'Réseau', 'input': 'port', 'folder': None,
      'desc': "Expose un port local sur Internet (nécessite un compte ngrok). Bouton Arrêter pour couper.",
