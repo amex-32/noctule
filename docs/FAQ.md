@@ -89,8 +89,10 @@ Noctule lit les GPU NVIDIA avec `nvidia-smi` (VRAM connue) ; sur Mac Apple Silic
 ## Une API externe ne fonctionne pas
 
 Concerne l'assistant (Anthropic, Google Gemini, compatible OpenAI) et les enrichissements Have I Been Pwned et Shodan.
-- Page **Paramètres** : fournisseur, modèle, clé API. La clé s'écrit dans `launcher/config.ini` et ne s'affiche jamais.
-- Message « Erreur HTTP 401 / 403 » : clé invalide ou sans droit ; 429 : limite de débit ou quota ; 5xx : service indisponible, réessayer plus tard.
+- Page **Paramètres** : fournisseur, modèle, clé API. La clé s'écrit dans `launcher/config.ini` et ne s'affiche jamais. Le modèle se choisit aussi dans le menu « Modèle » de la page **Assistant IA** (liste du fournisseur, ou nom tapé à la main).
+- Message « Clé API refusée » (401 / 403) : clé invalide ou sans droit ; « Limite de requêtes atteinte » (429) : limite de débit ou quota.
+- « Service surchargé » (502 / 503 / 504, fréquent chez Gemini) : Noctule réessaie deux fois, puis essaie deux autres modèles du même fournisseur ; la réponse indique quel modèle a répondu. Si tout échoue, le message liste les modèles essayés et le motif du service : réessayer plus tard ou choisir un modèle plus léger (« flash-lite »).
+- « Délai dépassé » : aucune réponse en 5 minutes (grosse enquête, modèle qui réfléchit longtemps). Prendre un modèle plus rapide ou poser une question plus ciblée. Autre erreur réseau : le message donne la cause exacte.
 - Adresse du service : vide = adresse par défaut du fournisseur. Les redirections vers un autre hôte sont refusées (pour ne pas envoyer la clé ailleurs).
 - Noctule ne bascule jamais de lui-même vers un service externe.
 - Repasser en local : fournisseur `local` (voir [IA locale](installation/local-ai.md)).
