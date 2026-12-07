@@ -51,7 +51,7 @@ Message du type « python n'est pas reconnu » (Windows) ou `command not found` 
 2. Cliquer sur « Installer les dépendances » pour l'outil.
 3. Les outils sont des projets tiers : un site visé peut avoir changé. Vérifier le dépôt de l'outil (liens dans le [README](../README.md#outils-intégrés)) et mettre à jour son dossier dans `Tools/` (`git pull`).
 4. Outils dark web : Tor doit tourner (proxy `127.0.0.1:9050`) ; Noctule essaie de le démarrer, sinon installer Tor (voir votre guide d'installation). Certains outils dark web demandent une configuration manuelle.
-5. Nmap : doit être installé et dans le `PATH`.
+5. Nmap : doit être installé et dans le `PATH`. Un scan prend 2 à 5 minutes ; les ports ouverts et l'avancement s'affichent pendant le scan. Message « Could not import all necessary Npcap functions » : Nmap trop ancien (Windows : la 7.80 de winget) ; installer la dernière version depuis <https://nmap.org/download.html>.
 6. Toutatis et yesitsme : `sessionid` Instagram dans `launcher/config.ini`, section `[instagram]`.
 7. Un outil bloqué est arrêté après 30 minutes ; **Arrêter** le coupe tout de suite.
 

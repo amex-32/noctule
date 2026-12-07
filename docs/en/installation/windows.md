@@ -33,7 +33,7 @@ Take `windows`. The `VERSION` file at the root shows the current version (curren
 | Git | yes, for the installer | `git` must be in the `PATH` |
 | Internet connection | yes during installation | cloning the tools, dependencies |
 | Disk space | roughly a few GB for the tools, plus the size of the AI model if used | not measured precisely |
-| Nmap | optional | `winget install Insecure.Nmap` (administrator rights), for the Nmap tool |
+| Nmap | optional | official installer from <https://nmap.org/download.html> (administrator rights, Npcap included), for the Nmap tool. `winget` only offers 7.80 from 2019, too old for the current Npcap |
 | Tor Browser on the Desktop | optional | for the dark web tools (`%USERPROFILE%\Desktop\Tor Browser`) or a Tor proxy on port 9050 |
 | ngrok | optional | ngrok account required, not automated |
 
