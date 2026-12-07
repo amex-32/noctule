@@ -710,8 +710,12 @@ class SettingsPage(_Page):
         elif (sec, key) == ('ai', 'model'):
             # menu selon le fournisseur choisi, et saisie libre pour tout autre modèle
             prov = self.vars['ai', 'provider']
-            w = ttk.Combobox(grid, textvariable=var, postcommand=lambda: w.configure(
-                values=[''] + assistant.MODELS.get(prov.get(), [])))
+            w = ttk.Combobox(grid, textvariable=var)
+
+            def fill(*_):
+                w.configure(values=[''] + assistant.MODELS.get(prov.get(), []))
+            prov.trace_add('write', fill)
+            fill()
         elif (sec, key) == ('ui', 'lang'):
             w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['fr', 'en'])
         else:
