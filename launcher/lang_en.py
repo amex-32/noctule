@@ -497,7 +497,7 @@ EN = {
     "Instagram : infos d'un compte (email/téléphone masqués, ID, bio...). Nécessite le sessionid Instagram dans launcher\\config.ini. Désactivé par défaut : Instagram refuse ses appels depuis le 25/11/2026 et sa collecte automatisée est contraire aux CGU de Meta.": 'Instagram: account info (masked email/phone, ID, bio...). Requires the Instagram sessionid in launcher\\config.ini. Disabled by default: Instagram has rejected its calls since 25/11/2026 and its automated collection breaches Meta’s terms.',
     "Outil interactif (Google dorks, option Tor) : s'ouvre dans une console, sans rapport automatique.": 'Interactive tool (Google dorks, Tor option): opens in a console, no automatic report.',
     'Instagram : retrouve un compte à partir du nom + email et téléphone masqués. Nécessite le sessionid Instagram dans launcher\\config.ini. Désactivé par défaut : même API Instagram que Toutatis, refusée depuis le 25/11/2026, et collecte contraire aux CGU de Meta.': 'Instagram: finds an account from the name + masked email and phone. Requires the Instagram sessionid in launcher\\config.ini. Disabled by default: same Instagram API as Toutatis, rejected since 25/11/2026, and collection breaches Meta’s terms.',
-    'Assistant : modèle (vide = défaut)': 'Assistant: model (empty = default)',
+    'Assistant : modèle (liste ou nom tapé à la main ; vide = défaut)': 'Assistant: model (pick from the list or type a name; empty = default)',
     'Code du moteur de recherche Ahmia (site Django). Utilisable en ligne : ahmia.fi.': 'Code of the Ahmia search engine (Django site). Usable online: ahmia.fi.',
     'invalide': 'invalid',
     "Langue de l'interface : fr ou en (redémarrage nécessaire)": 'Interface language: fr or en (restart required)',

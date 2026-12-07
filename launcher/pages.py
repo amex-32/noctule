@@ -707,6 +707,11 @@ class SettingsPage(_Page):
         var = self.vars[sec, key] = tk.StringVar()
         if (sec, key) == ('ai', 'provider'):
             w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['', 'anthropic', 'openai', 'gemini', 'local'])
+        elif (sec, key) == ('ai', 'model'):
+            # menu selon le fournisseur choisi, et saisie libre pour tout autre modèle
+            prov = self.vars['ai', 'provider']
+            w = ttk.Combobox(grid, textvariable=var, postcommand=lambda: w.configure(
+                values=[''] + assistant.MODELS.get(prov.get(), [])))
         elif (sec, key) == ('ui', 'lang'):
             w = ttk.Combobox(grid, textvariable=var, state='readonly', values=['fr', 'en'])
         else:
