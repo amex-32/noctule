@@ -17,6 +17,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import security
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGINS_DIR = os.path.abspath(os.path.join(HERE, '..', 'plugins'))
 TOOLS_DIR = os.path.abspath(os.path.join(HERE, '..', 'Tools'))
@@ -210,10 +212,7 @@ def save_state(state, base=None):
     base = base or PLUGINS_DIR
     os.makedirs(base, exist_ok=True)
     path = os.path.join(base, STATE_NAME)
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(state, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    security.write_atomic(path, json.dumps(state, ensure_ascii=False, indent=1))
 
 
 def update_state(key, base=None, **fields):
@@ -339,10 +338,7 @@ def write_manifest(m, base=None, overwrite=False):
     path = os.path.join(base, m['id'] + '.json')
     if os.path.exists(path) and not overwrite:
         raise ValueError(f"Le plugin « {m['id']} » existe déjà.")
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(m, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    security.write_atomic(path, json.dumps(m, ensure_ascii=False, indent=2))
     return path
 
 
