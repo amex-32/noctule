@@ -101,6 +101,7 @@ Download a model: **Local AI** page > choose > **Download** (size and license sh
 | `ModuleNotFoundError: No module named 'tkinter'` | `sudo apt install python3-tk` |
 | `git introuvable dans le PATH` (the installer's "git not found in PATH" message; same for `curl`, `python3`) | install the missing package |
 | `externally-managed-environment` | install `python3-venv`, then run `./install.sh` again (see above) |
+| Text too big or too small | Noctule sets the size from the desktop DPI (`Xft.dpi`, otherwise 96). To adjust: Settings > "Text size in %" (e.g. `80`), then restart |
 | Noctule does not open from the menu or the Desktop | read `launcher/noctule.log` |
 | `Moins de 1 Go libre sur le disque` (the installer's "less than 1 GB free" message) | free some space: a full disk empties files being written |
 | The menu does not show Noctule | log out and back in; check `~/.local/share/applications/noctule.desktop` |
