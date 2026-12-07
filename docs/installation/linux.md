@@ -99,6 +99,7 @@ Télécharger un modèle : page **IA locale** > choisir > **Télécharger** (tai
 | `ModuleNotFoundError: No module named 'tkinter'` | `sudo apt install python3-tk` |
 | `git introuvable dans le PATH` (ou `curl`, `python3`) | installer le paquet manquant |
 | `externally-managed-environment` | installer `python3-venv`, puis relancer `./install.sh` (voir ci-dessus) |
+| Texte trop gros ou trop petit | Noctule règle la taille d'après le DPI du bureau (`Xft.dpi`, sinon 96). Pour ajuster : Paramètres > « Taille du texte en % » (ex. `80`), puis redémarrer |
 | Noctule ne s'ouvre pas depuis le menu ou le Bureau | lire `launcher/noctule.log` |
 | `Moins de 1 Go libre sur le disque` | libérer de la place : un disque plein vide les fichiers en cours d'écriture |
 | Le menu n'affiche pas Noctule | relancer la session ; vérifier `~/.local/share/applications/noctule.desktop` |
