@@ -65,7 +65,7 @@ Up and running in a few minutes: [quick start guide](QUICKSTART.md).
 | Tool launcher, investigations, entity graph, reports, dashboard, settings | **Available** |
 | Passive enrichment (DNS, RDAP, crt.sh, Wayback...) | **Available** (only DNS verified for real; the other modules tested with simulated responses) |
 | Plugins (tools described by a JSON file) | **Available** |
-| AI assistant, local AI (Ollama), external API (Anthropic, OpenAI-compatible) | **Optional**, off by default. Calls to external providers tested with a fake client, never with a real one |
+| AI assistant, local AI (Ollama), external API (Anthropic, Google Gemini, OpenAI-compatible) | **Optional**, off by default. Calls to external providers tested with a fake client, never with a real one |
 | Ollama installation by Noctule on macOS and Linux | **Unverified** |
 | "Manual setup" dark web tools | **Experimental**: cloned, not launched automatically |
 | English translation | **Available** (this documentation; the UI language is chosen in **Settings**) |
@@ -127,7 +127,7 @@ Optional and **off by default**. Chat with cited sources, relation suggestions t
 
 ## Local AI or external API
 
-| | Local AI (Ollama) | External API (Anthropic, OpenAI-compatible) |
+| | Local AI (Ollama) | External API (Anthropic, Google Gemini, OpenAI-compatible) |
 |---|---|---|
 | Where | model runs on your PC | provider's servers |
 | Data | stays on the PC | sent to the provider, shown and confirmed before each send |
@@ -274,7 +274,7 @@ api_key = ...
 [shodan]
 api_key = ...
 [ai]
-provider = local          ; anthropic, openai, local, ou vide (désactivé)
+provider = local          ; anthropic, openai, gemini, local, ou vide (désactivé)
 model =                   ; vide = modèle par défaut
 endpoint =                ; vide = adresse par défaut (local : http://localhost:11434)
 keep_alive = 5m           ; local : durée en mémoire après une réponse (0 = mode économie)
@@ -282,7 +282,7 @@ models_dir =              ; local : dossier des modèles (vide = défaut d'Ollam
 api_key =
 ```
 
-The comments in the example above are in French, as in `launcher/config.example.ini`: `provider` accepts `anthropic`, `openai`, `local` or empty (disabled); empty `model` = default model; empty `endpoint` = default address (local: `http://localhost:11434`); `keep_alive` (local) = how long the model stays in memory after an answer (`0` = saving mode); `models_dir` (local) = models folder (empty = Ollama default).
+The comments in the example above are in French, as in `launcher/config.example.ini`: `provider` accepts `anthropic`, `openai`, `gemini` (key from Google AI Studio), `local` or empty (disabled); empty `model` = default model; empty `endpoint` = default address (local: `http://localhost:11434`); `keep_alive` (local) = how long the model stays in memory after an answer (`0` = saving mode); `models_dir` (local) = models folder (empty = Ollama default).
 
 The Instagram `sessionid` (Toutatis, yesitsme) goes in the `[instagram]` section of `config.ini`, preferably from a secondary account. Never publish this file. These two tools and instagrapi are **off by default**: Instagram refuses their calls and collecting this way breaks Meta's terms. Turn them back on in the "Tools" page. Next to the HIBP, Shodan and EmailRep keys, a "Terms" link opens the service's terms.
 
