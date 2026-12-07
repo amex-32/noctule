@@ -27,6 +27,8 @@ MODELS = {
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 300  # service externe : délai sans aucun octet reçu (grosse enquête, modèle qui réfléchit)
 RETRY_WAIT = (3, 8)  # pauses (s) avant de réessayer un service externe surchargé (502/503/504)
+BUSY = (502, 503, 504)
+FALLBACKS = 2  # modèles de secours essayés ensuite (suivants dans MODELS)
 LOCAL_TIMEOUT = 600  # Ollama : délai sans aucun jeton reçu (chargement du modèle compris) ; la réponse arrive en flux
 
 NUM_CTX = 16384  # fenêtre de contexte par défaut du modèle local
@@ -204,14 +206,11 @@ def _clean(msg, key):
     return msg.replace(key, '***') if key else msg
 
 
-def _http_message(e, key):
+def _http_message(e, key, tried=()):
     if e.code in (401, 403):
         return tr('Clé API refusée')
     if e.code == 429:
         return tr('Limite de requêtes atteinte')
-    if e.code in (502, 503, 504):
-        return tr('Service surchargé ou indisponible (erreur {code}), même après plusieurs essais. Réessayez dans quelques '
-                  'minutes, ou choisissez un autre modèle dans les réglages.', code=e.code)
     detail = ''
     try:
         err = json.loads(e.read().decode('utf-8', 'replace'))
@@ -219,7 +218,23 @@ def _http_message(e, key):
         detail = err.get('message', '') if isinstance(err, dict) else str(err or '')
     except Exception:
         pass
+    if e.code in BUSY:
+        msg = tr('Service surchargé ou indisponible (erreur {code}), même après plusieurs essais. Réessayez dans quelques '
+                 'minutes, ou choisissez un autre modèle dans les réglages.', code=e.code)
+        msg += tr(' Modèles essayés : {v}.', v=', '.join(tried)) if tried else ''
+        return _clean(msg + (f" ({detail[:300]})" if detail else ''), key)
     return _clean(tr('Erreur HTTP {code}', code=e.code) + (f" : {detail[:300]}" if detail else ''), key)
+
+
+def _send_retry(send, url, headers, body):
+    """502/503/504 : service surchargé (fréquent chez Gemini), souvent passager : on réessaie après une pause."""
+    for pause in RETRY_WAIT + (None,):
+        try:
+            return send(url, headers, json.dumps(body).encode('utf-8'))
+        except urllib.error.HTTPError as e:
+            if pause is None or e.code not in BUSY:
+                raise
+            time.sleep(pause)
 
 
 def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
@@ -253,19 +268,23 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
         if key:
             headers['Authorization'] = 'Bearer ' + key
         body = {'model': model, 'messages': [{'role': 'system', 'content': system}] + hist + [now]}
+    tried = [model] + [m for m in MODELS.get(name, []) if m != model][:FALLBACKS]
     try:
         wait = LOCAL_TIMEOUT if name == 'local' else TIMEOUT
         send = post or (lambda u, h, b: _real_post(u, h, b, wait))
         try:
-            for pause in RETRY_WAIT + (None,):
-                try:
-                    raw = send(url, headers, json.dumps(body).encode('utf-8'))
-                    break
-                except urllib.error.HTTPError as e:
-                    # 502/503/504 : service surchargé (fréquent chez Gemini), souvent passager : on réessaie
-                    if pause is None or e.code not in (502, 503, 504) or name == 'local':
-                        raise
-                    time.sleep(pause)
+            if name == 'local':
+                raw = send(url, headers, json.dumps(body).encode('utf-8'))
+            else:
+                # modèle toujours surchargé : on passe aux modèles suivants du même fournisseur (voir MODELS)
+                for m in tried:
+                    body['model'] = m
+                    try:
+                        raw = _send_retry(send, url, headers, body)
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code not in BUSY or m == tried[-1]:
+                            raise
         except urllib.error.HTTPError as e:
             if not (name == 'local' and e.code == 400):
                 raise
@@ -274,7 +293,7 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
     except urllib.error.HTTPError as e:
         if name == 'local' and e.code == 404:  # Ollama : modèle absent du dossier qu'il lit
             raise AssistantError(tr("Modèle « {model} » absent d'Ollama. Téléchargez-le dans la page IA locale, ou vérifiez le dossier des modèles (OLLAMA_MODELS) puis redémarrez Ollama.", model=model)) from None
-        raise AssistantError(_http_message(e, key)) from None
+        raise AssistantError(_http_message(e, key, tried if len(tried) > 1 else ())) from None
     except urllib.error.URLError:
         host = urlparse(base).hostname or base
         hint = tr(' Ollama est-il lancé ?') if name == 'local' else ''
@@ -300,4 +319,7 @@ def ask(cfg, question, data=None, post=None, history=None, extra_system=''):
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise AssistantError(tr("Réponse du service illisible.")) from None
     out = re.sub(r'<think>.*?</think>', '', out or '', flags=re.S)
-    return out.split('</think>')[-1].strip()  # balise ouvrante parfois absente (qwen3)
+    out = out.split('</think>')[-1].strip()  # balise ouvrante parfois absente (qwen3)
+    if name != 'local' and body['model'] != model:
+        out = tr('(Modèle {a} surchargé : réponse de {b}.)', a=model, b=body['model']) + '\n\n' + out
+    return out

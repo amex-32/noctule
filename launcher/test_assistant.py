@@ -131,7 +131,29 @@ def flaky(u, h, b):
 
 assert a.ask({'provider': 'gemini', 'api_key': 'g'}, 'q', post=flaky) == 'ok' and len(calls) == 3
 calls.clear()
-assert 'surchargé' in err({'provider': 'gemini', 'api_key': 'g'}, http(503))
+# toujours surchargé : modèles suivants du fournisseur ; la réponse dit lequel a répondu
+models = []
+
+
+def busy_first(u, h, b):
+    models.append(json.loads(b)['model'])
+    if models[-1] == 'gemini-3.8-flash':
+        raise http(503)
+    return json.dumps({'choices': [{'message': {'content': 'ok'}}]}).encode()
+
+
+r = a.ask({'provider': 'gemini', 'api_key': 'g-KEY'}, 'q', post=busy_first)
+assert models == ['gemini-3.8-flash'] * 3 + ['gemini-3.6-flash'] and r.endswith('ok') and 'gemini-3.6-flash' in r, (models, r)
+# tous surchargés : message avec les modèles essayés et le motif de Google
+m = err({'provider': 'gemini', 'api_key': 'g-KEY'}, http(503, b'[{"error": {"message": "The model is overloaded."}}]'))
+assert 'surchargé' in m and 'gemini-3.5-flash-lite' in m and 'overloaded' in m, m
+# 400 : pas de bascule
+models.clear()
+try:
+    a.ask({'provider': 'gemini', 'api_key': 'g-KEY'}, 'q', post=lambda u, h, b: (models.append(1), (_ for _ in ()).throw(http(400)))[1])
+except a.AssistantError:
+    pass
+assert len(models) == 1
 m = err(cfg, http(400, b'[{"error": {"message": "API key not valid"}}]'))
 assert 'API key not valid' in m, m
 m = err(cfg, http(500, json.dumps({'error': {'message': 'boom sk-SECRET'}}).encode()))
