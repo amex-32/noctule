@@ -704,7 +704,7 @@ class App(tk.Tk):
         self.inv_id = None
         security.setup_log(LOG_FILE, lambda: security.config_secrets(CONFIG_FILE))
         log.info('Démarrage de Noctule')
-        theme.apply(self)
+        theme.apply(self, settings.get('ui', 'text_size'))
         self.L, self.log, self.active = sys.modules[__name__], log, None
         self.pages, self.page_name, self.nav_btns, self.nav_bars = {}, None, {}, {}
 

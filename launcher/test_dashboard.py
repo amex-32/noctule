@@ -281,4 +281,39 @@ with tempfile.TemporaryDirectory() as tmp:
     assert got == ['graph', 'add'], got
     assert 'double-clic' in app.links_var.get()
     app.destroy()
+
+# taille du texte : X11 prend Xft.dpi (sinon 96), puis le réglage en % ; autres systèmes : réglage seul
+import theme as _theme  # noqa: E402
+
+
+class _Tk:
+    def __init__(self, ws, sc=1.0):
+        self.ws, self.sc = ws, sc
+
+    def call(self, *a):
+        if a[1] == 'windowingsystem':
+            return self.ws
+        if len(a) == 3:
+            self.sc = a[2]
+        return self.sc
+
+
+def _root(ws, sc=1.0):
+    return type('R', (), {'tk': _Tk(ws, sc)})()
+
+
+def _xrdb(out):
+    return lambda *a, **k: type('P', (), {'stdout': out})()
+
+
+def _no_xrdb(*a, **k):
+    raise FileNotFoundError
+
+
+for ws, run, size, want in (('x11', _xrdb('Xft.dpi:\t144\n'), '', 2.0), ('x11', _no_xrdb, '', 96 / 72),
+                            ('x11', _xrdb('Xft.dpi: 9999\n'), '125', 96 / 72 * 1.25), ('win32', _no_xrdb, '80%', 0.8),
+                            ('aqua', _no_xrdb, 'abc', 1.0)):
+    r = _root(ws)
+    _theme.scaling(r, size, run=run)
+    assert abs(r.tk.sc - want) < 1e-9, (ws, size, r.tk.sc)
 print('TEST DASHBOARD OK')

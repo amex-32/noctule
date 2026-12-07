@@ -501,6 +501,7 @@ EN = {
     'Code du moteur de recherche Ahmia (site Django). Utilisable en ligne : ahmia.fi.': 'Code of the Ahmia search engine (Django site). Usable online: ahmia.fi.',
     'invalide': 'invalid',
     "Langue de l'interface : fr ou en (redémarrage nécessaire)": 'Interface language: fr or en (restart required)',
+    'Taille du texte en % (ex. 80 ou 125 ; vide = automatique ; redémarrage nécessaire)': 'Text size in % (e.g. 80 or 125; empty = automatic; restart required)',
     "IA locale : dossier des modèles (vide = défaut d'Ollama)": 'Local AI: models folder (empty = Ollama default)',
     'non trouvé': 'not found',
     'Réseaux sociaux': 'Social networks',
