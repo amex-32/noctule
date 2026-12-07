@@ -3,7 +3,7 @@
 # Usage : ./install.sh                       tout installer (les outils déjà présents sont sautés)
 #         ./install.sh -o sherlock,holehe    (ou --only)
 # Prérequis : git, python3 (avec tkinter), curl.
-#   macOS : brew install nmap tor python-tk      Debian/Ubuntu : apt install nmap tor python3-tk python3-pip git curl
+#   macOS : brew install nmap tor python-tk      Debian/Ubuntu/Kali : apt install nmap tor python3-tk python3-pip python3-venv git curl
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 TOOLS_DIR="$ROOT/Tools"
 ONLY=""
@@ -38,7 +38,26 @@ done
 case "$(uname -s)" in Linux) OS=linux ;; Darwin) OS='darwin|macos' ;; *) echo "Système non géré : $(uname -s)" >&2; exit 1 ;; esac
 case "$(uname -m)" in x86_64|amd64) ARCH='amd64|x86_64' ;; arm64|aarch64) ARCH='arm64|aarch64' ;; *) echo "Architecture non gérée : $(uname -m)" >&2; exit 1 ;; esac
 
-python3 -m pip install -q -r "$ROOT/requirements.txt"
+# disque plein : clones incomplets et .desktop vide, sans message clair
+free_kb="$(df -Pk "$ROOT" 2>/dev/null | awk 'NR==2 {print $4}')"
+if [ -n "$free_kb" ] && [ "$free_kb" -lt 1048576 ]; then
+    echo "Moins de 1 Go libre sur le disque de $ROOT : libérez de la place puis relancez." >&2; exit 1
+fi
+
+# Python géré par le système (PEP 668 : Debian, Ubuntu, Kali, Arch, Python de Homebrew...) : pip refuse d'installer.
+# On crée .venv (avec les paquets du système, dont Tkinter) en tête du PATH : les « python3 -m pip » suivants y installent.
+# noctule.sh et Noctule.command utilisent ce .venv s'il existe.
+if [ -z "$VIRTUAL_ENV" ] && [ -f "$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/EXTERNALLY-MANAGED" ]; then
+    if [ ! -x "$ROOT/.venv/bin/python3" ]; then
+        echo "Python géré par le système : création de l'environnement $ROOT/.venv"
+        python3 -m venv --system-site-packages "$ROOT/.venv" || {
+            rm -rf "$ROOT/.venv"
+            echo "Création de .venv impossible : installez python3-venv (Debian/Ubuntu/Kali : sudo apt install python3-venv) puis relancez." >&2
+            exit 1; }
+    fi
+    PATH="$ROOT/.venv/bin:$PATH"; export PATH
+fi
+python3 -m pip install -q -r "$ROOT/requirements.txt" || { echo "Échec de l'installation de requirements.txt (voir l'erreur ci-dessus)." >&2; exit 1; }
 
 # télécharge l'archive de la dernière release adaptée à l'OS et en extrait le binaire <name> dans <dest>/bin
 fetch_bin() {
@@ -106,15 +125,18 @@ fi
 # Linux : entrée « Noctule » dans le menu des applications (les gestionnaires de fichiers n'exécutent plus les .sh au double-clic)
 if [ "$OS" = linux ] && [ -z "$ONLY" ]; then
     apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    chmod +x "$ROOT/launcher/noctule.sh"   # droit d'exécution perdu avec une archive ZIP
     mkdir -p "$apps" && cat > "$apps/noctule.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Noctule
 Exec="$ROOT/launcher/noctule.sh"
+Path=$ROOT/launcher
 Icon=$ROOT/launcher/icon.png
 Terminal=false
 Categories=Utility;
 EOF
+    [ -s "$apps/noctule.desktop" ] || { echo "Écriture de $apps/noctule.desktop impossible (disque plein ?)." >&2; exit 1; }
     echo "Menu des applications : « Noctule » ajouté."
 fi
 
@@ -139,6 +161,9 @@ if [ -z "$ONLY" ] && [ -t 0 ]; then
             mkdir -p "$desk" && cp "$apps/noctule.desktop" "$desk/" && chmod +x "$desk/noctule.desktop"
             # GNOME : autorise le lancement sans passer par « Autoriser le lancement »
             command -v gio >/dev/null 2>&1 && gio set "$desk/noctule.desktop" metadata::trusted true 2>/dev/null
+            # XFCE (Kali, Xubuntu) ignore metadata::trusted : il approuve le fichier par sa somme SHA-256
+            command -v gio >/dev/null 2>&1 && command -v sha256sum >/dev/null 2>&1 && \
+                gio set "$desk/noctule.desktop" metadata::xfce-exe-checksum "$(sha256sum "$desk/noctule.desktop" | cut -d' ' -f1)" 2>/dev/null
         fi
         echo "Raccourci « Noctule » créé sur le Bureau." ;;
     esac
