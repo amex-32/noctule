@@ -166,10 +166,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 and str(w.cget('textvariable')) == str(sp.vars['ai', 'model']))
     assert str(mbox.cget('state')) != 'readonly'
     sp.vars['ai', 'provider'].set('gemini')
-    mbox.tk.eval(mbox.cget('postcommand'))
     assert 'gemini-3.8-flash' in mbox.cget('values') and 'claude-sonnet-5-5' not in mbox.cget('values')
     sp.vars['ai', 'provider'].set('local')
-    mbox.tk.eval(mbox.cget('postcommand'))
     assert list(mbox.cget('values')) in ([''], [], ('',))
     sp.vars['ai', 'model'].set('mon-modele-perso')
     assert sp.vars['ai', 'model'].get() == 'mon-modele-perso'
