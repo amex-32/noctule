@@ -18,6 +18,12 @@ PROVIDERS = {
     'gemini': ('Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.8-flash'),
     'local': ('Local (Ollama)', 'http://localhost:11434', 'qwen3:8b'),
 }
+# modèles proposés dans le menu des réglages (le champ reste modifiable : tout autre nom est accepté)
+MODELS = {
+    'anthropic': ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'],
+    'openai': ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-5.4-mini', 'gpt-4.1-mini'],
+    'gemini': ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.5-flash'],
+}
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 120
 RETRY_WAIT = (3, 8)  # pauses (s) avant de réessayer un service externe surchargé (502/503/504)

@@ -16,7 +16,7 @@ FIELDS = [
     ('shodan', 'api_key', 'Shodan : clé API', True),
     ('emailrep', 'api_key', 'EmailRep : clé API (gratuite)', True),
     ('ai', 'provider', 'Assistant : fournisseur (vide = désactivé)', False),
-    ('ai', 'model', 'Assistant : modèle (vide = défaut)', False),
+    ('ai', 'model', 'Assistant : modèle (liste ou nom tapé à la main ; vide = défaut)', False),
     ('ai', 'endpoint', 'Assistant : adresse du service (vide = défaut)', False),
     ('ai', 'plan_model', "IA locale : modèle léger pour choisir les actions de l'agent (vide = même modèle)", False),
     ('ai', 'num_ctx', 'IA locale : taille du contexte en jetons (vide = selon la RAM)', False),
