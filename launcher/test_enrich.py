@@ -106,7 +106,7 @@ assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
 assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech']
-assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock']
+assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock', 'accounts']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
 assert 'data_breach' in r[0]['detail'] and not any(x['value'] == 'never' for x in r)
@@ -409,3 +409,25 @@ finally:
     enrich.MODULES.clear()
     enrich.MODULES.update(saved)
 print('OK - run_many')
+
+# accounts (holehe) : seuls les sites « exists » ; blocage massif = erreur, pas « rien trouvé »
+saved_scan = enrich._holehe_scan
+try:
+    enrich._holehe_scan = lambda e: [
+        {'name': 'github', 'domain': 'github.com', 'exists': True, 'rateLimit': False, 'error': False,
+         'emailrecovery': 'j***@g***.com', 'phoneNumber': None},
+        {'name': 'x', 'domain': 'x.com', 'exists': False, 'rateLimit': False, 'error': False}]
+    r = run('accounts', 'jean@example.com')
+    assert [f['value'] for f in r] == ['github.com'] and set(r[0]) == FIELDS and 'j***' in r[0]['detail'], r
+    enrich._holehe_scan = lambda e: [{'domain': f'{i}.com', 'exists': False, 'rateLimit': True} for i in range(5)]
+    try:
+        run('accounts', 'jean@example.com')
+        raise AssertionError('blocage non signalé')
+    except EnrichError as e:
+        assert '5 sites sur 5' in str(e)
+    enrich._holehe_scan = lambda e: [{'domain': 'a.com', 'exists': False, 'rateLimit': False, 'error': False}]
+    assert run('accounts', 'jean@example.com') == []
+    assert 'accounts' in modules_for('jean@example.com') and 'accounts' not in modules_for('jdoe42')
+finally:
+    enrich._holehe_scan = saved_scan
+print('OK - accounts (holehe)')
