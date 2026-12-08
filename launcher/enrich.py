@@ -5,10 +5,12 @@ import json
 import re
 import socket
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from i18n import tr
 
@@ -589,6 +591,42 @@ def hudsonrock(target, key, fetch):
     return out
 
 
+def _holehe_scan(email, timeout=10):
+    """Lance les modules holehe (Tools/holehe) comme sa CLI, sans les 4 modules à récupération de mot de passe (-NP)."""
+    try:
+        import httpx
+        import trio
+        from holehe.core import get_functions, import_submodules, launch_module
+    except ImportError:
+        raise EnrichError('holehe non installé (page Outils)') from None
+    no_reset = type('Args', (), {'nopasswordrecovery': True})()
+    sites, out = get_functions(import_submodules('holehe.modules'), no_reset), []
+
+    async def main():
+        client = httpx.AsyncClient(timeout=timeout)
+        try:
+            async with trio.open_nursery() as n:
+                for site in sites:
+                    n.start_soon(launch_module, site, email, client, out)
+        finally:
+            await client.aclose()
+
+    trio.run(main)
+    return out
+
+
+def accounts(target, key, fetch):
+    """Sites où l'email a un compte (holehe : formulaires d'inscription / connexion, sans alerter la cible)."""
+    res = _holehe_scan(target)
+    out = [_f('profil', _clean(r.get('domain'), 120), 'compte inscrit avec cet email', 'possible', 'holehe',
+              '; '.join(f'{k} : {_clean(r[k], 80)}' for k in ('emailrecovery', 'phoneNumber') if r.get(k)))
+           for r in res if r.get('exists') and r.get('domain')]
+    blocked = sum(1 for r in res if r.get('rateLimit') or r.get('error'))
+    if not out and res and blocked * 2 > len(res):  # « rien trouvé » serait trompeur : la plupart des sites ont refusé
+        raise EnrichError(f'{blocked} sites sur {len(res)} ont bloqué la vérification, réessaie plus tard')
+    return out
+
+
 def service_of(name, target=None):
     """Service affiché dans la confirmation ; pour webtech : le domaine cible lui-même."""
     if name == 'webtech' and target:
@@ -629,6 +667,28 @@ def derive(findings, target):
 def ips_for_asn(findings, limit=3):
     """IP trouvées (DNS A/AAAA) que l'utilisateur peut ensuite passer aux modules ptr / asn."""
     return [f['value'] for f in findings if f['kind'] == 'ip' and _is_ip(f['value'])][:limit]
+
+
+def pivots(findings, target, limit=5):
+    """Valeurs trouvées qui peuvent être cherchées à leur tour (« chercher aussi », comme OSINT Industries).
+    Jamais lancées seules : l'utilisateur clique, choisit les modules et confirme l'envoi."""
+    try:
+        seen = {_norm(target)[0]}
+    except EnrichError:
+        seen = set()
+    out = []
+    for f in findings:
+        v = f['value']
+        if f['kind'] not in ('ip', 'domaine', 'pseudo', 'email') or len(out) >= limit:
+            continue
+        try:
+            n = _norm(v)[0]
+        except EnrichError:
+            continue
+        if n not in seen and modules_for(v):
+            seen.add(n)
+            out.append(v)
+    return out
 
 
 MODULES = {
@@ -674,6 +734,8 @@ MODULES = {
                    'service': 'internetdb.shodan.io', 'fn': internetdb},
     'hudsonrock': {'label': 'Infostealers : machine infectée liée ? (Hudson Rock)', 'inputs': ('email', 'username'),
                    'key': None, 'service': 'cavalier.hudsonrock.com', 'fn': hudsonrock},
+    'accounts': {'label': 'Comptes liés à l\'email (holehe, ~120 sites)', 'inputs': ('email',), 'key': None,
+                 'service': 'environ 120 sites (holehe)', 'fn': accounts},
 }
 
 
@@ -722,3 +784,37 @@ def run_cached(name, target, key=None, cache=None, ttl=CACHE_TTL):
         return found, False
     finally:
         con.close()
+
+
+TIMEOUT = 'Délai dépassé'
+DEADLINE = 60  # secondes pour l'ensemble d'un lancement (OSINT Industries : 55 s)
+
+
+def run_many(names, target, keys=None, cache=None, workers=8, deadline=DEADLINE):
+    """Lance les modules en parallèle et rend (module, résultats, depuis_cache, erreur) dans l'ordre d'arrivée.
+    Un seul appel à la fois par service ; passé `deadline` secondes, les modules pas finis rendent TIMEOUT."""
+    keys = keys or {}
+    locks = {MODULES[n]['service']: threading.Lock() for n in names}
+
+    def one(n):
+        with locks[MODULES[n]['service']]:  # jamais deux requêtes simultanées vers le même service
+            return run_cached(n, target, keys.get(n), cache=cache)
+
+    pool = ThreadPoolExecutor(max_workers=workers)
+    futs = {pool.submit(one, n): n for n in names}
+    left, end = set(futs), time.monotonic() + deadline
+    try:
+        while left:
+            done, left = wait(left, timeout=max(0, end - time.monotonic()), return_when=FIRST_COMPLETED)
+            if not done:
+                break
+            for fu in done:
+                try:
+                    found, cached = fu.result()
+                    yield futs[fu], found, cached, None
+                except Exception as e:  # EnrichError ou autre : le module suivant continue
+                    yield futs[fu], None, False, str(e)
+        for n in [n for n in names if any(futs[fu] == n for fu in left)]:
+            yield n, None, False, TIMEOUT
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)  # les appels en cours finissent seuls (timeout HTTP 20 s)

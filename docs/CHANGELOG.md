@@ -2,6 +2,12 @@
 
 ## Non publié
 
+## v3.5.0 (2026-12-09)
+
+- Enrichissement : les modules tournent en parallèle (8 à la fois, jamais deux appels simultanés vers le même service) ; chaque résultat s'affiche dès qu'il arrive ; délai global de 60 s, au-delà le module affiche « Délai dépassé ».
+- Enrichissement : une ligne d'état par module (n résultat(s), rien trouvé, erreur, délai dépassé, depuis le cache).
+- Enrichissement : nouveau module **Comptes liés à l'email** (holehe, environ 120 sites, sans les modules de récupération de mot de passe). Si la plupart des sites bloquent, une erreur claire remplace « rien trouvé ».
+- Enrichissement : boutons **Chercher aussi** à la fin d'un lancement (IP, domaine, pseudo ou email trouvés) ; un clic prépare l'analyse, rien n'est envoyé sans confirmation.
 - Nmap : scan aussi des IP qui ne répondent pas au ping (`-Pn` ; avant, « Host seems down » et 0 résultat) ; ports ouverts et avancement affichés pendant le scan. Windows : installer Nmap depuis nmap.org, winget ne propose que la 7.80 de 2019. Nmap est aussi cherché dans son dossier d'installation (`Program Files (x86)\Nmap`) : une mise à jour peut le retirer du PATH.
 
 ## v3.4.4 (2026-12-07)

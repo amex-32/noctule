@@ -106,7 +106,7 @@ assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
 assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech']
-assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock']
+assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock', 'accounts']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
 assert 'data_breach' in r[0]['detail'] and not any(x['value'] == 'never' for x in r)
@@ -359,3 +359,84 @@ try:
 except enrich.EnrichError as e:
     assert 'manquante' in str(e)  # module à clé : passe par run(), pas de cache
 print('OK - cache enrichissement')
+
+# run_many : modules en parallèle, ordre d'arrivée, délai global, un seul appel à la fois par service
+import threading  # noqa: E402
+import time  # noqa: E402
+
+saved = dict(enrich.MODULES)
+active, peak, lock = {}, {}, threading.Lock()
+
+
+def slow(delay, service):
+    def fn(t, key, fetch):
+        with lock:
+            active[service] = active.get(service, 0) + 1
+            peak[service] = max(peak.get(service, 0), active[service])
+        time.sleep(delay)
+        with lock:
+            active[service] -= 1
+        return [enrich._f('ip', '1.1.1.1', 'test', 'vérifié', service)]
+    return fn
+
+
+def boom(t, key, fetch):
+    raise EnrichError('panne')
+
+
+try:
+    enrich.MODULES.clear()
+    enrich.MODULES.update({
+        'lent': {'inputs': ('domain',), 'key': None, 'service': 's1', 'fn': slow(0.4, 's1')},
+        'vite': {'inputs': ('domain',), 'key': None, 'service': 's2', 'fn': slow(0.05, 's2')},
+        'meme1': {'inputs': ('domain',), 'key': None, 'service': 's3', 'fn': slow(0.1, 's3')},
+        'meme2': {'inputs': ('domain',), 'key': None, 'service': 's3', 'fn': slow(0.1, 's3')},
+        'casse': {'inputs': ('domain',), 'key': None, 'service': 's4', 'fn': boom},
+        'bloque': {'inputs': ('domain',), 'key': None, 'service': 's5', 'fn': slow(3, 's5')},
+    })
+    t0 = time.monotonic()
+    out = list(enrich.run_many(list(enrich.MODULES), 'example.com', deadline=1))
+    took = time.monotonic() - t0
+    names = [o[0] for o in out]
+    assert sorted(names) == sorted(enrich.MODULES), names
+    assert names.index('vite') < names.index('lent'), names  # ordre d'arrivée, pas ordre de la liste
+    assert names[-1] == 'bloque' and out[-1][3] == enrich.TIMEOUT, out[-1]
+    assert dict((o[0], o[3]) for o in out)['casse'] == 'panne'
+    assert all(o[1] and o[3] is None for o in out if o[0] in ('lent', 'vite', 'meme1', 'meme2'))
+    assert peak['s3'] == 1, peak  # même service : jamais en même temps
+    assert took < 2, took  # parallèle + délai global respecté (séquentiel : > 3,6 s)
+finally:
+    enrich.MODULES.clear()
+    enrich.MODULES.update(saved)
+print('OK - run_many')
+
+# accounts (holehe) : seuls les sites « exists » ; blocage massif = erreur, pas « rien trouvé »
+saved_scan = enrich._holehe_scan
+try:
+    enrich._holehe_scan = lambda e: [
+        {'name': 'github', 'domain': 'github.com', 'exists': True, 'rateLimit': False, 'error': False,
+         'emailrecovery': 'j***@g***.com', 'phoneNumber': None},
+        {'name': 'x', 'domain': 'x.com', 'exists': False, 'rateLimit': False, 'error': False}]
+    r = run('accounts', 'jean@example.com')
+    assert [f['value'] for f in r] == ['github.com'] and set(r[0]) == FIELDS and 'j***' in r[0]['detail'], r
+    enrich._holehe_scan = lambda e: [{'domain': f'{i}.com', 'exists': False, 'rateLimit': True} for i in range(5)]
+    try:
+        run('accounts', 'jean@example.com')
+        raise AssertionError('blocage non signalé')
+    except EnrichError as e:
+        assert '5 sites sur 5' in str(e)
+    enrich._holehe_scan = lambda e: [{'domain': 'a.com', 'exists': False, 'rateLimit': False, 'error': False}]
+    assert run('accounts', 'jean@example.com') == []
+    assert 'accounts' in modules_for('jean@example.com') and 'accounts' not in modules_for('jdoe42')
+finally:
+    enrich._holehe_scan = saved_scan
+print('OK - accounts (holehe)')
+
+# pivots : valeurs à relancer, sans la cible elle-même, sans doublon, seulement si un module s'applique
+F = lambda k, v: enrich._f(k, v, 'r', 'vérifié', 's')
+pv = enrich.pivots([F('domaine', 'Example.com'), F('ip', '93.184.216.34'), F('ip', '93.184.216.34'),
+                    F('domaine', 'example.com'), F('service', 'nginx'), F('pseudo', 'jdoe42')], 'jean@example.com')
+assert pv == ['Example.com', '93.184.216.34', 'jdoe42'], pv
+assert enrich.pivots([F('ip', '10.0.0.%d' % i) for i in range(9)], 'x.com') == ['10.0.0.%d' % i for i in range(5)]
+assert enrich.pivots([F('domaine', 'x.com')], 'x.com') == []
+print('OK - pivots')
