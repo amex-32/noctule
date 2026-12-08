@@ -72,10 +72,10 @@ def write_summary(path, target, results, links_by_url):
         Paragraph(escape(f'Synthèse OSINT : {target}'), styles['Title']),
         Paragraph(f"Date : {datetime.datetime.now():%d/%m/%Y %H:%M}", styles['Normal']),
         Spacer(1, 10),
-        Paragraph(f'Outils lancés ({len(results)})', styles['Heading2']),
+        Paragraph(f'Outils de la série ({len(results)})', styles['Heading2']),
     ]
     for name, rc, report, n_links in results:
-        state = 'OK' if rc == 0 else ('arrêté' if rc is None else f'erreur (code {rc})')
+        state = {0: 'OK', None: 'arrêté', 'absent': 'non installé (pas lancé)'}.get(rc, f'erreur (code {rc})')
         file = os.path.basename(report) if report else 'pas de rapport'
         story.append(Paragraph(escape(_latin(f'{name} : {state} - {n_links} lien(s) - {file}')), styles['Normal']))
     story += [Spacer(1, 10), Paragraph(f'Comptes / profils trouvés ({len(links_by_url)})', styles['Heading2'])]
