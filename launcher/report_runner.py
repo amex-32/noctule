@@ -16,7 +16,7 @@ REPORT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Repo
 ANSI_RE = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)')
 MAX_PDF_LINES = 3000
 PROGRESS_RE = re.compile(r'^\s*\d{1,3}%\|')  # barres de progression tqdm
-URL_RE = re.compile(r'https?://[^\s"\'<>()\[\]|]+')
+URL_RE = re.compile(r'https?://[^\s"\'<>\[\]|]+')
 GITSINT_RE = re.compile(r'Username => ([A-Za-z0-9\-]+)')  # GitSint : compte GitHub trouvé
 HIT_RE = re.compile(r'^\[\+\]\s+([A-Za-z0-9.\-]+\.[a-z]{2,})\s*$')  # holehe : [+] site.com
 NOISE = security.NOISE  # liens d'auto-promotion des outils
@@ -39,8 +39,14 @@ def extract_links(lines):
         if gh:
             found.append('https://github.com/' + gh.group(1))
         for url in URL_RE.findall(line):
-            found.append(url.rstrip('.,;:'))
-    return [u for u in dict.fromkeys(found) if not security.endpoint_url(u)]
+            url = url.rstrip('.,;:')
+            while url.endswith(')') and url.count(')') > url.count('('):  # « (voir https://x.y/a) »
+                url = url[:-1].rstrip('.,;:')
+            found.append(url)
+    keep = {}
+    for u in found:  # même lien écrit autrement (casse, www, slash) : le premier est gardé
+        keep.setdefault(security.url_key(u), u)
+    return [u for u in keep.values() if not security.endpoint_url(u)]
 
 
 def safe(text):
@@ -72,10 +78,10 @@ def write_summary(path, target, results, links_by_url):
         Paragraph(escape(f'Synthèse OSINT : {target}'), styles['Title']),
         Paragraph(f"Date : {datetime.datetime.now():%d/%m/%Y %H:%M}", styles['Normal']),
         Spacer(1, 10),
-        Paragraph(f'Outils lancés ({len(results)})', styles['Heading2']),
+        Paragraph(f'Outils de la série ({len(results)})', styles['Heading2']),
     ]
     for name, rc, report, n_links in results:
-        state = 'OK' if rc == 0 else ('arrêté' if rc is None else f'erreur (code {rc})')
+        state = {0: 'OK', None: 'arrêté', 'absent': 'non installé (pas lancé)'}.get(rc, f'erreur (code {rc})')
         file = os.path.basename(report) if report else 'pas de rapport'
         story.append(Paragraph(escape(_latin(f'{name} : {state} - {n_links} lien(s) - {file}')), styles['Normal']))
     story += [Spacer(1, 10), Paragraph(f'Comptes / profils trouvés ({len(links_by_url)})', styles['Heading2'])]

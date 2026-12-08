@@ -14,11 +14,43 @@ MASK = '<secret masqué>'
 RESERVED = {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(10)), *(f'LPT{i}' for i in range(10))}
 
 
+def config_text(path):
+    """Texte de config.ini : BOM (Bloc-notes, PowerShell 5) retiré, fichier ANSI (cp1252) toléré, absent = ''."""
+    try:
+        with open(path, 'rb') as f:
+            raw = f.read()
+    except OSError:
+        return ''
+    try:
+        return raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        return raw.decode('cp1252', errors='replace')
+
+
+def read_config(path):
+    """ConfigParser tolérant : clé ou section en double (la dernière gagne), BOM, fichier sans en-tête.
+    Un fichier illisible donne une configuration vide plutôt qu'une page qui plante."""
+    cfg = configparser.ConfigParser(interpolation=None, strict=False)  # % des cookies (ex. %3A) gardés tels quels
+    try:
+        cfg.read_string(config_text(path))
+    except configparser.Error:
+        logging.getLogger('noctule').warning('config.ini illisible : %s', path)
+        return configparser.ConfigParser(interpolation=None, strict=False)
+    return cfg
+
+
+def unquote(value):
+    """Valeur sans espaces autour, ni guillemets s'ils l'entourent des deux côtés (ab" reste ab")."""
+    v = value.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in '"\'':
+        v = v[1:-1].strip()
+    return v
+
+
 def config_secrets(config_file):
     """Toutes les valeurs de config.ini (sessionid, futures clés API) : à masquer partout."""
-    cfg = configparser.ConfigParser(interpolation=None)
-    cfg.read(config_file, encoding='utf-8')
-    values = (cfg.get(s, k).strip().strip('"\'').strip() for s in cfg.sections() for k in cfg[s]
+    cfg = read_config(config_file)
+    values = (unquote(cfg.get(s, k)) for s in cfg.sections() for k in cfg[s]
               if not (s == 'ai' and k in ('provider', 'model', 'endpoint', 'keep_alive', 'models_dir', 'home'))
               and not (s == 'plugins' and k == 'catalog_url'))  # réglages non secrets
     return [v for v in values if len(v) >= 6]  # valeurs trop courtes : risque de masquer du texte normal
@@ -59,6 +91,20 @@ NOISE = ('github.com/megadose', 'github.com/soxoj', 'github.com/p1ngul1n0', 'git
          'dashboard.ngrok.com', 'github.com/0x0be', 'github.com/MikeMeliz', 'github.com/k4m4', 'proxy-seller.com',
          'patreon.com/soxoj')
 _ASSET = re.compile(r'\.(png|jpe?g|gif|svg|webp|ico|bmp|css|js|woff2?|ttf|mp4|mp3)$', re.I)
+
+
+def url_key(url):
+    """Clé de dédoublonnage d'un lien : schéma, casse de l'hôte, « www. », slash final et ancre ignorés.
+    Le chemin garde sa casse (certains sites y sont sensibles)."""
+    try:
+        p = urllib.parse.urlsplit(url.strip())
+    except ValueError:
+        return url.strip()
+    if not p.netloc:
+        return url.strip()
+    host = p.netloc.lower().removeprefix('www.')
+    path = p.path.rstrip('/')
+    return host + path + ('?' + p.query if p.query else '')
 
 
 def endpoint_url(url):

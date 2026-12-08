@@ -2,7 +2,7 @@
 
 ## Non publié
 
-- Nmap : scan aussi des IP qui ne répondent pas au ping (`-Pn` ; avant, « Host seems down » et 0 résultat) ; ports ouverts et avancement affichés pendant le scan. Windows : installer Nmap depuis nmap.org, winget ne propose que la 7.80 de 2019.
+- Nmap : scan aussi des IP qui ne répondent pas au ping (`-Pn` ; avant, « Host seems down » et 0 résultat) ; ports ouverts et avancement affichés pendant le scan. Windows : installer Nmap depuis nmap.org, winget ne propose que la 7.80 de 2019. Nmap est aussi cherché dans son dossier d'installation (`Program Files (x86)\Nmap`) : une mise à jour peut le retirer du PATH.
 
 ## v3.4.4 (2026-12-07)
 

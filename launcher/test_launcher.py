@@ -378,7 +378,7 @@ series = {'name': 'S', 'input': 'pseudo', 'all': ['Sherlock', 'Maigret', 'Holehe
 with mock.patch.object(ol, 'execute', lambda *a, **k: (0, None, ['https://x.y/a'])), \
         mock.patch.object(ol.plugins, 'is_enabled', lambda st, n: n != 'Maigret'), \
         mock.patch.object(ol.rr, 'report_path', lambda *a: tmp_summary), \
-        mock.patch.object(ol.rr, 'write_summary', lambda *a: None):
+        mock.patch.object(ol.rr, 'write_summary', lambda *a: None),         mock.patch.object(ol, 'tool_missing', lambda t: False):
     rc, path, links = ol.execute_all(series, ['jdupont92'], lambda l: None, lambda p: None, __import__('threading').Event(),
                                      on_step=lambda i, n, name: steps.append(ol.series_text(i, n, name)))
 assert steps == ['Outil 1/2 : Sherlock', 'Outil 2/2 : Holehe'], steps
@@ -387,6 +387,25 @@ assert rc == 0 and path == tmp_summary and links == ['https://x.y/a']
 assert [enrich.kind_label(k) for k in ('username', 'address', 'ip', 'phone', 'domain', 'email', 'url')] == [
     'pseudo', 'nom ou adresse', 'adresse IP', 'téléphone', 'domaine', 'e-mail', 'URL']
 print('OK - série et libellés')
+
+# outil absent : pas lancé, ni rapport ni « outil utilisé » ; série sans succès = code 1 ; installation possible
+summary = []
+done = []
+with mock.patch.object(ol, 'execute', lambda *a, **k: (2, None, [])),         mock.patch.object(ol.plugins, 'is_enabled', lambda st, n: True),         mock.patch.object(ol.rr, 'report_path', lambda *a: tmp_summary),         mock.patch.object(ol.rr, 'write_summary', lambda p, t, r, l: summary.extend(r)),         mock.patch.object(ol, 'tool_missing', lambda t: t['name'] == 'Maigret'):
+    out = []
+    rc, _, _ = ol.execute_all(series, ['jdupont92'], out.append, lambda p: None, __import__('threading').Event(),
+                              on_done=lambda *a: done.append(a[0]))
+assert rc == 1, rc  # aucun outil n'a abouti : la série ne se dit plus réussie
+assert ('Maigret', 'absent', None, 0) in summary and 'Maigret' not in done
+assert any("Maigret n'est pas installé" in l for l in out), out
+_absent = {'name': 'Sherlock', 'folder': 'zzz-absent-noctule/sherlock'}
+assert ol.tool_missing(_absent) and not ol.tool_missing({'name': 'Web'})
+assert 'sherlock' in ol.installer_folders() and 'DarkWeb/OnionSearch' in ol.installer_folders()
+with mock.patch.object(ol, 'TOOLS_DIR', tempfile.mkdtemp()):
+    cmd, cwd = ol.install_command({'name': 'Sherlock', 'folder': 'sherlock'})
+    assert cmd[-1] == 'sherlock' and cwd == ol.ROOT and ('install.ps1' in ' '.join(cmd) or 'install.sh' in ' '.join(cmd))
+    assert ol.install_command({'name': 'X', 'folder': 'inconnu-noctule'}) is None  # hors installateur : rien
+print('OK - outil absent')
 
 # Windows : exécutable retiré du PATH (mise à jour de Nmap) : trouvé dans son dossier d'installation standard
 if ol.WIN:
@@ -397,3 +416,47 @@ if ol.WIN:
     del ol.WIN_DIRS['zzz-noctule']
     assert ol.resolve_exe('zzz-noctule', _d + '-absent') == 'zzz-noctule'
     print('OK - dossier d\'installation standard')
+
+# dédoublonnage des liens (casse, www, http/https, slash final) et parenthèses
+assert security.url_key('http://www.GitHub.com/demo_user/') == security.url_key('https://github.com/demo_user')
+assert security.url_key('https://github.com/Demo') != security.url_key('https://github.com/demo')  # chemin : casse gardée
+assert rr.extract_links(['voir (https://fr.wikipedia.org/wiki/Foo_(bar)).', 'https://GitHub.com/demo_user/',
+                         'https://github.com/demo_user']) == ['https://fr.wikipedia.org/wiki/Foo_(bar)', 'https://GitHub.com/demo_user/']
+_db = store.Store(os.path.join(tempfile.mkdtemp(), 't.db'))
+_i = _db.create('demo_user', 'demo_user')
+_db.add_results(_i, 'A', ['https://github.com/demo_user', 'https://www.GitHub.com/demo_user/'])
+_db.add_results(_i, 'B', ['http://github.com/demo_user'])
+_r = _db.results(_i)
+assert len(_r) == 1 and _r[0]['tools'] == 'A, B', [dict(x) for x in _r]
+_j = _db.create('autre', 'autre')
+_db.add_results(_j, 'A', ['https://GITHUB.com/demo_user/'])
+assert _db.compare(_i, _j)['communs'] == ['https://github.com/demo_user']
+print('OK - dédoublonnage des liens')
+
+# clé API : jamais envoyée à un autre fournisseur que celui pour lequel elle a été saisie
+_ini = os.path.join(tempfile.mkdtemp(), 'config.ini')
+open(_ini, 'w', encoding='utf-8').write('[ai]\nprovider = openai\napi_key = sk-ant-FAKE\n')
+assert settings.ai_config(_ini)['api_key'] == ''  # ancienne clé Anthropic, fournisseur OpenAI
+settings.put('ai', 'provider', 'anthropic', _ini)
+assert settings.ai_config(_ini)['api_key'] == 'sk-ant-FAKE'
+settings.put('ai', 'api_key', 'k-123', _ini)
+settings.put('ai', 'api_key_for', 'anthropic', _ini)
+assert settings.ai_config(_ini)['api_key'] == 'k-123'
+settings.put('ai', 'provider', 'openai', _ini)
+assert settings.ai_config(_ini)['api_key'] == ''
+print('OK - clé API par fournisseur')
+
+# config.ini écrit par le Bloc-notes (BOM), clé en double, ANSI : lu sans planter, réécrit sans section en double
+_ini = os.path.join(tempfile.mkdtemp(), 'config.ini')
+open(_ini, 'wb').write('﻿[shodan]\napi_key = AAA\napi_key = BBB\n[x]\nv = "ab"\nw = ab"\n'.encode('utf-8'))
+assert settings.get('shodan', 'api_key', _ini) == 'BBB'
+assert settings.get('x', 'v', _ini) == 'ab' and settings.get('x', 'w', _ini) == 'ab"'
+settings.put('shodan', 'api_key', 'CCC', _ini)
+settings.put('shodan', 'api_key', 'DDD', _ini)
+_t = open(_ini, encoding='utf-8-sig').read()
+assert _t.count('[shodan]') == 1 and not _t.endswith('\n\n'), repr(_t)
+open(_ini, 'wb').write('[x]\nv = é\n'.encode('cp1252'))
+assert settings.get('x', 'v', _ini) == 'é'
+open(_ini, 'w', encoding='utf-8').write('pas de section\n')
+assert settings.get('x', 'v', _ini) == '' and security.config_secrets(_ini) == []
+print('OK - config.ini tolérant')
