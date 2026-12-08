@@ -769,6 +769,8 @@ class SettingsPage(_Page):
                         restart = True
                 elif (secret and new) or (not secret and new != settings.get(sec, key)):
                     settings.put(sec, key, new)
+                    if (sec, key) == ('ai', 'api_key'):  # la clé n'est envoyée qu'au fournisseur pour lequel elle a été saisie
+                        settings.put('ai', 'api_key_for', settings.get('ai', 'provider'))
         except ValueError as exc:
             messagebox.showerror(tr('Paramètres'), str(exc))
             return

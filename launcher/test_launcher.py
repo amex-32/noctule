@@ -432,3 +432,16 @@ _j = _db.create('autre', 'autre')
 _db.add_results(_j, 'A', ['https://GITHUB.com/demo_user/'])
 assert _db.compare(_i, _j)['communs'] == ['https://github.com/demo_user']
 print('OK - dédoublonnage des liens')
+
+# clé API : jamais envoyée à un autre fournisseur que celui pour lequel elle a été saisie
+_ini = os.path.join(tempfile.mkdtemp(), 'config.ini')
+open(_ini, 'w', encoding='utf-8').write('[ai]\nprovider = openai\napi_key = sk-ant-FAKE\n')
+assert settings.ai_config(_ini)['api_key'] == ''  # ancienne clé Anthropic, fournisseur OpenAI
+settings.put('ai', 'provider', 'anthropic', _ini)
+assert settings.ai_config(_ini)['api_key'] == 'sk-ant-FAKE'
+settings.put('ai', 'api_key', 'k-123', _ini)
+settings.put('ai', 'api_key_for', 'anthropic', _ini)
+assert settings.ai_config(_ini)['api_key'] == 'k-123'
+settings.put('ai', 'provider', 'openai', _ini)
+assert settings.ai_config(_ini)['api_key'] == ''
+print('OK - clé API par fournisseur')
