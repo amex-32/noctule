@@ -378,7 +378,7 @@ series = {'name': 'S', 'input': 'pseudo', 'all': ['Sherlock', 'Maigret', 'Holehe
 with mock.patch.object(ol, 'execute', lambda *a, **k: (0, None, ['https://x.y/a'])), \
         mock.patch.object(ol.plugins, 'is_enabled', lambda st, n: n != 'Maigret'), \
         mock.patch.object(ol.rr, 'report_path', lambda *a: tmp_summary), \
-        mock.patch.object(ol.rr, 'write_summary', lambda *a: None):
+        mock.patch.object(ol.rr, 'write_summary', lambda *a: None),         mock.patch.object(ol, 'tool_missing', lambda t: False):
     rc, path, links = ol.execute_all(series, ['jdupont92'], lambda l: None, lambda p: None, __import__('threading').Event(),
                                      on_step=lambda i, n, name: steps.append(ol.series_text(i, n, name)))
 assert steps == ['Outil 1/2 : Sherlock', 'Outil 2/2 : Holehe'], steps
@@ -387,6 +387,25 @@ assert rc == 0 and path == tmp_summary and links == ['https://x.y/a']
 assert [enrich.kind_label(k) for k in ('username', 'address', 'ip', 'phone', 'domain', 'email', 'url')] == [
     'pseudo', 'nom ou adresse', 'adresse IP', 'téléphone', 'domaine', 'e-mail', 'URL']
 print('OK - série et libellés')
+
+# outil absent : pas lancé, ni rapport ni « outil utilisé » ; série sans succès = code 1 ; installation possible
+summary = []
+done = []
+with mock.patch.object(ol, 'execute', lambda *a, **k: (2, None, [])),         mock.patch.object(ol.plugins, 'is_enabled', lambda st, n: True),         mock.patch.object(ol.rr, 'report_path', lambda *a: tmp_summary),         mock.patch.object(ol.rr, 'write_summary', lambda p, t, r, l: summary.extend(r)),         mock.patch.object(ol, 'tool_missing', lambda t: t['name'] == 'Maigret'):
+    out = []
+    rc, _, _ = ol.execute_all(series, ['jdupont92'], out.append, lambda p: None, __import__('threading').Event(),
+                              on_done=lambda *a: done.append(a[0]))
+assert rc == 1, rc  # aucun outil n'a abouti : la série ne se dit plus réussie
+assert ('Maigret', 'absent', None, 0) in summary and 'Maigret' not in done
+assert any("Maigret n'est pas installé" in l for l in out), out
+_absent = {'name': 'Sherlock', 'folder': 'zzz-absent-noctule/sherlock'}
+assert ol.tool_missing(_absent) and not ol.tool_missing({'name': 'Web'})
+assert 'sherlock' in ol.installer_folders() and 'DarkWeb/OnionSearch' in ol.installer_folders()
+with mock.patch.object(ol, 'TOOLS_DIR', tempfile.mkdtemp()):
+    cmd, cwd = ol.install_command({'name': 'Sherlock', 'folder': 'sherlock'})
+    assert cmd[-1] == 'sherlock' and cwd == ol.ROOT and ('install.ps1' in ' '.join(cmd) or 'install.sh' in ' '.join(cmd))
+    assert ol.install_command({'name': 'X', 'folder': 'inconnu-noctule'}) is None  # hors installateur : rien
+print('OK - outil absent')
 
 # Windows : exécutable retiré du PATH (mise à jour de Nmap) : trouvé dans son dossier d'installation standard
 if ol.WIN:

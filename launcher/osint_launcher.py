@@ -521,7 +521,8 @@ def series_text(i, n, name):
 
 
 def execute_all(tool, raws, on_line, on_start, cancel, on_done=None, on_step=None):
-    """Lance chaque outil de tool['all'] à la suite, puis écrit la synthèse. Retourne (0, synthèse, liens)."""
+    """Lance chaque outil installé de tool['all'] à la suite, puis écrit la synthèse.
+    Retourne (0 si au moins un outil a abouti sinon 1, synthèse, liens)."""
     target = build_command(tool, raws)[2]
     by_name = {t['name']: t for t in TOOLS}
     results, links_by_url = [], {}
@@ -530,6 +531,10 @@ def execute_all(tool, raws, on_line, on_start, cancel, on_done=None, on_step=Non
     for i, name in enumerate(names, 1):
         if cancel.is_set():
             results.append((name, None, None, 0))
+            continue
+        if tool_missing(by_name[name]):  # pas lancé : ni rapport, ni chronologie, ni « outil utilisé »
+            on_line(f'\n===== {name} ({i}/{len(names)}) =====\n' + missing_text(name))
+            results.append((name, 'absent', None, 0))
             continue
         on_line(f'\n===== {name} ({i}/{len(names)}) =====')
         if on_step:
@@ -545,7 +550,8 @@ def execute_all(tool, raws, on_line, on_start, cancel, on_done=None, on_step=Non
             links_by_url.setdefault(url, []).append(name)
     path = rr.report_path('Synthese', target)
     rr.write_summary(path, target, results, links_by_url)
-    return 0, path, list(links_by_url)
+    ok = any(rc == 0 for _, rc, _, _ in results)
+    return (0 if ok else 1), path, list(links_by_url)  # 1 : aucun outil n'a abouti
 
 
 def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None, on_done=None, on_step=None):
@@ -645,9 +651,39 @@ def _report(tool, target, shown, rc, lines, links, outdir, cwd, start, emit):
     return path
 
 
+ROOT = os.path.dirname(HERE)
+
+
+def installer_folders():
+    """Dossiers d'outils (relatifs à Tools) que l'installateur sait installer, lus dans install.ps1."""
+    try:
+        with open(os.path.join(ROOT, 'install.ps1'), encoding='utf-8-sig') as f:
+            return set(re.findall(r"'([\w./-]+)\|[\w.-]+/[\w.-]+\|\w+'", f.read()))
+    except OSError:
+        return set()
+
+
+def tool_missing(tool):
+    """Vrai si l'outil a un dossier dans Tools et qu'il n'existe pas (outil jamais installé ou supprimé)."""
+    folder = tool_folder(tool)
+    return bool(folder) and not os.path.isdir(folder)
+
+
+def missing_text(name):
+    return tr("{name} n'est pas installé. Page Outils : sélectionnez-le, puis « Installer ».", name=name)
+
+
 def install_command(tool):
     folder = tool_folder(tool)
-    if not folder or not os.path.isdir(folder):
+    if folder and not os.path.isdir(folder):  # outil absent : l'installateur ne traite que lui
+        if tool['folder'] not in installer_folders():
+            return None
+        leaf = tool['folder'].split('/')[-1]
+        if WIN:
+            return ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                    os.path.join(ROOT, 'install.ps1'), '-Only', leaf], ROOT
+        return ['bash', os.path.join(ROOT, 'install.sh'), '--only', leaf], ROOT
+    if not folder:
         return None
     if os.path.isfile(os.path.join(folder, 'requirements.txt')):
         return [PYTHON, '-m', 'pip', 'install', '-r', 'requirements.txt'], folder
@@ -1193,6 +1229,16 @@ class App(tk.Tk):
         except ValueError as exc:
             messagebox.showwarning(tr('Saisie'), str(exc))
             return
+        if tool.get('all'):
+            by_name = {t['name']: t for t in TOOLS}
+            series = [by_name[n] for n in tool['all'] if n in by_name]
+            if series and all(tool_missing(t) for t in series):
+                messagebox.showwarning(tr('Outils absents'), tr("Aucun outil de cette série n'est installé. "
+                                       "Page Outils : sélectionnez-en un, puis « Installer »."))
+                return
+        elif tool_missing(tool):  # avant l'enquête : rien n'est créé pour un outil qui ne peut pas tourner
+            messagebox.showwarning(tr('Outil absent'), missing_text(tool['name']))
+            return
         if tool.get('active') and not messagebox.askyesno(tr('Scan actif'), ACTIVE_WARN.format(target), icon='warning'):
             return
         inv_id = self.ensure_investigation(target, tool['cat'])  # cadre légal confirmé à la 1re recherche
@@ -1289,12 +1335,14 @@ class App(tk.Tk):
                         for url in links:
                             self.links.insert('end', url)
                         self.links_var.set(tr('Comptes / profils trouvés ({v}) - double-clic pour ouvrir', v=len(links)))
-                        self.status.set(tr('Terminé (code {rc}). Rapport : {path}', rc=rc, path=path))
+                        self.status.set(tr('Terminé. Rapport : {path}', path=path) if rc == 0 else
+                                        tr('Échec (code {rc}). Rapport : {path}', rc=rc, path=path))
                         self.write_output(tr('\n=== Rapport : {path}', path=path))
                         if self.current_all:  # série : la synthèse n'est plus ouverte d'office
                             self.report_path = path
                             self.report_btn.pack(side='left', padx=(8, 0))
-                            self.notify(tr('Synthèse prête'), 'ok')
+                            self.notify(tr('Synthèse prête') if rc == 0 else
+                                        tr("Aucun outil n'a abouti : voir la synthèse"), 'ok' if rc == 0 else 'error')
                         else:
                             open_path(path)
                     else:
