@@ -70,6 +70,8 @@ class EnrichPage(ttk.Frame):
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=12)
         self.graph_btn = ttk.Button(bar, text=tr('Voir le graphe'), command=lambda: app.show('graph'))
+        self.pivot_box = ttk.Frame(self)  # « Chercher aussi » : valeurs trouvées à relancer en un clic
+        self.pivot_box.pack(fill='x', padx=16)
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
                                           show='headings', height=10)
         for cid, label, w in self.COLS:
@@ -151,6 +153,8 @@ class EnrichPage(ttk.Frame):
         self.running = True
         self.run_btn.configure(state='disabled')
         self.graph_btn.pack_forget()
+        for w in self.pivot_box.winfo_children():
+            w.destroy()
         self.tree.delete(*self.tree.get_children())
         threading.Thread(target=self._work, args=(inv, target, chosen), daemon=True).start()
 
@@ -184,6 +188,7 @@ class EnrichPage(ttk.Frame):
                     app.db.event(inv, 'erreur', label, f'{label} : {msg}')
                 except Exception:
                     pass
+        extra = []
         try:  # liens évidents entre catégories (email -> domaine, url -> hôte)
             extra = enrich.derive(allf, target)
             if extra:
@@ -192,7 +197,7 @@ class EnrichPage(ttk.Frame):
                 added += len(extra)
         except Exception:
             pass
-        app.ui(self._done, added)
+        app.ui(self._done, added, enrich.pivots(extra + allf, target))
 
     def _set_status(self, text):
         if _alive(self):
@@ -211,7 +216,7 @@ class EnrichPage(ttk.Frame):
         if _alive(self):
             self.tree.insert('', 'end', tags=(kind,), values=(label, tr('état'), text, '', '', '', ''))
 
-    def _done(self, added):
+    def _done(self, added, more=()):
         self.running = False
         if not _alive(self):
             return
@@ -219,6 +224,15 @@ class EnrichPage(ttk.Frame):
         getattr(self.app, 'notify', lambda *a: None)(tr('Enrichissement terminé : {added} résultat(s)', added=added), 'ok')
         self.run_btn.configure(state='normal' if self.mods else 'disabled')
         self.graph_btn.pack(side='left')
+        if more:
+            ttk.Label(self.pivot_box, text=tr('Chercher aussi :'), style='Muted.TLabel').pack(side='left')
+            for v in more:
+                ttk.Button(self.pivot_box, text=v, command=lambda v=v: self.pivot(v)).pack(side='left', padx=(6, 0))
+
+    def pivot(self, value):
+        """Prépare une nouvelle analyse sur la valeur ; rien n'est envoyé avant « Lancer » et la confirmation."""
+        self.var.set(value)
+        self.analyse()
 
     def open_row(self, _e=None):
         sel = self.tree.selection()

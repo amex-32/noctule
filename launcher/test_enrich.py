@@ -431,3 +431,12 @@ try:
 finally:
     enrich._holehe_scan = saved_scan
 print('OK - accounts (holehe)')
+
+# pivots : valeurs à relancer, sans la cible elle-même, sans doublon, seulement si un module s'applique
+F = lambda k, v: enrich._f(k, v, 'r', 'vérifié', 's')
+pv = enrich.pivots([F('domaine', 'Example.com'), F('ip', '93.184.216.34'), F('ip', '93.184.216.34'),
+                    F('domaine', 'example.com'), F('service', 'nginx'), F('pseudo', 'jdoe42')], 'jean@example.com')
+assert pv == ['Example.com', '93.184.216.34', 'jdoe42'], pv
+assert enrich.pivots([F('ip', '10.0.0.%d' % i) for i in range(9)], 'x.com') == ['10.0.0.%d' % i for i in range(5)]
+assert enrich.pivots([F('domaine', 'x.com')], 'x.com') == []
+print('OK - pivots')

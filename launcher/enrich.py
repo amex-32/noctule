@@ -669,6 +669,28 @@ def ips_for_asn(findings, limit=3):
     return [f['value'] for f in findings if f['kind'] == 'ip' and _is_ip(f['value'])][:limit]
 
 
+def pivots(findings, target, limit=5):
+    """Valeurs trouvées qui peuvent être cherchées à leur tour (« chercher aussi », comme OSINT Industries).
+    Jamais lancées seules : l'utilisateur clique, choisit les modules et confirme l'envoi."""
+    try:
+        seen = {_norm(target)[0]}
+    except EnrichError:
+        seen = set()
+    out = []
+    for f in findings:
+        v = f['value']
+        if f['kind'] not in ('ip', 'domaine', 'pseudo', 'email') or len(out) >= limit:
+            continue
+        try:
+            n = _norm(v)[0]
+        except EnrichError:
+            continue
+        if n not in seen and modules_for(v):
+            seen.add(n)
+            out.append(v)
+    return out
+
+
 MODULES = {
     'dns': {'label': 'DNS (A, AAAA, MX, NS, TXT)', 'inputs': ('domain',), 'key': None,
             'service': 'cloudflare-dns.com', 'fn': dns},

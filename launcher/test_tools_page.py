@@ -282,6 +282,11 @@ assert states[enrich.MODULES['dns']['label']] == ('1 résultat(s)', 'trouvé'), 
 assert states[enrich.MODULES['crtsh']['label']] == ('Rien trouvé (cache, moins de 24 h)', 'vide'), states
 assert states[enrich.MODULES['rdap']['label']] == ('Délai dépassé', 'erreur'), states
 assert len(writers) == 1 and any(e[1] == 'erreur' for e in events), (writers, events)
+btns = [w for w in ep.pivot_box.winfo_children() if w.winfo_class() == 'TButton']
+assert [b.cget('text') for b in btns] == ['1.2.3.4'], [b.cget('text') for b in btns]
+asked.clear()
+btns[0].invoke()  # pivot : prépare l'analyse, n'envoie rien
+assert ep.var.get() == '1.2.3.4' and ep.target == '1.2.3.4' and not asked
 ep.destroy()
 assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
 root.destroy()
