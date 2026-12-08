@@ -416,3 +416,19 @@ if ol.WIN:
     del ol.WIN_DIRS['zzz-noctule']
     assert ol.resolve_exe('zzz-noctule', _d + '-absent') == 'zzz-noctule'
     print('OK - dossier d\'installation standard')
+
+# dédoublonnage des liens (casse, www, http/https, slash final) et parenthèses
+assert security.url_key('http://www.GitHub.com/demo_user/') == security.url_key('https://github.com/demo_user')
+assert security.url_key('https://github.com/Demo') != security.url_key('https://github.com/demo')  # chemin : casse gardée
+assert rr.extract_links(['voir (https://fr.wikipedia.org/wiki/Foo_(bar)).', 'https://GitHub.com/demo_user/',
+                         'https://github.com/demo_user']) == ['https://fr.wikipedia.org/wiki/Foo_(bar)', 'https://GitHub.com/demo_user/']
+_db = store.Store(os.path.join(tempfile.mkdtemp(), 't.db'))
+_i = _db.create('demo_user', 'demo_user')
+_db.add_results(_i, 'A', ['https://github.com/demo_user', 'https://www.GitHub.com/demo_user/'])
+_db.add_results(_i, 'B', ['http://github.com/demo_user'])
+_r = _db.results(_i)
+assert len(_r) == 1 and _r[0]['tools'] == 'A, B', [dict(x) for x in _r]
+_j = _db.create('autre', 'autre')
+_db.add_results(_j, 'A', ['https://GITHUB.com/demo_user/'])
+assert _db.compare(_i, _j)['communs'] == ['https://github.com/demo_user']
+print('OK - dédoublonnage des liens')

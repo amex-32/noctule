@@ -61,6 +61,20 @@ NOISE = ('github.com/megadose', 'github.com/soxoj', 'github.com/p1ngul1n0', 'git
 _ASSET = re.compile(r'\.(png|jpe?g|gif|svg|webp|ico|bmp|css|js|woff2?|ttf|mp4|mp3)$', re.I)
 
 
+def url_key(url):
+    """Clé de dédoublonnage d'un lien : schéma, casse de l'hôte, « www. », slash final et ancre ignorés.
+    Le chemin garde sa casse (certains sites y sont sensibles)."""
+    try:
+        p = urllib.parse.urlsplit(url.strip())
+    except ValueError:
+        return url.strip()
+    if not p.netloc:
+        return url.strip()
+    host = p.netloc.lower().removeprefix('www.')
+    path = p.path.rstrip('/')
+    return host + path + ('?' + p.query if p.query else '')
+
+
 def endpoint_url(url):
     """Vrai pour un lien qui n'est pas un profil trouvé : requête d'API ou de formulaire d'un outil (Blackbird...),
     fichier statique (image, script), lien d'auto-promotion d'un outil."""
