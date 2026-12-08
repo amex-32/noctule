@@ -7,6 +7,7 @@ import re
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
 import security
@@ -534,8 +535,14 @@ class GraphPage(ttk.Frame):
         if urls:
             root = db.add_entity(inv_id, 'cible', db.get(inv_id)['target'], 'vérifié', 'saisie')
             for r in urls:
-                eid = db.add_entity(inv_id, 'profil', r['value'], 'possible', r['tools'])
-                added += db.link(inv_id, root, eid, 'compte possible', 'possible', r['tools']) is not None
+                parts = urlsplit(r['value'])
+                site = not parts.path.strip('/')  # Holehe « [+] twitter.com » : inscrit sur le site, pas un profil
+                if site:
+                    eid = db.add_entity(inv_id, 'domaine', parts.hostname or r['value'], 'possible', r['tools'])
+                else:
+                    eid = db.add_entity(inv_id, 'profil', r['value'], 'possible', r['tools'])
+                added += db.link(inv_id, root, eid, 'inscrit sur' if site else 'compte possible',
+                                 'possible', r['tools']) is not None
         if added:
             db.event(inv_id, 'graphe', '', f'{added} profil(s) ajouté(s)')
         self.refresh()

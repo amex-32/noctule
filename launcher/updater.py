@@ -150,12 +150,32 @@ def apply_zip(raw, version, root=ROOT):
                     keep = os.path.join(backup, *rel.split('/'))
                     os.makedirs(os.path.dirname(keep), exist_ok=True)
                     shutil.copy2(target, keep)
-            for _info, rel in members:
-                target = os.path.join(root, *rel.split('/'))
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                # copie à côté puis os.replace : un disque plein laisse l'ancien fichier, jamais un fichier tronqué
-                shutil.copy2(os.path.join(stage, *rel.split('/')), target + '.tmp')
-                os.replace(target + '.tmp', target)
+            # VERSION en dernier : une mise à jour interrompue ne se croit jamais installée
+            members.sort(key=lambda m: m[1] == 'VERSION')
+            done = []  # (cible, existait avant)
+            try:
+                for _info, rel in members:
+                    target = os.path.join(root, *rel.split('/'))
+                    existed = os.path.isfile(target)
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    # copie à côté puis os.replace : un disque plein laisse l'ancien fichier, jamais un fichier tronqué
+                    shutil.copy2(os.path.join(stage, *rel.split('/')), target + '.tmp')
+                    try:
+                        os.replace(target + '.tmp', target)
+                    finally:
+                        if os.path.exists(target + '.tmp'):
+                            os.remove(target + '.tmp')
+                    done.append((rel, target, existed))
+            except OSError as e:  # fichier verrouillé (antivirus, fichier ouvert) : retour à l'état d'avant
+                for rel, target, existed in reversed(done):
+                    try:
+                        if existed:
+                            shutil.copy2(os.path.join(backup, *rel.split('/')), target)
+                        else:
+                            os.remove(target)
+                    except OSError:
+                        pass
+                raise ValueError(tr('Mise à jour annulée, ancienne version remise : {e}', e=e)) from e
     return len(members)
 
 

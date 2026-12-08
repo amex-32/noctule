@@ -266,6 +266,11 @@ with tempfile.TemporaryDirectory() as d:
     prof = [e for e in db.entities(inv) if e['kind'] == 'profil']
     assert prof and prof[0]['confidence'] == 'possible'
     assert len(page.node_r) == 4
+    db.add_results(inv, 'holehe', ['https://twitter.com'])  # site seul : « inscrit sur », pas un profil
+    assert page.add_profiles() == 1
+    site = [e for e in db.entities(inv) if e['value'] == 'twitter.com']
+    assert site and site[0]['kind'] == 'domaine', [dict(e) for e in db.entities(inv)]
+    assert any(l['relation'] == 'inscrit sur' for l in db.links(inv))
     page.fc['hypothèse'].set(False)
     page.redraw()
     assert e3 not in page.node_r and e1 in page.node_r, 'filtre hypothèse inactif'
