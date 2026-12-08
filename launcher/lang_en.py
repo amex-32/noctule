@@ -376,6 +376,7 @@ EN = {
     'Échec (code {rc}). Rapport : {path}': 'Failed (code {rc}). Report: {path}',
     "Aucun outil n'a abouti : voir la synthèse": 'No tool succeeded: see the summary',
     'Outil absent': 'Tool not installed',
+    ' (cache, moins de 24 h)': ' (cached, under 24 h)',
     'Outils absents': 'Tools not installed',
     "{name} n'est pas installé. Page Outils : sélectionnez-le, puis « Installer ».": '{name} is not installed. Tools page: select it, then "Install".',
     "Aucun outil de cette série n'est installé. Page Outils : sélectionnez-en un, puis « Installer ».": 'No tool of this series is installed. Tools page: select one, then "Install".',
