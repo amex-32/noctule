@@ -1043,6 +1043,7 @@ class AssistantPage(ttk.Frame):
         tools = self._agent_tools(cfg) if data is not None else []
         self.cancel.clear()
         self.busy = True
+        self.direct_web = False  # vrai si une recherche ou une lecture est partie sans Tor
         self.stop_btn.configure(state='normal')
         self.asked_inv = active
         self.send_btn.configure(state='disabled')
@@ -1118,6 +1119,7 @@ class AssistantPage(ttk.Frame):
                             tor = app.L.ensure_tor(lambda line: app.ui(self._step, line))
                             agent.TOR = ('127.0.0.1', app.L.TOR_PORT) if tor else None
                             if not tor:
+                                self.direct_web = True
                                 app.ui(self._step, tr('Tor indisponible : recherches et pages en accès direct (IP visible).'))
                         if tool == agent.READ:
                             app.ui(self._step, tr("L'IA lit {u}…", u=target))
@@ -1206,6 +1208,8 @@ class AssistantPage(ttk.Frame):
             v = [l for n, _, _, l, _ in ran if n == agent.READ]
             bilan = tr("Pages lues : {a} profil(s) lu(s), {b} compte(s) absent(s), {c} non vérifiable(s).\n",
                        a=v.count('lu'), b=v.count('absent'), c=len(v) - v.count('lu') - v.count('absent')) if v else ''
+            if getattr(self, 'direct_web', False):  # gardé dans la réponse finale : l'utilisateur doit le voir
+                bilan = tr('Tor indisponible : recherches et pages en accès direct (IP visible).') + '\n' + bilan
             self.answer += tr("\n\n---\nActions de l'IA (résultats ajoutés à l'investigation) :\n") + bilan + '\n'.join(
                 f'- {n} : {t} ({pages[l]}' + (f' : {why}' if why else '') + ')' if n == agent.READ else
                 f'- {n} : {t} (' + tr('{n} résultat(s)', n=len(l)) + ')' if n == agent.SEARCH and rc == 0

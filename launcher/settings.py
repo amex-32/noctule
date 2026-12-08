@@ -76,5 +76,20 @@ def put(section_name, key, value, path=None):
     security.write_atomic(path, '\n'.join(lines) + '\n', secret=True)
 
 
+def key_fits(provider, key, key_for=''):
+    """Vrai si la clé peut partir chez ce fournisseur : jamais la clé d'un autre fournisseur."""
+    if key_for:
+        return key_for == provider
+    if key.startswith('sk-ant-'):  # clé enregistrée avant api_key_for : reconnue à son préfixe
+        return provider == 'anthropic'
+    if key.startswith('AIza'):
+        return provider == 'gemini'
+    return provider not in ('anthropic', 'gemini')
+
+
 def ai_config(path=None):
-    return {k: section('ai', path).get(k, '') for k in ('provider', 'model', 'endpoint', 'keep_alive', 'models_dir', 'home', 'api_key', 'plan_model', 'num_ctx', 'engine')}
+    sec = section('ai', path)
+    cfg = {k: sec.get(k, '') for k in ('provider', 'model', 'endpoint', 'keep_alive', 'models_dir', 'home', 'api_key', 'plan_model', 'num_ctx', 'engine')}
+    if cfg['api_key'] and not key_fits(cfg['provider'], cfg['api_key'], sec.get('api_key_for', '')):
+        cfg['api_key'] = ''  # fournisseur changé : « clé manquante » plutôt que la clé de l'ancien
+    return cfg

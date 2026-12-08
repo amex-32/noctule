@@ -232,6 +232,10 @@ assert page.model_var.get() == 'gpt-x'
 assert str(page.model_cb['state']) == 'normal'
 settings.ai_config = lambda: {'provider': ''}
 page.refresh()
+# sans Tor : l'alerte « IP visible » reste dans la réponse finale
+page.busy, page.direct_web = True, True
+page._ok({'provider': 'local'}, 'q', 'Réponse.', None, None, ran=[(intel.agent.READ, 'https://x.y/a', 0, 'lu', '')])
+assert 'IP visible' in page.answer, page.answer
 page.destroy()
 root.destroy()
 tmp.cleanup()
