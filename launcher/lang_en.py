@@ -372,6 +372,7 @@ EN = {
     '<dossier de la cible>': '<target folder>',
     'Comptes / profils trouvés ({v}) - double-clic pour ouvrir': 'Accounts / profiles found ({v}) - double-click to open',
     'Terminé. Rapport : {path}': 'Done. Report: {path}',
+    'Mise à jour annulée, ancienne version remise : {e}': 'Update cancelled, previous version restored: {e}',
     'Échec (code {rc}). Rapport : {path}': 'Failed (code {rc}). Report: {path}',
     "Aucun outil n'a abouti : voir la synthèse": 'No tool succeeded: see the summary',
     'Outil absent': 'Tool not installed',
