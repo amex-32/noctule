@@ -445,3 +445,18 @@ assert settings.ai_config(_ini)['api_key'] == 'k-123'
 settings.put('ai', 'provider', 'openai', _ini)
 assert settings.ai_config(_ini)['api_key'] == ''
 print('OK - clé API par fournisseur')
+
+# config.ini écrit par le Bloc-notes (BOM), clé en double, ANSI : lu sans planter, réécrit sans section en double
+_ini = os.path.join(tempfile.mkdtemp(), 'config.ini')
+open(_ini, 'wb').write('﻿[shodan]\napi_key = AAA\napi_key = BBB\n[x]\nv = "ab"\nw = ab"\n'.encode('utf-8'))
+assert settings.get('shodan', 'api_key', _ini) == 'BBB'
+assert settings.get('x', 'v', _ini) == 'ab' and settings.get('x', 'w', _ini) == 'ab"'
+settings.put('shodan', 'api_key', 'CCC', _ini)
+settings.put('shodan', 'api_key', 'DDD', _ini)
+_t = open(_ini, encoding='utf-8-sig').read()
+assert _t.count('[shodan]') == 1 and not _t.endswith('\n\n'), repr(_t)
+open(_ini, 'wb').write('[x]\nv = é\n'.encode('cp1252'))
+assert settings.get('x', 'v', _ini) == 'é'
+open(_ini, 'w', encoding='utf-8').write('pas de section\n')
+assert settings.get('x', 'v', _ini) == '' and security.config_secrets(_ini) == []
+print('OK - config.ini tolérant')

@@ -90,6 +90,26 @@ with tempfile.TemporaryDirectory() as root:
         except ValueError:
             pass
     assert read('VERSION').strip() == '3.1.0'
+    # fichier verrouillé au milieu : tout est remis comme avant, VERSION intact, aucun .tmp
+    real_replace, calls = os.replace, []
+
+    def locked(a, b):
+        calls.append(b)
+        if len(calls) == 2:
+            raise PermissionError('fichier verrouillé')
+        real_replace(a, b)
+    u.os.replace = locked
+    try:
+        u.apply_zip(make_zip({'VERSION': '3.2.0', 'launcher/app.py': 'v32', 'launcher/b.py': 'b32',
+                              'launcher/neuf.py': 'n'}, '3.2.0'), '3.2.0', root)
+        raise AssertionError('échec non signalé')
+    except ValueError as e:
+        assert 'annulée' in str(e), e
+    finally:
+        u.os.replace = real_replace
+    assert read('VERSION').strip() == '3.1.0' and u.current(root) == '3.1.0'
+    assert not os.path.exists(os.path.join(root, 'launcher', 'neuf.py'))
+    assert not [f for d, _, fs in os.walk(root) for f in fs if f.endswith('.tmp')]
     try:
         u.install({'version': '3.2.0', 'asset': '', 'page': 'https://github.com/amex-32/noctule/releases'}, root)
         raise AssertionError('sans archive accepté')
