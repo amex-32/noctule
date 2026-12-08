@@ -376,6 +376,8 @@ EN = {
     'Échec (code {rc}). Rapport : {path}': 'Failed (code {rc}). Report: {path}',
     "Aucun outil n'a abouti : voir la synthèse": 'No tool succeeded: see the summary',
     'Outil absent': 'Tool not installed',
+    'Arrêté : aucune sortie depuis {m} min (outil bloqué ?).': 'Stopped: no output for {m} min (tool stuck?).',
+    'Arrêté : délai maximal dépassé ({m} min).': 'Stopped: time limit exceeded ({m} min).',
     ' (cache, moins de 24 h)': ' (cached, under 24 h)',
     'Outils absents': 'Tools not installed',
     "{name} n'est pas installé. Page Outils : sélectionnez-le, puis « Installer ».": '{name} is not installed. Tools page: select it, then "Install".',

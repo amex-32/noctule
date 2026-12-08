@@ -59,6 +59,7 @@ TOR_PAGE = 'https://www.torproject.org/download/'
 TOR_PORT = 9050
 MAX_SCREEN_LINES = 5000
 DEFAULT_TIMEOUT = 30 * 60  # secondes ; un outil bloqué est arrêté (clé 'timeout' par outil, None = jamais)
+IDLE_TIMEOUT = 10 * 60  # outil muet aussi longtemps : arrêté (clé 'idle_timeout' ; jamais si 'timeout' vaut None)
 LOG_FILE = os.path.join(store.DATA_DIR, 'logs', 'noctule.log')
 log = logging.getLogger('noctule')
 log.addHandler(logging.NullHandler())  # tests : pas de trace sur la console
@@ -551,6 +552,11 @@ def execute_all(tool, raws, on_line, on_start, cancel, on_done=None, on_step=Non
     return (0 if ok else 1), path, list(links_by_url)  # 1 : aucun outil n'a abouti
 
 
+def _minutes(seconds):
+    """Durée lisible en minutes : 45 s -> « 0,75 », 1800 s -> « 30 »."""
+    return f'{seconds / 60:.2f}'.rstrip('0').rstrip('.').replace('.', ',')
+
+
 def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, cancel=None, on_done=None, on_step=None):
     """Lance l'outil, transmet chaque ligne, range le rapport. Retourne (code, chemin du rapport, liens).
     on_done(outil, code, rapport, liens) est appelé pour chaque outil terminé (chaque outil d'une série)."""
@@ -563,9 +569,12 @@ def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, c
     secrets = security.config_secrets(CONFIG_FILE)
     lines = []
 
+    last_out = [time.time()]
+
     def emit(line):
         line = security.redact(line, secrets)  # un outil qui réaffiche ses arguments ne fuit pas le cookie
         lines.append(line)
+        last_out[0] = time.time()
         on_line(line)
 
     start = time.time() - 1
@@ -589,13 +598,17 @@ def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, c
             security.track(proc)
             on_start(proc)
             timeout = tool.get('timeout', DEFAULT_TIMEOUT)
-            timed_out, finished = threading.Event(), threading.Event()
+            idle = tool.get('idle_timeout', IDLE_TIMEOUT) if timeout else None
+            timed_out, went_idle, finished = threading.Event(), threading.Event(), threading.Event()
 
-            def watch():  # « Arrêter » et délai maximal, jusqu'à la fin de la lecture (enfants compris)
+            def watch():  # « Arrêter », délai maximal et outil muet, jusqu'à la fin de la lecture (enfants compris)
                 deadline = time.time() + timeout if timeout else None
+                last_out[0] = time.time()
                 while not finished.wait(0.5):
-                    if cancel.is_set() or (deadline and time.time() > deadline):
-                        if not cancel.is_set():
+                    if idle and time.time() - last_out[0] > idle and not cancel.is_set():
+                        went_idle.set()
+                    if cancel.is_set() or went_idle.is_set() or (deadline and time.time() > deadline):
+                        if not cancel.is_set() and not went_idle.is_set():
                             timed_out.set()
                         security.kill_tree(proc)
                         return
@@ -609,8 +622,10 @@ def execute(tool, raws, on_line=lambda line: None, on_start=lambda proc: None, c
                 rc = proc.wait()
             finally:
                 finished.set()
-            if timed_out.is_set():
-                emit(f'Arrêté : délai maximal dépassé ({timeout / 60:g} min).')
+            if went_idle.is_set():
+                emit(tr('Arrêté : aucune sortie depuis {m} min (outil bloqué ?).', m=_minutes(idle)))
+            elif timed_out.is_set():
+                emit(tr('Arrêté : délai maximal dépassé ({m} min).', m=_minutes(timeout)))
             elif rc and tool.get('no_result') and any(tool['no_result'] in l for l in lines):
                 rc = 0
                 emit(tr("Aucun compte trouvé : c'est un résultat, pas une erreur."))
