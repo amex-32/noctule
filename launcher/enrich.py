@@ -4,6 +4,8 @@ import ipaddress
 import json
 import re
 import socket
+import sqlite3
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -693,3 +695,30 @@ def run(name, target, key=None, fetch=None):
         if RE_CTRL.search(key) or ' ' in key:
             raise EnrichError('Clé API invalide')
     return m['fn'](t, key, fetch)
+
+
+CACHE_TTL = 24 * 3600  # une réponse d'API publique reste valable une journée
+
+
+def run_cached(name, target, key=None, cache=None, ttl=CACHE_TTL):
+    """run() avec un cache SQLite (fichier cache) : même module et même cible en moins de ttl secondes,
+    pas de nouvelle requête. Modules à clé jamais mis en cache. Retourne (résultats, vrai si tirés du cache)."""
+    if not cache or MODULES.get(name, {}).get('key'):
+        return run(name, target, key), False
+    t = _norm(target)[0]
+    try:
+        con = sqlite3.connect(cache, timeout=5)
+        con.execute('CREATE TABLE IF NOT EXISTS enrich_cache (module TEXT, target TEXT, ts REAL, data TEXT, '
+                    'PRIMARY KEY (module, target))')
+        row = con.execute('SELECT ts, data FROM enrich_cache WHERE module=? AND target=?', (name, t)).fetchone()
+    except sqlite3.Error:  # cache illisible : on interroge le service, sans bloquer
+        return run(name, target, key), False
+    try:
+        if row and time.time() - row[0] < ttl:
+            return json.loads(row[1]), True
+        found = run(name, target, key)
+        with con:
+            con.execute('INSERT OR REPLACE INTO enrich_cache VALUES (?,?,?,?)', (name, t, time.time(), json.dumps(found)))
+        return found, False
+    finally:
+        con.close()

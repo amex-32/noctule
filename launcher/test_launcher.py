@@ -157,11 +157,12 @@ def fake(tool, raws, on_line=None, on_start=None, cancel=None, on_done=None):
 
 
 cancel_evt = cancel
-ol.execute = fake
+ol.execute, orig_missing = fake, ol.tool_missing
+ol.tool_missing = lambda t: False  # CI : Tools/ absent, les outils doivent quand même passer par fake
 try:
     rc, path, found = orig_exec(all_email, 'a@b.fr', lambda l: None, lambda p: None, cancel)
 finally:
-    ol.execute, rr.REPORT_DIR = orig_exec, orig_dir
+    ol.execute, rr.REPORT_DIR, ol.tool_missing = orig_exec, orig_dir, orig_missing
 assert calls == all_email['all'][:3], calls
 assert os.path.isfile(path) and 'Synthese' in path and os.sep + 'a@b.fr' + os.sep in path
 assert found == ['https://x.com/a', 'https://1.com', 'https://3.com'], found
@@ -216,6 +217,12 @@ try:
     assert not any('SECRETCOOKIE42' in l for l in seen) and any(security.MASK in l for l in seen), seen
     assert any('délai maximal' in l for l in seen) and rc != 0 and os.path.isfile(path)
     assert done and done[0][0] == 'Lent'
+    # outil muet : arrêté avant le délai maximal, message clair
+    seen.clear()
+    start = time.time()
+    rc, _, _ = ol.execute(dict(slow, timeout=60, idle_timeout=2), 'jdupont92', seen.append)
+    assert time.time() - start < 30 and rc != 0 and any('aucune sortie depuis' in l for l in seen), seen
+    assert ol._minutes(45) == '0,75' and ol._minutes(1800) == '30'
 finally:
     ol.CONFIG_FILE, rr.REPORT_DIR = orig_cfg, orig_dir
 
