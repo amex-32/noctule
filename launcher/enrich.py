@@ -5,10 +5,12 @@ import json
 import re
 import socket
 import sqlite3
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from i18n import tr
 
@@ -722,3 +724,37 @@ def run_cached(name, target, key=None, cache=None, ttl=CACHE_TTL):
         return found, False
     finally:
         con.close()
+
+
+TIMEOUT = 'Délai dépassé'
+DEADLINE = 60  # secondes pour l'ensemble d'un lancement (OSINT Industries : 55 s)
+
+
+def run_many(names, target, keys=None, cache=None, workers=8, deadline=DEADLINE):
+    """Lance les modules en parallèle et rend (module, résultats, depuis_cache, erreur) dans l'ordre d'arrivée.
+    Un seul appel à la fois par service ; passé `deadline` secondes, les modules pas finis rendent TIMEOUT."""
+    keys = keys or {}
+    locks = {MODULES[n]['service']: threading.Lock() for n in names}
+
+    def one(n):
+        with locks[MODULES[n]['service']]:  # jamais deux requêtes simultanées vers le même service
+            return run_cached(n, target, keys.get(n), cache=cache)
+
+    pool = ThreadPoolExecutor(max_workers=workers)
+    futs = {pool.submit(one, n): n for n in names}
+    left, end = set(futs), time.monotonic() + deadline
+    try:
+        while left:
+            done, left = wait(left, timeout=max(0, end - time.monotonic()), return_when=FIRST_COMPLETED)
+            if not done:
+                break
+            for fu in done:
+                try:
+                    found, cached = fu.result()
+                    yield futs[fu], found, cached, None
+                except Exception as e:  # EnrichError ou autre : le module suivant continue
+                    yield futs[fu], None, False, str(e)
+        for n in [n for n in names if any(futs[fu] == n for fu in left)]:
+            yield n, None, False, TIMEOUT
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)  # les appels en cours finissent seuls (timeout HTTP 20 s)
