@@ -160,8 +160,8 @@ class EnrichPage(ttk.Frame):
             app.ui(self._set_status, tr('{i}/{total} modules…', i=i, total=total))
             try:
                 key = settings.get(*info['key']) if info['key'] else None
-                found = enrich.run(m, target, key)
-                app.ui(self._rows, info['label'], found)
+                found, cached = enrich.run_cached(m, target, key, cache=os.path.join(os.path.dirname(app.db.path), 'enrich_cache.db'))
+                app.ui(self._rows, info['label'] + (tr(' (cache, moins de 24 h)') if cached else ''), found)
                 app.db.add_findings(inv, root_kind, target, found)
                 app.db.event(inv, 'enrichissement', info['label'], f'{len(found)} résultat(s)')
                 added += len(found)
