@@ -263,6 +263,26 @@ ep.running = False
 ep.launch()
 assert len(asked) == 1 and 'cadre légal' not in asked[0][1] and made == [True, False],(asked, made)
 ep.destroy()
+# Enrichissement : _work écrit une ligne d'état par module (trouvé, rien trouvé, erreur) et la base depuis un seul thread
+import enrich  # noqa: E402
+import threading as _th  # noqa: E402
+writers, events = set(), []
+app.db = type('DB', (), {'path': os.path.join(tempfile.mkdtemp(), 'x.db'),
+                         'add_findings': staticmethod(lambda *a: writers.add(_th.get_ident())),
+                         'event': staticmethod(lambda *a: events.append(a))})
+fake_run = lambda names, t, keys, cache=None: iter([('dns', [enrich._f('ip', '1.2.3.4', 'résout vers', 'vérifié', 'DNS')], False, None),
+                                                    ('crtsh', [], True, None), ('rdap', None, False, 'Délai dépassé')])
+ep = intel.EnrichPage(root, app)
+with mock.patch.object(intel.enrich, 'run_many', fake_run):
+    ep._work('inv', 'example.com', ['dns', 'crtsh', 'rdap'])
+app.pump()
+rows = [ep.tree.item(i) for i in ep.tree.get_children()]
+states = {r['values'][0]: (r['values'][2], r['tags'][0]) for r in rows if r['values'][1] == 'état'}
+assert states[enrich.MODULES['dns']['label']] == ('1 résultat(s)', 'trouvé'), states
+assert states[enrich.MODULES['crtsh']['label']] == ('Rien trouvé (cache, moins de 24 h)', 'vide'), states
+assert states[enrich.MODULES['rdap']['label']] == ('Délai dépassé', 'erreur'), states
+assert len(writers) == 1 and any(e[1] == 'erreur' for e in events), (writers, events)
+ep.destroy()
 assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
 root.destroy()
 print('test_tools_page OK')

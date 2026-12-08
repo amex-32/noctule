@@ -100,6 +100,8 @@ EN = {
     'Conditions': 'Terms',
     '{i}/{total} modules…': '{i}/{total} modules…',
     '0/{total} modules…': '0/{total} modules…',
+    'Rien trouvé': 'Nothing found',
+    'état': 'status',
     'Terminé : {added} résultat(s) ajoutés au graphe': 'Done: {added} result(s) added to the graph',
     'Toutes': 'All',
     'Outil': 'Tool',
