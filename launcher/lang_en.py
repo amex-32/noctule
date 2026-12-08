@@ -99,6 +99,7 @@ EN = {
     "Sources : Have I Been Pwned (haveibeenpwned.com, CC BY 4.0) · Shodan · ipinfo.io · © les contributeurs d'OpenStreetMap · crt.sh · Internet Archive · URLScan · AlienVault OTX": "Sources: Have I Been Pwned (haveibeenpwned.com, CC BY 4.0) · Shodan · ipinfo.io · © OpenStreetMap contributors · crt.sh · Internet Archive · URLScan · AlienVault OTX",
     'Conditions': 'Terms',
     '{i}/{total} modules…': '{i}/{total} modules…',
+    '0/{total} modules…': '0/{total} modules…',
     'Terminé : {added} résultat(s) ajoutés au graphe': 'Done: {added} result(s) added to the graph',
     'Toutes': 'All',
     'Outil': 'Tool',

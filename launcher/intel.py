@@ -155,12 +155,16 @@ class EnrichPage(ttk.Frame):
     def _work(self, inv, target, chosen):
         app, total, added, allf = self.app, len(chosen), 0, []
         root_kind = ROOT_KIND.get(enrich.kind_of(target), 'adresse')
-        for i, m in enumerate(chosen, 1):
+        keys = {m: settings.get(*enrich.MODULES[m]['key']) for m in chosen if enrich.MODULES[m]['key']}
+        cache = os.path.join(os.path.dirname(app.db.path), 'enrich_cache.db')
+        app.ui(self._set_status, tr('0/{total} modules…', total=total))
+        # modules en parallèle ; la base n'est écrite que depuis ce thread, l'interface via app.ui
+        for i, (m, found, cached, err) in enumerate(enrich.run_many(chosen, target, keys, cache=cache), 1):
             info = enrich.MODULES[m]
             app.ui(self._set_status, tr('{i}/{total} modules…', i=i, total=total))
             try:
-                key = settings.get(*info['key']) if info['key'] else None
-                found, cached = enrich.run_cached(m, target, key, cache=os.path.join(os.path.dirname(app.db.path), 'enrich_cache.db'))
+                if err is not None:
+                    raise enrich.EnrichError(err)
                 app.ui(self._rows, info['label'] + (tr(' (cache, moins de 24 h)') if cached else ''), found)
                 app.db.add_findings(inv, root_kind, target, found)
                 app.db.event(inv, 'enrichissement', info['label'], f'{len(found)} résultat(s)')

@@ -359,3 +359,53 @@ try:
 except enrich.EnrichError as e:
     assert 'manquante' in str(e)  # module à clé : passe par run(), pas de cache
 print('OK - cache enrichissement')
+
+# run_many : modules en parallèle, ordre d'arrivée, délai global, un seul appel à la fois par service
+import threading  # noqa: E402
+import time  # noqa: E402
+
+saved = dict(enrich.MODULES)
+active, peak, lock = {}, {}, threading.Lock()
+
+
+def slow(delay, service):
+    def fn(t, key, fetch):
+        with lock:
+            active[service] = active.get(service, 0) + 1
+            peak[service] = max(peak.get(service, 0), active[service])
+        time.sleep(delay)
+        with lock:
+            active[service] -= 1
+        return [enrich._f('ip', '1.1.1.1', 'test', 'vérifié', service)]
+    return fn
+
+
+def boom(t, key, fetch):
+    raise EnrichError('panne')
+
+
+try:
+    enrich.MODULES.clear()
+    enrich.MODULES.update({
+        'lent': {'inputs': ('domain',), 'key': None, 'service': 's1', 'fn': slow(0.4, 's1')},
+        'vite': {'inputs': ('domain',), 'key': None, 'service': 's2', 'fn': slow(0.05, 's2')},
+        'meme1': {'inputs': ('domain',), 'key': None, 'service': 's3', 'fn': slow(0.1, 's3')},
+        'meme2': {'inputs': ('domain',), 'key': None, 'service': 's3', 'fn': slow(0.1, 's3')},
+        'casse': {'inputs': ('domain',), 'key': None, 'service': 's4', 'fn': boom},
+        'bloque': {'inputs': ('domain',), 'key': None, 'service': 's5', 'fn': slow(3, 's5')},
+    })
+    t0 = time.monotonic()
+    out = list(enrich.run_many(list(enrich.MODULES), 'example.com', deadline=1))
+    took = time.monotonic() - t0
+    names = [o[0] for o in out]
+    assert sorted(names) == sorted(enrich.MODULES), names
+    assert names.index('vite') < names.index('lent'), names  # ordre d'arrivée, pas ordre de la liste
+    assert names[-1] == 'bloque' and out[-1][3] == enrich.TIMEOUT, out[-1]
+    assert dict((o[0], o[3]) for o in out)['casse'] == 'panne'
+    assert all(o[1] and o[3] is None for o in out if o[0] in ('lent', 'vite', 'meme1', 'meme2'))
+    assert peak['s3'] == 1, peak  # même service : jamais en même temps
+    assert took < 2, took  # parallèle + délai global respecté (séquentiel : > 3,6 s)
+finally:
+    enrich.MODULES.clear()
+    enrich.MODULES.update(saved)
+print('OK - run_many')
