@@ -591,6 +591,42 @@ def hudsonrock(target, key, fetch):
     return out
 
 
+def _holehe_scan(email, timeout=10):
+    """Lance les modules holehe (Tools/holehe) comme sa CLI, sans les 4 modules à récupération de mot de passe (-NP)."""
+    try:
+        import httpx
+        import trio
+        from holehe.core import get_functions, import_submodules, launch_module
+    except ImportError:
+        raise EnrichError('holehe non installé (page Outils)') from None
+    no_reset = type('Args', (), {'nopasswordrecovery': True})()
+    sites, out = get_functions(import_submodules('holehe.modules'), no_reset), []
+
+    async def main():
+        client = httpx.AsyncClient(timeout=timeout)
+        try:
+            async with trio.open_nursery() as n:
+                for site in sites:
+                    n.start_soon(launch_module, site, email, client, out)
+        finally:
+            await client.aclose()
+
+    trio.run(main)
+    return out
+
+
+def accounts(target, key, fetch):
+    """Sites où l'email a un compte (holehe : formulaires d'inscription / connexion, sans alerter la cible)."""
+    res = _holehe_scan(target)
+    out = [_f('profil', _clean(r.get('domain'), 120), 'compte inscrit avec cet email', 'possible', 'holehe',
+              '; '.join(f'{k} : {_clean(r[k], 80)}' for k in ('emailrecovery', 'phoneNumber') if r.get(k)))
+           for r in res if r.get('exists') and r.get('domain')]
+    blocked = sum(1 for r in res if r.get('rateLimit') or r.get('error'))
+    if not out and res and blocked * 2 > len(res):  # « rien trouvé » serait trompeur : la plupart des sites ont refusé
+        raise EnrichError(f'{blocked} sites sur {len(res)} ont bloqué la vérification, réessaie plus tard')
+    return out
+
+
 def service_of(name, target=None):
     """Service affiché dans la confirmation ; pour webtech : le domaine cible lui-même."""
     if name == 'webtech' and target:
@@ -676,6 +712,8 @@ MODULES = {
                    'service': 'internetdb.shodan.io', 'fn': internetdb},
     'hudsonrock': {'label': 'Infostealers : machine infectée liée ? (Hudson Rock)', 'inputs': ('email', 'username'),
                    'key': None, 'service': 'cavalier.hudsonrock.com', 'fn': hudsonrock},
+    'accounts': {'label': 'Comptes liés à l\'email (holehe, ~120 sites)', 'inputs': ('email',), 'key': None,
+                 'service': 'environ 120 sites (holehe)', 'fn': accounts},
 }
 
 
