@@ -208,14 +208,19 @@ class Store:
         con = connect(self.path)
         try:
             with con:
+                key = security.url_key if kind == 'url' else (lambda v: v)
+                known = {key(r['value']): r for r in con.execute(
+                    'SELECT id, value, tools FROM results WHERE inv_id=? AND kind=?', (inv_id, kind))}
                 for v in dict.fromkeys(values):
-                    row = con.execute('SELECT id, tools FROM results WHERE inv_id=? AND kind=? AND value=?',
-                                      (inv_id, kind, v)).fetchone()
+                    row = known.get(key(v))  # https://GitHub.com/x/ = https://github.com/x : un seul résultat
                     if row is None:
-                        con.execute('INSERT INTO results (inv_id, kind, value, tools, first_seen) VALUES (?,?,?,?,?)',
-                                    (inv_id, kind, v, tool, now()))
+                        cur = con.execute('INSERT INTO results (inv_id, kind, value, tools, first_seen) VALUES (?,?,?,?,?)',
+                                          (inv_id, kind, v, tool, now()))
+                        known[key(v)] = {'id': cur.lastrowid, 'value': v, 'tools': tool}
                     elif tool not in row['tools'].split(', '):
-                        con.execute('UPDATE results SET tools = ? WHERE id = ?', (row['tools'] + ', ' + tool, row['id']))
+                        tools = row['tools'] + ', ' + tool
+                        con.execute('UPDATE results SET tools = ? WHERE id = ?', (tools, row['id']))
+                        known[key(v)] = dict(row, tools=tools)
         finally:
             con.close()
 
@@ -464,6 +469,9 @@ class Store:
 
     def compare(self, a, b):
         """Résultats communs aux deux investigations, et propres à chacune."""
-        va = {r['value'] for r in self.results(a)}
-        vb = {r['value'] for r in self.results(b)}
-        return {'communs': sorted(va & vb), 'seulement_a': sorted(va - vb), 'seulement_b': sorted(vb - va)}
+        def keyed(inv):  # même lien écrit autrement = même résultat
+            return {security.url_key(r['value']) if r['kind'] == 'url' else r['value']: r['value'] for r in self.results(inv)}
+        ka, kb = keyed(a), keyed(b)
+        return {'communs': sorted(ka[k] for k in ka.keys() & kb.keys()),
+                'seulement_a': sorted(ka[k] for k in ka.keys() - kb.keys()),
+                'seulement_b': sorted(kb[k] for k in kb.keys() - ka.keys())}
