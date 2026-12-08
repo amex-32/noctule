@@ -31,8 +31,27 @@ for bad in (lambda: imports.extract(w('big.txt', 'x' * 50), max_bytes=10), lambd
 l = imports.extract(w('c.txt', 'a\x00b\x1b[31m‮\n\n\na\x00b\x1b[31m‮\nz\n'))
 assert l == ['a b [31m', 'z'] and not any(ord(c) < 32 for s in l for c in s), l
 assert len(imports.extract(w('n.txt', '\n'.join(str(i) for i in range(3000))))) == imports.MAX_LINES
-# UTF-8 invalide toléré
-assert imports.extract(w('e.txt', b'ok\xff')) == ['ok�']
+# UTF-8 invalide : lu comme fichier Windows ANSI (cp1252), accents gardés ; BOM retiré
+assert imports.extract(w('e.txt', b'ok\xff')) == ['ok\xff']
+assert imports.extract(w('f.txt', 'é'.encode('cp1252'))) == ['é']
+assert imports.extract(w('g.txt', '﻿bonjour'.encode('utf-8'))) == ['bonjour']
+# erreurs de lecture claires (ValueError), jamais csv.Error / RecursionError
+for name, data in (('big.csv', 'x' * 200_000), ('deep.json', '[' * 100_000 + ']' * 100_000)):
+    try:
+        imports.extract(w(name, data))
+    except ValueError:
+        pass
+# PDF / Word / Excel : MarkItDown (faux), puis absent
+import subprocess  # noqa: E402
+fake = lambda args, **k: subprocess.CompletedProcess(args, 0, '# Titre\n| a@b.fr | x |\n- item\n', '')
+imports.find_markitdown = lambda: 'markitdown'
+assert imports.extract(w('r.pdf', b'%PDF'), run=fake) == ['Titre', 'a@b.fr | x', 'item']
+imports.find_markitdown = lambda: ''
+try:
+    imports.extract(w('r.docx', b'PK'))
+    raise AssertionError('sans MarkItDown accepté')
+except ValueError as e:
+    assert 'MarkItDown' in str(e)
 # FOCA : introuvable, réglage, recherche peu profonde
 assert imports.find_foca(os.path.join(d, 'Tools')) == ''
 sub = os.path.join(d, 'Tools', 'FOCA', 'bin')
