@@ -157,11 +157,12 @@ def fake(tool, raws, on_line=None, on_start=None, cancel=None, on_done=None):
 
 
 cancel_evt = cancel
-ol.execute = fake
+ol.execute, orig_missing = fake, ol.tool_missing
+ol.tool_missing = lambda t: False  # CI : Tools/ absent, les outils doivent quand même passer par fake
 try:
     rc, path, found = orig_exec(all_email, 'a@b.fr', lambda l: None, lambda p: None, cancel)
 finally:
-    ol.execute, rr.REPORT_DIR = orig_exec, orig_dir
+    ol.execute, rr.REPORT_DIR, ol.tool_missing = orig_exec, orig_dir, orig_missing
 assert calls == all_email['all'][:3], calls
 assert os.path.isfile(path) and 'Synthese' in path and os.sep + 'a@b.fr' + os.sep in path
 assert found == ['https://x.com/a', 'https://1.com', 'https://3.com'], found
