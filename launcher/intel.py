@@ -77,6 +77,8 @@ class EnrichPage(ttk.Frame):
             self.tree.column(cid, width=w, anchor='w')
         for conf, col in theme.CONF.items():
             self.tree.tag_configure(conf, foreground=col)
+        self.tree.tag_configure('vide', foreground=theme.C['muted'])
+        self.tree.tag_configure('erreur', foreground=theme.C['danger'])
         self.tree.bind('<Double-1>', self.open_row)
         frame.pack(fill='both', expand=True, padx=16, pady=(0, 4))
         # mentions exigées par les conditions des services (HIBP : CC BY 4.0 avec lien ; OSM ; ipinfo)
@@ -162,19 +164,24 @@ class EnrichPage(ttk.Frame):
         for i, (m, found, cached, err) in enumerate(enrich.run_many(chosen, target, keys, cache=cache), 1):
             info = enrich.MODULES[m]
             app.ui(self._set_status, tr('{i}/{total} modules…', i=i, total=total))
+            label = info['label']
             try:
                 if err is not None:
                     raise enrich.EnrichError(err)
-                app.ui(self._rows, info['label'] + (tr(' (cache, moins de 24 h)') if cached else ''), found)
+                app.ui(self._rows, label, found)
                 app.db.add_findings(inv, root_kind, target, found)
-                app.db.event(inv, 'enrichissement', info['label'], f'{len(found)} résultat(s)')
+                note = f'{len(found)} résultat(s)' if found else 'rien trouvé'
+                app.db.event(inv, 'enrichissement', label, note + (' (cache)' if cached else ''))
+                state = tr('{n} résultat(s)', n=len(found)) if found else tr('Rien trouvé')
+                app.ui(self._status_row, label, state + (tr(' (cache, moins de 24 h)') if cached else ''),
+                       'trouvé' if found else 'vide')
                 added += len(found)
                 allf += found
             except Exception as e:  # EnrichError ou autre : on continue avec le module suivant
-                msg = f"{info['label']} : " + security.redact(str(e), app.secrets())
-                app.ui(self._error_row, msg)
+                msg = security.redact(str(e), app.secrets())
+                app.ui(self._status_row, label, msg, 'erreur')
                 try:
-                    app.db.event(inv, 'erreur', info['label'], msg)
+                    app.db.event(inv, 'erreur', label, f'{label} : {msg}')
                 except Exception:
                     pass
         try:  # liens évidents entre catégories (email -> domaine, url -> hôte)
@@ -199,9 +206,10 @@ class EnrichPage(ttk.Frame):
                              values=(label, f['kind'], f['value'], f['relation'], f['confidence'],
                                      f['source'], f.get('detail', '')))
 
-    def _error_row(self, msg):
+    def _status_row(self, label, text, kind):
+        """Une ligne d'état par module (trouvé, rien trouvé, erreur ou délai dépassé), comme le « status » d'OSINT Industries."""
         if _alive(self):
-            self.tree.insert('', 'end', values=(msg, '', '', '', '', '', ''))
+            self.tree.insert('', 'end', tags=(kind,), values=(label, tr('état'), text, '', '', '', ''))
 
     def _done(self, added):
         self.running = False
