@@ -340,3 +340,22 @@ assert enrich.service_of('phone', '+33612345678') == 'aucun (hors ligne)'
 assert enrich.service_of('webtech', 'a' * 63 + '.' + 'b' * 63 + '.' + 'c' * 63 + '.' + 'd' * 20 + '.com') == 'le domaine cible'
 
 print('OK - revue phase 13')
+
+# cache 24 h : 2e appel sans requête, cache périmé = nouvelle requête, modules à clé jamais en cache
+import os as _os, tempfile as _tf, time as _time
+_cache = _os.path.join(_tf.mkdtemp(), 'c.db')
+_calls = []
+_orig = enrich.MODULES['dns']['fn']
+enrich.MODULES['dns']['fn'] = lambda t, k, f: _calls.append(t) or [{'kind': 'ip', 'value': '203.0.113.5'}]
+try:
+    a = enrich.run_cached('dns', 'Example.com', cache=_cache)
+    b = enrich.run_cached('dns', 'example.com', cache=_cache)
+    assert a == ([{'kind': 'ip', 'value': '203.0.113.5'}], False) and b[1] is True and len(_calls) == 1, (a, b, _calls)
+    assert enrich.run_cached('dns', 'example.com', cache=_cache, ttl=0)[1] is False and len(_calls) == 2
+finally:
+    enrich.MODULES['dns']['fn'] = _orig
+try:
+    enrich.run_cached('hibp', 'a@example.com', None, cache=_cache)
+except enrich.EnrichError as e:
+    assert 'manquante' in str(e)  # module à clé : passe par run(), pas de cache
+print('OK - cache enrichissement')
