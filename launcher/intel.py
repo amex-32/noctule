@@ -70,6 +70,8 @@ class EnrichPage(ttk.Frame):
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='left', padx=12)
         self.graph_btn = ttk.Button(bar, text=tr('Voir le graphe'), command=lambda: app.show('graph'))
+        self.pivot_box = ttk.Frame(self)  # « Chercher aussi » : valeurs trouvées à relancer en un clic
+        self.pivot_box.pack(fill='x', padx=16)
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
                                           show='headings', height=10)
         for cid, label, w in self.COLS:
@@ -77,6 +79,8 @@ class EnrichPage(ttk.Frame):
             self.tree.column(cid, width=w, anchor='w')
         for conf, col in theme.CONF.items():
             self.tree.tag_configure(conf, foreground=col)
+        self.tree.tag_configure('vide', foreground=theme.C['muted'])
+        self.tree.tag_configure('erreur', foreground=theme.C['danger'])
         self.tree.bind('<Double-1>', self.open_row)
         frame.pack(fill='both', expand=True, padx=16, pady=(0, 4))
         # mentions exigées par les conditions des services (HIBP : CC BY 4.0 avec lien ; OSM ; ipinfo)
@@ -149,30 +153,42 @@ class EnrichPage(ttk.Frame):
         self.running = True
         self.run_btn.configure(state='disabled')
         self.graph_btn.pack_forget()
+        for w in self.pivot_box.winfo_children():
+            w.destroy()
         self.tree.delete(*self.tree.get_children())
         threading.Thread(target=self._work, args=(inv, target, chosen), daemon=True).start()
 
     def _work(self, inv, target, chosen):
         app, total, added, allf = self.app, len(chosen), 0, []
         root_kind = ROOT_KIND.get(enrich.kind_of(target), 'adresse')
-        for i, m in enumerate(chosen, 1):
+        keys = {m: settings.get(*enrich.MODULES[m]['key']) for m in chosen if enrich.MODULES[m]['key']}
+        cache = os.path.join(os.path.dirname(app.db.path), 'enrich_cache.db')
+        app.ui(self._set_status, tr('0/{total} modules…', total=total))
+        # modules en parallèle ; la base n'est écrite que depuis ce thread, l'interface via app.ui
+        for i, (m, found, cached, err) in enumerate(enrich.run_many(chosen, target, keys, cache=cache), 1):
             info = enrich.MODULES[m]
             app.ui(self._set_status, tr('{i}/{total} modules…', i=i, total=total))
+            label = info['label']
             try:
-                key = settings.get(*info['key']) if info['key'] else None
-                found, cached = enrich.run_cached(m, target, key, cache=os.path.join(os.path.dirname(app.db.path), 'enrich_cache.db'))
-                app.ui(self._rows, info['label'] + (tr(' (cache, moins de 24 h)') if cached else ''), found)
+                if err is not None:
+                    raise enrich.EnrichError(err)
+                app.ui(self._rows, label, found)
                 app.db.add_findings(inv, root_kind, target, found)
-                app.db.event(inv, 'enrichissement', info['label'], f'{len(found)} résultat(s)')
+                note = f'{len(found)} résultat(s)' if found else 'rien trouvé'
+                app.db.event(inv, 'enrichissement', label, note + (' (cache)' if cached else ''))
+                state = tr('{n} résultat(s)', n=len(found)) if found else tr('Rien trouvé')
+                app.ui(self._status_row, label, state + (tr(' (cache, moins de 24 h)') if cached else ''),
+                       'trouvé' if found else 'vide')
                 added += len(found)
                 allf += found
             except Exception as e:  # EnrichError ou autre : on continue avec le module suivant
-                msg = f"{info['label']} : " + security.redact(str(e), app.secrets())
-                app.ui(self._error_row, msg)
+                msg = security.redact(str(e), app.secrets())
+                app.ui(self._status_row, label, msg, 'erreur')
                 try:
-                    app.db.event(inv, 'erreur', info['label'], msg)
+                    app.db.event(inv, 'erreur', label, f'{label} : {msg}')
                 except Exception:
                     pass
+        extra = []
         try:  # liens évidents entre catégories (email -> domaine, url -> hôte)
             extra = enrich.derive(allf, target)
             if extra:
@@ -181,7 +197,7 @@ class EnrichPage(ttk.Frame):
                 added += len(extra)
         except Exception:
             pass
-        app.ui(self._done, added)
+        app.ui(self._done, added, enrich.pivots(extra + allf, target))
 
     def _set_status(self, text):
         if _alive(self):
@@ -195,11 +211,12 @@ class EnrichPage(ttk.Frame):
                              values=(label, f['kind'], f['value'], f['relation'], f['confidence'],
                                      f['source'], f.get('detail', '')))
 
-    def _error_row(self, msg):
+    def _status_row(self, label, text, kind):
+        """Une ligne d'état par module (trouvé, rien trouvé, erreur ou délai dépassé), comme le « status » d'OSINT Industries."""
         if _alive(self):
-            self.tree.insert('', 'end', values=(msg, '', '', '', '', '', ''))
+            self.tree.insert('', 'end', tags=(kind,), values=(label, tr('état'), text, '', '', '', ''))
 
-    def _done(self, added):
+    def _done(self, added, more=()):
         self.running = False
         if not _alive(self):
             return
@@ -207,6 +224,15 @@ class EnrichPage(ttk.Frame):
         getattr(self.app, 'notify', lambda *a: None)(tr('Enrichissement terminé : {added} résultat(s)', added=added), 'ok')
         self.run_btn.configure(state='normal' if self.mods else 'disabled')
         self.graph_btn.pack(side='left')
+        if more:
+            ttk.Label(self.pivot_box, text=tr('Chercher aussi :'), style='Muted.TLabel').pack(side='left')
+            for v in more:
+                ttk.Button(self.pivot_box, text=v, command=lambda v=v: self.pivot(v)).pack(side='left', padx=(6, 0))
+
+    def pivot(self, value):
+        """Prépare une nouvelle analyse sur la valeur ; rien n'est envoyé avant « Lancer » et la confirmation."""
+        self.var.set(value)
+        self.analyse()
 
     def open_row(self, _e=None):
         sel = self.tree.selection()
