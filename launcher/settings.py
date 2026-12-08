@@ -1,6 +1,5 @@
 """Lecture / écriture de config.ini sans perdre les commentaires ni les autres valeurs.
 Les clés API restent dans ce fichier local (jamais dans la base SQLite)."""
-import configparser
 import os
 import re
 
@@ -34,15 +33,12 @@ TERMS = {'hibp': 'https://haveibeenpwned.com/TermsOfUse', 'shodan': 'https://acc
 
 
 def get(section, key, path=None):
-    cfg = configparser.ConfigParser(interpolation=None)  # les cookies contiennent des % (ex. %3A)
-    cfg.read(path or CONFIG_FILE, encoding='utf-8')
-    return cfg.get(section, key, fallback='').strip().strip('"\'').strip()
+    return security.unquote(security.read_config(path or CONFIG_FILE).get(section, key, fallback=''))
 
 
 def section(name, path=None):
-    cfg = configparser.ConfigParser(interpolation=None)
-    cfg.read(path or CONFIG_FILE, encoding='utf-8')
-    return {k: v.strip().strip('"\'').strip() for k, v in cfg[name].items()} if cfg.has_section(name) else {}
+    cfg = security.read_config(path or CONFIG_FILE)
+    return {k: security.unquote(v) for k, v in cfg[name].items()} if cfg.has_section(name) else {}
 
 
 def put(section_name, key, value, path=None):
@@ -51,7 +47,8 @@ def put(section_name, key, value, path=None):
     if not re.fullmatch(r'[A-Za-z0-9_]+', section_name + key) or len(value.splitlines()) > 1 \
             or re.search(r'[\x00-\x1f\x7f]', value):
         raise ValueError(tr('Valeur invalide (retour à la ligne ou caractère de contrôle interdit).'))
-    lines = open(path, encoding='utf-8').read().split('\n') if os.path.isfile(path) else []
+    text = security.config_text(path).replace('\r\n', '\n').rstrip('\n')  # BOM retiré : l'en-tête est reconnu
+    lines = text.split('\n') if text else []  # pas de ligne vide ajoutée à chaque enregistrement
     cur, sec_end, done = None, None, False
     for i, line in enumerate(lines):
         m = re.match(r'\s*\[([^\]]+)\]', line)

@@ -3,7 +3,6 @@ la commande se remplit, s'exécute dans la fenêtre, et le rapport est rangé da
 Si l'outil sait faire son propre rapport PDF, c'est celui-là qui est gardé.
 """
 import collections
-import configparser
 import importlib
 import logging
 import os
@@ -341,9 +340,7 @@ def normalize_target(kind, raw):
 
 
 def read_secret(section, key):
-    cfg = configparser.ConfigParser(interpolation=None)  # les cookies contiennent des % (ex. %3A)
-    cfg.read(CONFIG_FILE, encoding='utf-8')
-    return cfg.get(section, key, fallback='').strip().strip('"\'').strip()  # guillemets tolérés
+    return security.unquote(security.read_config(CONFIG_FILE).get(section, key, fallback=''))  # guillemets tolérés
 
 
 WIN_DIRS = {'nmap': (r'%ProgramFiles(x86)%\Nmap', r'%ProgramFiles%\Nmap')}
