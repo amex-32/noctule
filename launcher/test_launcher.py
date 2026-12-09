@@ -393,6 +393,7 @@ assert rc == 0 and path == tmp_summary and links == ['https://x.y/a']
 # libellés français des types détectés
 assert [enrich.kind_label(k) for k in ('username', 'address', 'ip', 'phone', 'domain', 'email', 'url')] == [
     'pseudo', 'nom ou adresse', 'adresse IP', 'téléphone', 'domaine', 'e-mail', 'URL']
+assert enrich.kind_label('crypto') == 'adresse crypto'
 print('OK - série et libellés')
 
 # outil absent : pas lancé, ni rapport ni « outil utilisé » ; série sans succès = code 1 ; installation possible
