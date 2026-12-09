@@ -587,6 +587,56 @@ def webtech(target, key, fetch):
     return out
 
 
+# --- Domaine : identifiants Google Analytics / Tag Manager / AdSense (page actuelle + archives Wayback) ---
+# un même identifiant sur deux sites = souvent le même propriétaire (méthode Bellingcat)
+RE_TRACK = re.compile(r'\b(UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|(?:ca-)?pub-\d{12,20})\b')
+TRACK_KIND = (('UA-', 'Google Analytics (Universal)'), ('G-', 'Google Analytics 4'), ('GTM-', 'Google Tag Manager'))
+ANALYTICS_SNAPS = 5  # archives lues, réparties sur toute la période
+
+
+def _track_ids(body):
+    return set(RE_TRACK.findall(bytes(body or b'')[:2_000_000].decode('utf-8', 'replace')))
+
+
+def analytics(target, key, fetch):
+    seen, errors = {}, 0  # identifiant -> où il a été vu
+    try:
+        r = _get(fetch or _page_fetch, f'https://{target}/', {}, target)
+        for i in _track_ids(r[1] if isinstance(r, tuple) else r):
+            seen.setdefault(i, []).append('page actuelle')
+    except EnrichError:
+        errors += 1  # site hors ligne : les archives suffisent
+    try:
+        d = _json(fetch, f'https://web.archive.org/cdx/search/cdx?url={_q(target)}&output=json&fl=timestamp'
+                         '&filter=statuscode:200&collapse=timestamp:4&limit=60', {}, 'web.archive.org') or []
+    except EnrichError:
+        d, errors = [], errors + 1
+    stamps = [str(r[0]) for r in d[1:] if isinstance(r, list) and r and str(r[0]).isdigit()]  # 1re ligne = en-têtes
+    if len(stamps) > ANALYTICS_SNAPS:
+        stamps = [stamps[round(k * (len(stamps) - 1) / (ANALYTICS_SNAPS - 1))] for k in range(ANALYTICS_SNAPS)]
+    def snap(ts):
+        try:
+            return _track_ids(_get(fetch, f'https://web.archive.org/web/{ts}id_/https://{target}/', {}, 'web.archive.org'))
+        except EnrichError:
+            return set()
+
+    with ThreadPoolExecutor(3) as ex:  # une archive met ~10 s : 3 à la fois pour tenir le délai global de 60 s
+        for ts, ids in zip(stamps, ex.map(snap, stamps)):
+            for i in ids:
+                seen.setdefault(i, []).append(f'archive {ts[:4]}')
+    if errors == 2:
+        raise EnrichError('Site et archives injoignables')
+    out = []
+    for i, where in sorted(seen.items()):
+        kind = next((k for p, k in TRACK_KIND if i.startswith(p)), 'Google AdSense')
+        out.append(_f('identifiant', i, 'identifiant de suivi du site', 'vérifié', 'Analytics (page et Wayback)',
+                      f'{kind} ; vu : {", ".join(dict.fromkeys(where))}'))
+    if out:
+        out.append(_f('url', f'https://builtwith.com/relationships/{target}', 'sites liés par ces identifiants',
+                      'possible', 'BuiltWith (lien à ouvrir)'))
+    return out
+
+
 # --- Shodan InternetDB (sans clé : ports, CPE, failles connues ; données Shodan mises à jour chaque semaine) ---
 def internetdb(target, key, fetch):
     d = _json(fetch, f'https://internetdb.shodan.io/{_q(target)}', {}, 'internetdb.shodan.io', empty404=True)
@@ -907,9 +957,9 @@ def accounts(target, key, fetch):
 
 def service_of(name, target=None):
     """Service affiché dans la confirmation ; pour webtech : le domaine cible lui-même."""
-    if name == 'webtech' and target:
+    if name in ('webtech', 'analytics') and target:
         try:
-            return _norm(target)[0]
+            return _norm(target)[0] + (' + web.archive.org' if name == 'analytics' else '')
         except EnrichError:
             pass
     return MODULES[name]['service']
@@ -1033,6 +1083,9 @@ MODULES = {
                   'key': None, 'service': 'api.tweetfeed.live', 'fn': tweetfeed},
     'onion': {'label': 'Service .onion connu ? (AIL, CIRCL)', 'inputs': ('domain',), 'key': None,
               'service': 'onion.ail-project.org', 'fn': onion, 'when': lambda t: t.endswith('.onion')},
+    'analytics': {'label': 'Identifiants Google Analytics / AdSense (page + archives)', 'inputs': ('domain',),
+                  'key': None, 'service': 'le domaine cible + web.archive.org', 'fn': analytics,
+                  'when': lambda t: not t.endswith('.onion')},
     'ytarchive': {'label': 'Vidéo YouTube : copies archivées, même supprimée', 'inputs': ('url',), 'key': None,
                   'service': 'findyoutubevideo.thetechrobo.ca', 'fn': ytarchive, 'when': lambda t: bool(_yt_id(t))},
     'entreprise': {'label': 'Entreprises françaises (SIREN, siège, dirigeants)', 'inputs': ('address', 'username'),

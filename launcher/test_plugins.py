@@ -262,7 +262,7 @@ finally:
 # outils Instagram : désactivés tant que l'utilisateur ne les active pas
 assert not pl.is_enabled({}, 'Toutatis') and pl.is_enabled({'Toutatis': {'enabled': True}}, 'Toutatis')
 assert pl.is_enabled({}, 'twint') and pl.is_enabled({}, 'Holehe')
-assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Nmap']  # confirmation avant chaque scan actif
+assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Photon', 'Nmap']  # confirmation avant chaque scan actif
 # « Ajouter depuis GitHub » : manifeste git construit depuis le formulaire, validé
 m = pl.manifest_from_repo('https://github.com/Exemple/Mon.Outil.git/', '', 'Email', 'email',
                           'python main.py --mail "{target}" -o {outdir}', INPUTS, 'Desc')

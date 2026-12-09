@@ -1,12 +1,17 @@
 """Sous-titres et commentaires d'une vidéo YouTube, en texte lisible (lancé par Noctule comme un outil).
-Usage : python yt_tools.py transcript|comments <lien YouTube>
-Bibliothèques : youtube-transcript-api, youtube-comment-downloader (installées par Noctule dans Tools/)."""
+Usage : python yt_tools.py transcript|comments|chat <lien YouTube>
+Bibliothèques : youtube-transcript-api, youtube-comment-downloader, yt-dlp (installées par Noctule dans Tools/)."""
+import glob
 import itertools
+import json
+import os
 import re
 import sys
+import tempfile
 
 RE_YT = re.compile(r'(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![\w-])')
 MAX_COMMENTS = 500
+MAX_CHAT = 5000  # messages affichés ; le décompte des auteurs porte sur tout le chat
 LANGS = ('fr', 'en')  # langues préférées, sinon la première disponible
 
 
@@ -73,8 +78,52 @@ def comments(url, downloader=None):
             print(f'{name} : https://www.youtube.com/channel/{ch}')
 
 
+def _chat_lines(vid):
+    """Chat d'un direct terminé, via yt-dlp (fichier live_chat.json : un objet JSON par ligne)."""
+    import yt_dlp
+    with tempfile.TemporaryDirectory() as tmp:
+        opts = {'quiet': True, 'no_warnings': True, 'noprogress': True, 'skip_download': True,
+                'writesubtitles': True, 'subtitleslangs': ['live_chat'], 'outtmpl': os.path.join(tmp, '%(id)s.%(ext)s')}
+        with yt_dlp.YoutubeDL(opts) as y:
+            y.download([f'https://www.youtube.com/watch?v={vid}'])
+        for f in glob.glob(os.path.join(tmp, '*.live_chat.json')):
+            with open(f, encoding='utf-8') as fh:
+                yield from fh
+
+
+def chat(url, lines=None):
+    vid = video_id(url)
+    print(f'Vidéo : https://www.youtube.com/watch?v={vid}')
+    n, authors = 0, {}  # chaîne -> [nom, nombre de messages]
+    for line in (lines if lines is not None else _chat_lines(vid)):
+        try:
+            acts = json.loads(line).get('replayChatItemAction', {}).get('actions', [])
+        except (ValueError, AttributeError):
+            continue
+        for a in acts:
+            m = a.get('addChatItemAction', {}).get('item', {}).get('liveChatTextMessageRenderer')
+            if not m:
+                continue  # dons, adhésions, bannières : ignorés
+            name = m.get('authorName', {}).get('simpleText', '?')
+            text = ' '.join(''.join(r.get('text') or r.get('emoji', {}).get('shortcuts', [''])[0]
+                                    for r in m.get('message', {}).get('runs', [])).split())
+            authors.setdefault(m.get('authorExternalChannelId'), [name, 0])[1] += 1
+            n += 1
+            if n <= MAX_CHAT:
+                print(f"[{m.get('timestampText', {}).get('simpleText', '?')}] {name} : {text}")
+    if not n:
+        print('Pas de chat enregistré (vidéo non diffusée en direct, direct en cours, ou chat désactivé).')
+        return
+    print()
+    print(f'{n} message(s){f" (les {MAX_CHAT} premiers affichés)" if n > MAX_CHAT else ""}, {len(authors)} auteur(s).'
+          ' Auteurs les plus actifs :')
+    for ch, (name, k) in sorted(authors.items(), key=lambda x: -x[1][1])[:50]:
+        if ch:
+            print(f'{name} ({k}) : https://www.youtube.com/channel/{ch}')
+
+
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] not in ('transcript', 'comments'):
+    if len(sys.argv) != 3 or sys.argv[1] not in ('transcript', 'comments', 'chat'):
         raise SystemExit(__doc__)
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    {'transcript': transcript, 'comments': comments}[sys.argv[1]](sys.argv[2])
+    {'transcript': transcript, 'comments': comments, 'chat': chat}[sys.argv[1]](sys.argv[2])

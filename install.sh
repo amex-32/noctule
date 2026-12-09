@@ -22,7 +22,7 @@ sherlock|sherlock-project/sherlock|pip robofinder|Spix0r/robofinder|pip stem|tor
 torrequest|erdiaker/torrequest|pip twint|twintproject/twint|none user-scanner|kaifcodec/user-scanner|pip
 yesitsme|0x0be/yesitsme|pipfree nmap|nmap/nmap|none Consensus|OSINT-Experts-Society/Consensus-OSINT|zip
 phoneinfoga|sundowndev/phoneinfoga|bin xurlfind3r|hueristiq/xurlfind3r|bin
-youtube-transcript-api|jdepoix/youtube-transcript-api|pip youtube-comment-downloader|egbertbouman/youtube-comment-downloader|pip
+Photon|s0md3v/Photon|pip youtube-transcript-api|jdepoix/youtube-transcript-api|pip youtube-comment-downloader|egbertbouman/youtube-comment-downloader|pip yt-dlp|yt-dlp/yt-dlp|pip
 DarkWeb/OnionSearch|megadose/OnionSearch|pip DarkWeb/darkdump|josh0xA/darkdump|pip
 DarkWeb/TorCrawl|MikeMeliz/TorCrawl.py|pip DarkWeb/TorBot|DedSecInside/TorBot|pip
 DarkWeb/onioff|k4m4/onioff|pip DarkWeb/Katana|adnane-X-tebbaa/Katana|pip DarkWeb/Darkus|Lucksi/Darkus|pip
