@@ -814,6 +814,61 @@ def onion(target, key, fetch):
     return out
 
 
+# --- Lien YouTube : copies archivées de la vidéo, même supprimée (Find YouTube Video) ---
+RE_YT = re.compile(r'^https?://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)'
+                   r'([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])', re.I)
+
+
+def _yt_id(t):
+    m = RE_YT.match(t)
+    return m.group(1) if m else None
+
+
+def ytarchive(target, key, fetch):
+    vid = _yt_id(target)
+    d = _json(fetch, f'https://findyoutubevideo.thetechrobo.ca/api/v5/{vid}', {}, 'findyoutubevideo.thetechrobo.ca')
+    out = []
+    for k in (d.get('keys') if isinstance(d, dict) else None) or []:
+        if not isinstance(k, dict) or not k.get('archived'):
+            continue
+        for a in (k.get('available') or [])[:1]:
+            u = str(a.get('url') or '') if isinstance(a, dict) else ''
+            host = (urllib.parse.urlparse(u).hostname or '').lower()
+            # lien long = flux vidéo brut, discord = simple invitation : rien à consulter
+            if u.lower().startswith(('http://', 'https://')) and len(u) <= 500 and host != 'discord.gg':
+                yt = host in ('youtu.be', 'youtube.com', 'www.youtube.com')
+                out.append(_f('url', _clean(u, 500), 'vidéo encore en ligne' if yt else 'copie de la vidéo', 'vérifié',
+                              'Find YouTube Video', _clean(k.get('name'), 60)))
+    return out
+
+
+# --- Nom : entreprises françaises (API Recherche d'entreprises, data.gouv, sans clé) ---
+def entreprise(target, key, fetch):
+    d = _json(fetch, f'https://recherche-entreprises.api.gouv.fr/search?q={_q(target)}&per_page=5', {},
+              'recherche-entreprises.api.gouv.fr') or {}
+    s, out = "Recherche d'entreprises (data.gouv)", []
+    for r in (d.get('results') if isinstance(d, dict) else None) or []:
+        nom = _clean(r.get('nom_complet'), 150)
+        if not nom:
+            continue
+        etat = 'cessée' if r.get('etat_administratif') == 'C' else 'active'
+        out.append(_f('organisation', nom, 'entreprise au nom proche (registre FR)', 'possible', s,
+                      f'SIREN {_clean(r.get("siren"), 9)} ; créée le {_clean(r.get("date_creation"), 10) or "?"} ; '
+                      f'{etat} ; activité {_clean(r.get("activite_principale"), 10) or "?"}'))
+        adr = _clean((r.get('siege') or {}).get('adresse'), 200)
+        if adr:
+            out.append(_f('adresse', adr, f'siège de {nom}', 'vérifié', s))
+        for p in (r.get('dirigeants') or [])[:5]:  # nom et rôle seulement : pas la date de naissance
+            if p.get('type_dirigeant') == 'personne physique':
+                who = _clean(f'{p.get("prenoms") or ""} {p.get("nom") or ""}', 120)
+                if who:
+                    out.append(_f('nom', who, f'dirigeant de {nom}', 'vérifié', s, _clean(p.get('qualite'), 60)))
+            elif p.get('denomination'):
+                out.append(_f('organisation', _clean(p['denomination'], 150), f'dirigeant (société) de {nom}',
+                              'vérifié', s, _clean(p.get('qualite'), 60)))
+    return out
+
+
 def _holehe_scan(email, timeout=10):
     """Lance les modules holehe (Tools/holehe) comme sa CLI, sans les 4 modules à récupération de mot de passe (-NP)."""
     try:
@@ -978,6 +1033,10 @@ MODULES = {
                   'key': None, 'service': 'api.tweetfeed.live', 'fn': tweetfeed},
     'onion': {'label': 'Service .onion connu ? (AIL, CIRCL)', 'inputs': ('domain',), 'key': None,
               'service': 'onion.ail-project.org', 'fn': onion, 'when': lambda t: t.endswith('.onion')},
+    'ytarchive': {'label': 'Vidéo YouTube : copies archivées, même supprimée', 'inputs': ('url',), 'key': None,
+                  'service': 'findyoutubevideo.thetechrobo.ca', 'fn': ytarchive, 'when': lambda t: bool(_yt_id(t))},
+    'entreprise': {'label': 'Entreprises françaises (SIREN, siège, dirigeants)', 'inputs': ('address', 'username'),
+                   'key': None, 'service': 'recherche-entreprises.api.gouv.fr', 'fn': entreprise},
 }
 
 

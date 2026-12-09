@@ -186,7 +186,7 @@ assert run('phone', '06 12 34 56 78')[0]['value'] == '+33612345678'
 assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' and kind_of('a') == 'address'
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') == 'phone' and kind_of('06 12 34 56 78') == 'phone' and kind_of('fe80::1%eth0') != 'ip'
-assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock'] and modules_for('+33612345678') == ['phone']
+assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock', 'entreprise'] and modules_for('+33612345678') == ['phone']
 assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb', 'ipwhois', 'peeringdb',
                                    'torrelay', 'tweetfeed']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
@@ -570,3 +570,38 @@ assert run('onion', 'a' * 56 + '.onion', None, fake_dom) == []
 assert 'onion' in modules_for(ON) and 'onion' not in modules_for('example.com')
 assert 'typosquat' not in modules_for(ON) and 'ne s\'applique pas' in err(lambda: run('onion', 'example.com', None, fake_dom))
 print('OK - modules domaine (typosquatting, Common Crawl, RansomLook, TweetFeed, .onion)')
+
+# Lien YouTube : copies archivées ; nom : entreprises françaises
+def fake_misc(url, headers):
+    if 'findyoutubevideo' in url:
+        assert url.endswith('/api/v5/dQw4w9WgXcQ'), url
+        return json.dumps({'keys': [
+            {'name': 'YouTube', 'archived': True, 'available': [{'url': 'https://youtu.be/dQw4w9WgXcQ'}]},
+            {'name': 'GhostArchive', 'archived': True, 'available': [{'url': 'https://ghostarchive.org/varchive/dQw4w9WgXcQ'}]},
+            {'name': 'Discord', 'archived': True, 'available': [{'url': 'https://discord.gg/abc'}]},
+            {'name': 'Wayback', 'archived': True, 'available': [{'url': 'https://web.archive.org/' + 'x' * 600}]},
+            {'name': 'Absent', 'archived': False, 'available': []}]}).encode()
+    if 'recherche-entreprises.api.gouv.fr' in url:
+        assert 'q=Exemple%20SAS' in url, url
+        return json.dumps({'results': [{
+            'nom_complet': 'EXEMPLE SAS', 'siren': '123456789', 'date_creation': '2001-02-03', 'etat_administratif': 'C',
+            'activite_principale': '62.01Z', 'siege': {'adresse': '1 RUE DE LA PAIX 75002 PARIS'},
+            'dirigeants': [{'type_dirigeant': 'personne physique', 'prenoms': 'JEAN', 'nom': 'DUPONT', 'qualite': 'Président',
+                            'date_de_naissance': '1970-01'},
+                           {'type_dirigeant': 'personne morale', 'denomination': 'HOLDING X', 'qualite': 'Commissaire'}]}]}).encode()
+    raise AssertionError(url)
+
+
+YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10'
+assert enrich._yt_id(YT) == enrich._yt_id('https://youtu.be/dQw4w9WgXcQ') == 'dQw4w9WgXcQ'
+assert enrich._yt_id('https://example.com/watch?v=dQw4w9WgXcQ') is None and enrich._yt_id('https://youtu.be/abc') is None
+r = run('ytarchive', YT, None, fake_misc)
+assert [(x['value'], x['relation']) for x in r] == [('https://youtu.be/dQw4w9WgXcQ', 'vidéo encore en ligne'),
+                                                    ('https://ghostarchive.org/varchive/dQw4w9WgXcQ', 'copie de la vidéo')], r
+assert 'ytarchive' in modules_for(YT) and 'ytarchive' not in modules_for('https://example.com/x')
+r = run('entreprise', 'Exemple SAS', None, fake_misc)
+assert [(x['kind'], x['value']) for x in r] == [('organisation', 'EXEMPLE SAS'), ('adresse', '1 RUE DE LA PAIX 75002 PARIS'),
+                                                ('nom', 'JEAN DUPONT'), ('organisation', 'HOLDING X')], r
+assert 'SIREN 123456789' in r[0]['detail'] and 'cessée' in r[0]['detail'] and not any('1970' in x['detail'] for x in r)
+assert 'entreprise' in modules_for('Exemple SAS') and 'entreprise' in modules_for('michelin')
+print('OK - modules YouTube archivé et entreprises FR')
