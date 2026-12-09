@@ -19,6 +19,127 @@
         "source": "https://github.com/iojw/socialscan",
         "license": "MPL-2.0"
       }
+    },
+    {
+      "manifest": {
+        "id": "osgint",
+        "name": "osgint",
+        "category": "Pseudo",
+        "version": "2026-09",
+        "input": "pseudo",
+        "description": "Compte GitHub : profil, clés SSH, et les emails trouvés dans les commits. Après « Installer » : python -m pip install -r requirements.txt dans le dossier de l'outil.",
+        "folder": "osgint",
+        "cmd": ["python", "osgint.py", "-u", "{target}"],
+        "timeout": 300,
+        "install": {"git": "https://github.com/hippiiee/osgint"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier. API GitHub sans clé : 60 requêtes par heure.",
+        "source": "https://github.com/hippiiee/osgint",
+        "license": "MIT",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
+        "id": "gitcolombo",
+        "name": "gitcolombo",
+        "category": "Pseudo",
+        "version": "0.3.0",
+        "input": "pseudo",
+        "description": "Emails et noms des auteurs de commits liés à un pseudo GitHub (recherche par l'API, sans cloner).",
+        "cmd": ["python", "-m", "gitcolombo", "--search", "{target}", "--no-color"],
+        "timeout": 300,
+        "install": {"pip": "gitcolombo==0.3.0"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier. Sans jeton GitHub, la recherche peut revenir vide.",
+        "source": "https://github.com/soxoj/gitcolombo",
+        "license": "MIT",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
+        "id": "masto",
+        "name": "Masto",
+        "category": "Réseaux sociaux",
+        "version": "2.0.6",
+        "input": "pseudo",
+        "description": "Cherche un pseudo Mastodon sur les instances connues et donne l'adresse de chaque profil trouvé.",
+        "cmd": ["python", "-c", "import sys; from masto.masto import main; sys.argv = ['masto', '-user', sys.argv[1]]; main()", "{target}"],
+        "timeout": 600,
+        "install": {"pip": "masto==2.0.6"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier.",
+        "source": "https://github.com/C3n7ral051nt4g3ncy/Masto",
+        "license": "MIT",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
+        "id": "prot1ntelligence",
+        "name": "Prot1ntelligence",
+        "category": "Email",
+        "version": "2026-11",
+        "input": "email",
+        "description": "Adresse ProtonMail : existe-t-elle, adresse principale, date de création de la clé PGP. Après « Installer » : python -m pip install -r requirements.txt dans le dossier de l'outil.",
+        "folder": "Prot1ntelligence",
+        "cmd": ["python", "-c", "import sys, protintel; protintel.check_email(sys.argv[1])", "{target}"],
+        "timeout": 120,
+        "install": {"git": "https://github.com/C3n7ral051nt4g3ncy/Prot1ntelligence"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier.",
+        "source": "https://github.com/C3n7ral051nt4g3ncy/Prot1ntelligence",
+        "license": "MIT",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
+        "id": "instaloader",
+        "name": "Instaloader (profil)",
+        "category": "Réseaux sociaux",
+        "version": "4.16.1",
+        "input": "pseudo",
+        "description": "Profil Instagram public (biographie, liens, compteurs) enregistré en JSON dans le dossier de la cible. Sans les publications ni les photos.",
+        "cmd": ["python", "-m", "instaloader", "--no-posts", "--no-profile-pic", "--no-compress-json", "--dirname-pattern", "{outdir}", "--", "{target}"],
+        "timeout": 300,
+        "install": {"pip": "instaloader==4.16.1"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier. Collecte contraire aux conditions de Meta ; Instagram bloque vite les accès sans compte.",
+        "source": "https://github.com/instaloader/instaloader",
+        "license": "MIT",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
+        "id": "gallery-dl",
+        "name": "gallery-dl (liens des médias)",
+        "category": "Réseaux sociaux",
+        "version": "1.32.22",
+        "input": "url",
+        "description": "Liens directs des 50 premiers médias d'une galerie ou d'un profil (plus de 100 sites). Ne télécharge rien.",
+        "cmd": ["python", "-m", "gallery_dl", "-g", "--range", "1-50", "{target}"],
+        "timeout": 300,
+        "install": {"pip": "gallery-dl==1.32.22"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier. Certains sites demandent un compte.",
+        "source": "https://github.com/mikf/gallery-dl",
+        "license": "GPL-2.0",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
+        "id": "dnstwist",
+        "name": "dnstwist",
+        "category": "Domaine / Web",
+        "version": "20250130",
+        "input": "domain",
+        "description": "Domaines voisins déjà enregistrés (fautes de frappe, homoglyphes) : hameçonnage, usurpation. Calcul local, beaucoup de requêtes DNS. Pour les serveurs mail : python -m pip install dnspython.",
+        "cmd": ["python", "-m", "dnstwist", "--registered", "--format", "csv", "{target}"],
+        "timeout": 900,
+        "install": {"pip": "dnstwist==20250130"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier.",
+        "source": "https://github.com/elceef/dnstwist",
+        "license": "Apache-2.0",
+        "outputs": ["text"]
+      }
     }
   ]
 }
