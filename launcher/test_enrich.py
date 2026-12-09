@@ -106,7 +106,7 @@ assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
 assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech', 'typosquat',
-                                     'commoncrawl', 'ransomlook', 'tweetfeed', 'analytics']
+                                     'commoncrawl', 'ransomlook', 'tweetfeed', 'analytics', 'liens']
 assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock', 'accounts']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
@@ -188,7 +188,7 @@ assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78')
 assert kind_of('+123') == 'address' and kind_of('0612345678') == 'phone' and kind_of('06 12 34 56 78') == 'phone' and kind_of('fe80::1%eth0') != 'ip'
 assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock', 'entreprise'] and modules_for('+33612345678') == ['phone']
 assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb', 'ipwhois', 'peeringdb',
-                                   'torrelay', 'tweetfeed']
+                                   'torrelay', 'tweetfeed', 'liens']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
 DNS13 = {
@@ -448,7 +448,7 @@ BTC, ETH = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', '0xde0B295669a9FD93d5F28D9Ec85E
 assert kind_of(BTC) == 'crypto' and kind_of('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy') == 'crypto'
 assert kind_of(ETH) == 'crypto' and kind_of('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq') == 'crypto'
 assert kind_of(BTC[:-1] + 'b') == 'username'  # somme de contrôle fausse : pas une adresse
-assert kind_of('0x1234') != 'crypto' and modules_for(BTC) == ['crypto']
+assert kind_of('0x1234') != 'crypto' and modules_for(BTC) == ['crypto', 'liens']
 
 
 def fake_crypto(url, headers):
@@ -641,3 +641,24 @@ err(lambda: run('analytics', 'ex.fr', None, down))  # site et archives injoignab
 assert run('analytics', 'ex.fr', None, lambda u, h: b'[]' if 'cdx' in u else b'<html></html>') == []
 assert 'analytics' not in modules_for('abc.onion') and enrich.service_of('analytics', 'ex.fr') == 'ex.fr + web.archive.org'
 print('OK - module identifiants Analytics')
+
+
+# --- liens pré-remplis : aucune requête (fetch qui échoue si appelé), coordonnées, latitude négative ---
+def no_net(url, headers):
+    raise AssertionError('aucune requête attendue : ' + url)
+
+
+assert enrich._coords('48.8584, 2.2945') == (48.8584, 2.2945) and enrich._coords('-33.8568 151.2153') == (-33.8568, 151.2153)
+assert enrich._coords('91, 2') is None and enrich._coords('48.8, 200') is None and enrich._coords('12 rue de Paris') is None
+L = lambda t: {x['source']: x['value'] for x in run('liens', t, None, no_net)}  # noqa: E731
+g = L('-33.8568,151.2153')
+assert g['Google Street View'].endswith('viewpoint=-33.8568,151.2153') and 'lat=-33.8568&lng=151.2153' in g['Copernicus Browser']
+assert g['NASA Worldview'].endswith('?v=151.1653,-33.9068,151.2653,-33.8068'), g['NASA Worldview']
+assert set(L('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')) == {'mempool.space', 'Blockpath'}
+assert set(L('0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe')) == {'Etherscan'}
+assert L('8.8.8.8') == {'bgp.he.net': 'https://bgp.he.net/ip/8.8.8.8'}
+assert L('Example.com')['Netcraft'] == 'https://sitereport.netcraft.com/?url=https://example.com'
+assert 'liens' not in modules_for('Jean Dupont') and 'entreprise' not in modules_for('48.8584, 2.2945')
+err(lambda: run('liens', '-rf', None, no_net))  # tiret initial refusé sauf coordonnées
+assert all(x['confidence'] == 'possible' for x in run('liens', 'example.com', None, no_net))
+print('OK - liens pré-remplis (crypto, IP, domaine, coordonnées)')

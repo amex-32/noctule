@@ -271,6 +271,7 @@ class FilePage(ttk.Frame):
         self.add_btn = ttk.Button(bar, text=tr("Ajouter à l'investigation"), command=self.add, state='disabled')
         self.add_btn.pack(side='left')
         self.map_btn = ttk.Button(bar, text=tr('Voir sur la carte'), command=self.open_map)
+        self.geo_btn = ttk.Button(bar, text=tr('Cartes et satellites'), command=self.open_geo)
         self.status = ttk.Label(bar, text='', style='Muted.TLabel')
         self.status.pack(side='right')
         frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
@@ -303,6 +304,7 @@ class FilePage(ttk.Frame):
         self.tree.delete(*self.tree.get_children())
         self.add_btn.configure(state='disabled')
         self.map_btn.pack_forget()
+        self.geo_btn.pack_forget()
         self.status.configure(text=tr('Lecture…'))
         threading.Thread(target=self._work, args=(path,), daemon=True).start()  # empreinte d'un gros fichier : pas sur le fil Tk
 
@@ -329,6 +331,16 @@ class FilePage(ttk.Frame):
         self.add_btn.configure(state='normal')
         if fileinfo.coords(found):
             self.map_btn.pack(side='left', padx=(8, 0))
+            self.geo_btn.pack(side='left', padx=(8, 0))
+
+    def open_geo(self):
+        """Page Enrichissement sur les coordonnées : Street View, Google Earth, satellites (module « liens »)."""
+        c = fileinfo.coords(self.found)
+        if c:
+            self.app.show('enrich')
+            page = self.app.pages['enrich']
+            page.var.set(f'{c[0]:.6f}, {c[1]:.6f}')
+            page.analyse()
 
     def open_map(self):
         c = fileinfo.coords(self.found)

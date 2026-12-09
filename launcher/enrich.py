@@ -74,6 +74,19 @@ def _is_crypto(t):
     return bool(RE_ETH.match(t) or RE_BECH32.match(t)) or _is_btc_legacy(t)
 
 
+RE_COORDS = re.compile(r'^(-?\d{1,2}(?:\.\d{1,10})?)\s*[,;]?\s+(-?\d{1,3}(?:\.\d{1,10})?)$|'
+                       r'^(-?\d{1,2}(?:\.\d{1,10})?)\s*[,;]\s*(-?\d{1,3}(?:\.\d{1,10})?)$')
+
+
+def _coords(t):
+    """(lat, lon) si le texte est une paire de coordonnées décimales valide (« 48.8584, 2.2945 »), sinon None."""
+    m = RE_COORDS.match(t.strip())
+    if not m:
+        return None
+    lat, lon = (float(g) for g in m.groups() if g is not None)
+    return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
+
+
 def kind_label(kind):
     """Libellé français d'un type détecté (kind_of) pour l'affichage."""
     return {'username': tr('pseudo'), 'address': tr('nom ou adresse'), 'ip': tr('adresse IP'), 'phone': tr('téléphone'),
@@ -109,7 +122,7 @@ def _norm(target):
     t = str(target or '').strip()
     if not t or len(t) > 200 and kind_of(t) != 'url':
         raise EnrichError('Cible vide ou trop longue')
-    if t.startswith('-') or RE_CTRL.search(t):
+    if (t.startswith('-') and not _coords(t)) or RE_CTRL.search(t):  # latitude sud : « -33.86, 151.21 »
         raise EnrichError('Cible invalide')
     k = kind_of(t)
     if k == 'domain':
@@ -637,6 +650,38 @@ def analytics(target, key, fetch):
     return out
 
 
+# --- Liens pré-remplis : aucune requête, l'utilisateur ouvre ceux qu'il veut (formats vérifiés le 2026-12-09) ---
+def links(target, key, fetch):
+    t, k = _norm(target)
+    out = []
+
+    def add(url, rel, src):
+        out.append(_f('url', url, rel, 'possible', src, 'lien à ouvrir'))
+
+    if k == 'crypto' and RE_ETH.match(t):
+        add(f'https://etherscan.io/address/{t}', 'explorateur de la blockchain', 'Etherscan')
+    elif k == 'crypto':
+        add(f'https://mempool.space/address/{t}', 'explorateur de la blockchain', 'mempool.space')
+        add(f'https://blockpath.com/search/addr?q={t}', 'graphe des transactions', 'Blockpath')
+    elif k == 'ip':
+        add(f'https://bgp.he.net/ip/{_q(t)}', 'réseau, AS et préfixes', 'bgp.he.net')
+    elif k == 'domain':
+        add(f'https://bgp.he.net/dns/{t}', 'IP, réseau et AS du domaine', 'bgp.he.net')
+        add(f'https://sitereport.netcraft.com/?url=https://{t}', 'hébergeur, historique, technologies', 'Netcraft')
+    elif _coords(t):
+        lat, lon = _coords(t)
+        d = 0.05  # demi-côté de la vue Worldview, en degrés (~5 km)
+        add(f'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={lat},{lon}', 'vue au sol', 'Google Street View')
+        add(f'https://earth.google.com/web/@{lat},{lon},0a,1000d,35y,0h,0t,0r', 'vue 3D, imagerie historique',
+            'Google Earth')
+        add(f'https://browser.dataspace.copernicus.eu/?zoom=14&lat={lat}&lng={lon}', 'images satellite Sentinel datées',
+            'Copernicus Browser')
+        add(f'https://worldview.earthdata.nasa.gov/?v={lon - d:.4f},{lat - d:.4f},{lon + d:.4f},{lat + d:.4f}',
+            'images satellite quotidiennes', 'NASA Worldview')
+        add(f'https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}', 'carte', 'OpenStreetMap')
+    return out
+
+
 # --- Shodan InternetDB (sans clé : ports, CPE, failles connues ; données Shodan mises à jour chaque semaine) ---
 def internetdb(target, key, fetch):
     d = _json(fetch, f'https://internetdb.shodan.io/{_q(target)}', {}, 'internetdb.shodan.io', empty404=True)
@@ -1089,7 +1134,11 @@ MODULES = {
     'ytarchive': {'label': 'Vidéo YouTube : copies archivées, même supprimée', 'inputs': ('url',), 'key': None,
                   'service': 'findyoutubevideo.thetechrobo.ca', 'fn': ytarchive, 'when': lambda t: bool(_yt_id(t))},
     'entreprise': {'label': 'Entreprises françaises (SIREN, siège, dirigeants)', 'inputs': ('address', 'username'),
-                   'key': None, 'service': 'recherche-entreprises.api.gouv.fr', 'fn': entreprise},
+                   'key': None, 'service': 'recherche-entreprises.api.gouv.fr', 'fn': entreprise,
+                   'when': lambda t: not _coords(t)},
+    'liens': {'label': 'Liens à ouvrir (explorateurs, cartes et satellites, BGP)',
+              'inputs': ('crypto', 'ip', 'domain', 'address'), 'key': None, 'service': 'aucun (liens seulement)',
+              'fn': links, 'when': lambda t: _norm(t)[1] != 'address' or bool(_coords(t))},
 }
 
 
