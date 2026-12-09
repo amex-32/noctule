@@ -186,7 +186,7 @@ assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' 
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') == 'phone' and kind_of('06 12 34 56 78') == 'phone' and kind_of('fe80::1%eth0') != 'ip'
 assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock'] and modules_for('+33612345678') == ['phone']
-assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb']
+assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb', 'ipwhois', 'peeringdb', 'torrelay']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
 DNS13 = {
@@ -468,3 +468,37 @@ assert r[0]['value'] == '4774.557507143609233781 ETH' and 'reçu au total 1 ETH'
 assert run('crypto', '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy', None, fake_crypto) == []  # jamais utilisée
 assert 'ne s\'applique pas' in err(lambda: run('crypto', 'jdoe42', None, fake_crypto))
 print('OK - crypto')
+
+# IP : ipwho.is, PeeringDB (ASN via Team Cymru), relais Tor (Onionoo, IP exacte seulement)
+def fake_ip(url, headers):
+    if 'ipwho.is/10.' in url:
+        return b'{"success": false, "message": "Reserved range"}'
+    if 'ipwho.is' in url:
+        return json.dumps({'success': True, 'city': 'Paris', 'country': 'France', 'latitude': 48.8, 'longitude': 2.3,
+                           'connection': {'asn': 64500, 'isp': 'FAI X', 'org': 'FAI X', 'domain': 'fai.example'}}).encode()
+    if 'origin.asn.cymru.com' in url:
+        return json.dumps({'Answer': [{'type': 16, 'data': '"64500 | 203.0.113.0/24 | FR | ripe | 2001-01-01"'}]}).encode()
+    if 'asn.cymru.com' in url:
+        return json.dumps({'Answer': []}).encode()
+    if 'peeringdb.com/api/net?asn=64500' in url:
+        return json.dumps({'data': [{'name': 'Opérateur X', 'info_type': 'NSP', 'info_scope': 'Europe',
+                                     'website': 'javascript:alert(1)'}]}).encode()
+    if 'onionoo.torproject.org' in url:
+        assert 'search=203.0.113.5' in url or 'search=%5B2001%3Adb8%3A%3A5%5D' in url, url
+        return json.dumps({'relays': [
+            {'nickname': 'proche', 'or_addresses': ['203.0.113.50:9001'], 'flags': ['Running']},
+            {'nickname': 'exact', 'or_addresses': ['203.0.113.5:9001', '[2001:db8::5]:9001'], 'running': True,
+             'first_seen': '2024-01-01 00:00:00', 'last_seen': '2026-12-01 00:00:00', 'flags': ['Exit', 'Running']}]}).encode()
+    raise AssertionError(url)
+
+
+r = run('ipwhois', '203.0.113.5', None, fake_ip)
+assert [x['kind'] for x in r] == ['adresse', 'coordonnées', 'organisation', 'asn', 'domaine'], r  # org == isp : pas de doublon
+assert run('ipwhois', '10.0.0.1', None, fake_ip) == []
+r = run('peeringdb', '203.0.113.5', None, fake_ip)
+assert [x['value'] for x in r] == ['Opérateur X'] and 'AS64500' in r[0]['detail'], r  # lien javascript: écarté
+r = run('torrelay', '203.0.113.5', None, fake_ip)
+assert [x['value'] for x in r] == ['relais Tor exact'] and r[0]['relation'] == 'nœud de sortie Tor', r
+assert [x['value'] for x in run('torrelay', '2001:db8::5', None, fake_ip)] == ['relais Tor exact']
+assert {'ipwhois', 'peeringdb', 'torrelay'} <= set(modules_for('203.0.113.5'))
+print('OK - modules IP (ipwho.is, PeeringDB, Tor)')
