@@ -3,12 +3,8 @@ import datetime
 import os
 import re
 import textwrap
-from xml.sax.saxutils import escape
 
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
-
+import pdf_style as ps
 import security
 
 REPORT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'Reports'))
@@ -65,67 +61,60 @@ def report_path(name, target, ext='.pdf'):
     return os.path.join(folder, f'{stamp}_{safe(name)}{ext}')
 
 
-def _latin(text):
-    # la police du PDF ne couvre que le jeu cp1252 : emojis retirés, accents gardés
-    return text.encode('cp1252', 'ignore').decode('cp1252')
+def _state(rc):
+    """(libellé, couleur) du code de sortie d'un outil."""
+    if rc == 0:
+        return 'OK', ps.OK
+    if rc is None:
+        return 'arrêté', ps.WARN
+    if rc == 'absent':
+        return 'non installé (pas lancé)', ps.GREY
+    return f'erreur (code {rc})', ps.BAD
 
 
 def write_summary(path, target, results, links_by_url):
     """Synthèse d'un lancement « tous les outils » : statut de chaque outil + tous les liens trouvés.
     results : [(outil, code, chemin du rapport ou None, nb de liens)] ; links_by_url : {url: [outils]}"""
-    styles = getSampleStyleSheet()
-    story = [
-        Paragraph(escape(f'Synthèse OSINT : {target}'), styles['Title']),
-        Paragraph(f"Date : {datetime.datetime.now():%d/%m/%Y %H:%M}", styles['Normal']),
-        Spacer(1, 10),
-        Paragraph(f'Outils de la série ({len(results)})', styles['Heading2']),
-    ]
-    for name, rc, report, n_links in results:
-        state = {0: 'OK', None: 'arrêté', 'absent': 'non installé (pas lancé)'}.get(rc, f'erreur (code {rc})')
-        file = os.path.basename(report) if report else 'pas de rapport'
-        story.append(Paragraph(escape(_latin(f'{name} : {state} - {n_links} lien(s) - {file}')), styles['Normal']))
-    story += [Spacer(1, 10), Paragraph(f'Comptes / profils trouvés ({len(links_by_url)})', styles['Heading2'])]
-    if not links_by_url:
-        story.append(Paragraph('Aucun lien trouvé.', styles['Normal']))
-    for url, tools in links_by_url.items():
-        u = escape(_latin(url))
-        story.append(Paragraph(f'<link href="{u}" color="blue">{u}</link> '
-                               f'<font color="grey">({escape(", ".join(tools))})</font>', styles['Normal']))
-    SimpleDocTemplate(path, pagesize=A4, leftMargin=36, rightMargin=36,
-                      topMargin=36, bottomMargin=36, title=f'Synthèse - {target}').build(story)
+    ok = sum(rc == 0 for _, rc, _, _ in results)
+    story = ps.cover(f'Synthèse : {target}', 'Lancement de tous les outils', [
+        ('Cible', target), ('Date', f'{datetime.datetime.now():%d/%m/%Y %H:%M}'),
+        ('Outils', f'{len(results)} lancés, {ok} terminés sans erreur'),
+        ('Comptes / profils', str(len(links_by_url)))])
+    story.append(ps.heading(f'Outils de la série ({len(results)})'))
+    story.append(ps.table(['Outil', 'Statut', 'Liens', 'Rapport'], [
+        [name, ps.badge(*_state(rc)), str(n), os.path.basename(report) if report else 'pas de rapport']
+        for name, rc, report, n in results], [130, 150, 50, ps.WIDTH - 330]))
+    story.append(ps.heading(f'Comptes / profils trouvés ({len(links_by_url)})'))
+    if links_by_url:
+        story.append(ps.table(['Lien', 'Trouvé par'], [[u, ', '.join(t)] for u, t in links_by_url.items()],
+                              [ps.WIDTH * 0.68, ps.WIDTH * 0.32]))
+    else:
+        story.append(ps.para('Aucun lien trouvé.', 'muted'))
+    ps.build(path, story, f'Synthèse - {target}', f'Synthèse - {target}')
 
 
 def write_pdf(path, name, target, cmd, rc, lines, links=()):
-    styles = getSampleStyleSheet()
-    story = [
-        Paragraph(escape(f'Rapport OSINT : {name}'), styles['Title']),
-        Paragraph(escape(f'Cible : {target}'), styles['Normal']),
-        Paragraph(f"Date : {datetime.datetime.now():%d/%m/%Y %H:%M}", styles['Normal']),
-        Paragraph(escape('Commande : ' + ' '.join(cmd)), styles['Normal']),
-        Paragraph(escape(f'Code de sortie : {rc}'), styles['Normal']),
-        Spacer(1, 12),
-    ]
+    label, color = _state(rc)
+    story = [ps.para(f'Rapport : {name}', 'title'),
+        ps.info_box([('Cible', target), ('Date', f'{datetime.datetime.now():%d/%m/%Y %H:%M}'),
+                     ('Commande', ' '.join(cmd)), ('Code de sortie', ps.badge(f'{rc} - {label}', color))])]
     if links:
-        story.append(Paragraph(f'Comptes / profils trouvés ({len(links)})', styles['Heading2']))
-        for url in links[:500]:
-            u = escape(_latin(url))
-            story.append(Paragraph(f'<link href="{u}" color="blue">{u}</link>', styles['Normal']))
-        story.append(Spacer(1, 12))
-        story.append(Paragraph('Sortie complète de l\'outil', styles['Heading2']))
+        story.append(ps.heading(f'Comptes / profils trouvés ({len(links)})'))
+        story.append(ps.table(['#', 'Lien'], [[str(i), u] for i, u in enumerate(links[:500], 1)],
+                              [28, ps.WIDTH - 28]))
+    story.append(ps.heading("Sortie complète de l'outil"))
     if len(lines) > MAX_PDF_LINES:
         # très grosse sortie (ex. xurlfind3r) : texte complet à côté, PDF tronqué pour rester rapide
         txt = os.path.splitext(path)[0] + '.txt'
         with open(txt, 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines))
-        story.append(Paragraph(escape(f'Sortie de {len(lines)} lignes : les {MAX_PDF_LINES} premières '
-                                      f'ci-dessous, tout est dans {os.path.basename(txt)}'), styles['Normal']))
+        story.append(ps.para(f'Sortie de {len(lines)} lignes : les {MAX_PDF_LINES} premières '
+                             f'ci-dessous, tout est dans {os.path.basename(txt)}', 'muted'))
         lines = lines[:MAX_PDF_LINES]
     wrapped = []
     for line in lines:
-        wrapped.extend(textwrap.wrap(_latin(line), 110) or [''])
+        wrapped.extend(textwrap.wrap(ps.latin(line), ps.CODE_COLS, drop_whitespace=False) or [''])
     wrapped = wrapped or ['(aucune sortie)']
-    # blocs de 60 lignes : un seul énorme bloc rend la mise en page très lente
-    for i in range(0, len(wrapped), 60):
-        story.append(Preformatted('\n'.join(wrapped[i:i + 60]), styles['Code']))
-    SimpleDocTemplate(path, pagesize=A4, leftMargin=36, rightMargin=36,
-                      topMargin=36, bottomMargin=36, title=f'{name} - {target}').build(story)
+    # blocs de 60 lignes : un seul énorme bloc rend la mise en page très lente (et ne peut pas changer de page)
+    story += [ps.code_block(wrapped[i:i + 60]) for i in range(0, len(wrapped), 60)]
+    ps.build(path, story, f'{name} - {target}', f'{name} - {target}')
