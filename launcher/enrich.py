@@ -638,6 +638,75 @@ def crypto(target, key, fetch):
                f'envoyé au total {_amount(d.get("total_sent"), dec)} {unit}')]
 
 
+# --- IP : 2e source géo / opérateur (ipwho.is, sans clé) ---
+def ipwhois(target, key, fetch):
+    d = _json(fetch, f'https://ipwho.is/{_q(target)}', {}, 'ipwho.is') or {}
+    if not d.get('success'):
+        return []  # IP privée ou réservée
+    c, s, out = d.get('connection') or {}, 'ipwho.is', []
+    place = ', '.join(_clean(d.get(k), 80) for k in ('city', 'region', 'country') if d.get(k))
+    lat, lon = d.get('latitude'), d.get('longitude')
+    rows = [('adresse', place, 'situé à (approximatif)'),
+            ('coordonnées', f'{lat},{lon}' if isinstance(lat, (int, float)) and isinstance(lon, (int, float)) else '',
+             'position approximative'),
+            ('organisation', c.get('isp'), "fournisseur d'accès"),
+            ('asn', f'AS{c["asn"]}' if str(c.get('asn', '')).isdigit() else '', "appartient à l'AS"),
+            ('domaine', c.get('domain'), "domaine de l'opérateur")]
+    if c.get('org') and c.get('org') != c.get('isp'):
+        rows.append(('organisation', c['org'], 'organisation déclarée'))
+    for kind, v, rel in rows:
+        v = _clean(v, 120)
+        if v and (kind != 'domaine' or RE_DOMAIN.match(v.lower())):
+            out.append(_f(kind, v.lower() if kind == 'domaine' else v, rel, 'possible', s))
+    return out
+
+
+# --- IP : opérateur réel de l'AS (Team Cymru pour l'ASN, puis PeeringDB) ---
+def peeringdb(target, key, fetch):
+    num = next((f['value'][2:] for f in asn(target, key, fetch) if f['kind'] == 'asn'), '')
+    if not num.isdigit():
+        return []
+    d = _json(fetch, f'https://www.peeringdb.com/api/net?asn={num}', {}, 'peeringdb.com') or {}
+    out, s = [], 'PeeringDB'
+    for n in (d.get('data') or [])[:1]:
+        name = _clean(n.get('name'), 120)
+        if name:
+            out.append(_f('organisation', name, "opérateur de l'AS", 'vérifié', s,
+                          f'AS{num} ; type : {_clean(n.get("info_type"), 40) or "?"} ; '
+                          f'portée : {_clean(n.get("info_scope"), 40) or "?"}'))
+        web = _clean(n.get('website'), 300)
+        if web.lower().startswith(('http://', 'https://')):
+            out.append(_f('url', web, "site de l'opérateur", 'vérifié', s, f'AS{num}'))
+    return out
+
+
+# --- IP : relais Tor (Onionoo, Tor Project ; relais vus ces 7 derniers jours) ---
+def _ip_eq(a, ip):
+    try:
+        return ipaddress.ip_address(str(a).strip('[]')) == ip
+    except ValueError:
+        return False
+
+
+def torrelay(target, key, fetch):
+    ip = ipaddress.ip_address(target)
+    q = f'[{target}]' if ip.version == 6 else target
+    d = _json(fetch, f'https://onionoo.torproject.org/details?search={_q(q)}'
+                     '&fields=nickname,or_addresses,exit_addresses,first_seen,last_seen,running,flags',
+              {}, 'onionoo.torproject.org') or {}
+    out = []
+    for r in (d.get('relays') or [])[:200]:  # la recherche Onionoo est un préfixe : on garde l'IP exacte
+        addrs = [a.rsplit(':', 1)[0] for a in r.get('or_addresses') or []] + list(r.get('exit_addresses') or [])
+        if not any(_ip_eq(a, ip) for a in addrs):
+            continue
+        flags = r.get('flags') or []
+        out.append(_f('service', f'relais Tor {_clean(r.get("nickname"), 40) or "?"}',
+                      'nœud de sortie Tor' if 'Exit' in flags else 'relais Tor', 'vérifié', 'Tor Project (Onionoo)',
+                      f'vu du {_clean(r.get("first_seen"), 10)} au {_clean(r.get("last_seen"), 10)} ; '
+                      f'{"actif" if r.get("running") else "inactif"} ; {", ".join(_clean(x, 20) for x in flags[:8])}'))
+    return out
+
+
 def _holehe_scan(email, timeout=10):
     """Lance les modules holehe (Tools/holehe) comme sa CLI, sans les 4 modules à récupération de mot de passe (-NP)."""
     try:
@@ -785,6 +854,12 @@ MODULES = {
                  'service': 'environ 120 sites (holehe)', 'fn': accounts},
     'crypto': {'label': 'Adresse crypto : solde et transactions (BlockCypher)', 'inputs': ('crypto',), 'key': None,
                'service': 'api.blockcypher.com', 'fn': crypto},
+    'ipwhois': {'label': "Localisation et opérateur de l'IP, 2e source (ipwho.is)", 'inputs': ('ip',), 'key': None,
+                'service': 'ipwho.is', 'fn': ipwhois},
+    'peeringdb': {'label': "Opérateur réel de l'AS (PeeringDB)", 'inputs': ('ip',), 'key': None,
+                  'service': 'peeringdb.com', 'fn': peeringdb},
+    'torrelay': {'label': 'Relais Tor ? (Tor Project, 7 derniers jours)', 'inputs': ('ip',), 'key': None,
+                 'service': 'onionoo.torproject.org', 'fn': torrelay},
 }
 
 
