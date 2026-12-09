@@ -95,9 +95,9 @@ Historique détaillé : [docs/CHANGELOG.md](docs/CHANGELOG.md) ; audit et feuill
 | Nom / Prénom | nom et prénom | recherche web (liens), Sherlock et Maigret sur pseudos probables |
 | Réseaux sociaux | profil Instagram | Toutatis, yesitsme (désactivés par défaut, voir plus bas) |
 | Téléphone | numéro (un 06/07 français est converti en format international) | PhoneInfoga |
-| Domaine / Web | domaine, URL | xurlfind3r, robofinder, bbot (Docker) |
+| Domaine / Web | domaine, URL | xurlfind3r, Photon (parcours du site, confirmation demandée), robofinder, bbot (Docker) |
 | Réseau | adresse IP, domaine | Nmap (scan actif, confirmation demandée), ngrok |
-| Vidéo | lien YouTube | Sous-titres YouTube (youtube-transcript-api), Commentaires YouTube (youtube-comment-downloader) |
+| Vidéo | lien YouTube | Sous-titres YouTube (youtube-transcript-api), Commentaires YouTube (youtube-comment-downloader), Chat de direct YouTube (yt-dlp) |
 | Dark web | recherche sur Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus et d'autres (voir plus bas) |
 | Bibliothèques | à utiliser dans vos scripts | instagrapi (désactivé par défaut), twint, socid-extractor, stem, torrequest |
 

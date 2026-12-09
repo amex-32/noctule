@@ -97,9 +97,9 @@ Detailed history: [docs/CHANGELOG.md](../CHANGELOG.md) (French); audit and roadm
 | First / last name | first and last name | web search (links), Sherlock and Maigret on likely usernames |
 | Social networks | Instagram profile | Toutatis, yesitsme (off by default, see below) |
 | Phone | number (a French 06/07 number is converted to international format) | PhoneInfoga |
-| Domain / Web | domain, URL | xurlfind3r, robofinder, bbot (Docker) |
+| Domain / Web | domain, URL | xurlfind3r, Photon (site crawl, asks for confirmation), robofinder, bbot (Docker) |
 | Network | IP address, domain | Nmap (active scan, confirmation required), ngrok |
-| Video | YouTube link | YouTube subtitles (youtube-transcript-api), YouTube comments (youtube-comment-downloader) |
+| Video | YouTube link | YouTube subtitles (youtube-transcript-api), YouTube comments (youtube-comment-downloader), YouTube live chat (yt-dlp) |
 | Dark web | search on Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus and others (see below) |
 | Libraries | for use in your scripts | instagrapi (off by default), twint, socid-extractor, stem, torrequest |
 
