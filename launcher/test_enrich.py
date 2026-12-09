@@ -687,5 +687,7 @@ def blocked_dns(url, headers):
 
 err(lambda: run('typosquat', 'example.com', None, blocked_dns))
 assert len(doh_calls) == 4, len(doh_calls)  # arrêt après la 1re vague au lieu de 50 délais
-assert enrich.MODULES['analytics']['service'] == enrich.MODULES['wayback']['service']  # un seul verrou archive.org
-print('OK - robustesse des modules (JSON, DNS bloqué, verrous)')
+for name in ('analytics', 'wayback'):  # CDX de forme inattendue
+    for shape in (b'{}', b'5', b'{"a": 1}'):
+        assert isinstance(run(name, 'example.com', None, lambda u, h, s=shape: s), list), (name, shape)
+print('OK - robustesse des modules (JSON, DNS bloqué)')

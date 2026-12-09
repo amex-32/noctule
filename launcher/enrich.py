@@ -270,7 +270,7 @@ def wayback(target, key, fetch):
     url = ('https://web.archive.org/cdx/search/cdx?url=' + _q(target) +
            '&output=json&limit=1000&fl=timestamp,original&collapse=digest')
     d = _json(fetch, url, {}, 'web.archive.org')
-    rows = (d or [])[1:]  # 1re ligne = en-têtes
+    rows = (d if isinstance(d, list) else [])[1:]  # 1re ligne = en-têtes
     if not rows:
         return []
     n = len(rows)
@@ -606,7 +606,7 @@ def webtech(target, key, fetch):
 # un même identifiant sur deux sites = souvent le même propriétaire (méthode Bellingcat)
 RE_TRACK = re.compile(r'\b(UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|(?:ca-)?pub-\d{12,20})\b')
 TRACK_KIND = (('UA-', 'Google Analytics (Universal)'), ('G-', 'Google Analytics 4'), ('GTM-', 'Google Tag Manager'))
-ANALYTICS_SNAPS = 4  # archives lues, réparties sur toute la période
+ANALYTICS_SNAPS = 3  # archives lues, réparties sur toute la période
 
 
 def _track_ids(body):
@@ -626,7 +626,7 @@ def analytics(target, key, fetch):
                          '&filter=statuscode:200&collapse=timestamp:4&limit=60', {}, 'web.archive.org') or []
     except EnrichError:
         d, errors = [], errors + 1
-    stamps = [str(r[0]) for r in d[1:] if isinstance(r, list) and r and str(r[0]).isdigit()]  # 1re ligne = en-têtes
+    stamps = [str(r[0]) for r in (d if isinstance(d, list) else [])[1:] if isinstance(r, list) and r and str(r[0]).isdigit()]  # 1re ligne = en-têtes
     if len(stamps) > ANALYTICS_SNAPS:
         stamps = [stamps[round(k * (len(stamps) - 1) / (ANALYTICS_SNAPS - 1))] for k in range(ANALYTICS_SNAPS)]
     def snap(ts):
@@ -1145,7 +1145,7 @@ MODULES = {
     'onion': {'label': 'Service .onion connu ? (AIL, CIRCL)', 'inputs': ('domain',), 'key': None,
               'service': 'onion.ail-project.org', 'fn': onion, 'when': lambda t: t.endswith('.onion')},
     'analytics': {'label': 'Identifiants Google Analytics / AdSense (page + archives)', 'inputs': ('domain',),
-                  'key': None, 'service': 'web.archive.org', 'fn': analytics,  # même verrou que « wayback »
+                  'key': None, 'service': 'le domaine cible + web.archive.org', 'fn': analytics,  # verrou propre : avec wayback, dépasserait 60 s
                   'when': lambda t: not t.endswith('.onion')},
     'ytarchive': {'label': 'Vidéo YouTube : copies archivées, même supprimée', 'inputs': ('url',), 'key': None,
                   'service': 'findyoutubevideo.thetechrobo.ca', 'fn': ytarchive, 'when': lambda t: bool(_yt_id(t))},
