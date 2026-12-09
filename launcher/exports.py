@@ -12,13 +12,11 @@ from collections import Counter
 from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
+import pdf_style as ps
 import security
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.utils import ImageReader
 from PIL import Image as PILImage
-from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, KeepTogether, PageBreak, Spacer
 
 FORMATS = ('pdf', 'html', 'json', 'csv')
 MASK = '<secret masqué>'
@@ -333,58 +331,45 @@ def _html(data, template='complet', ai_summary=''):
 
 
 # ---------- PDF ----------
-def _latin(text):
-    # la police du PDF ne couvre que le jeu cp1252 : emojis retirés, accents gardés
-    return text.encode('cp1252', 'ignore').decode('cp1252')
-
-
-def _pdf_img(name, path, p):
+def _pdf_img(name, path):
     img = _load_image(path)
     if not img:
         return []
     try:
         w, h = ImageReader(io.BytesIO(img[0])).getSize()
-        k = min(400 / w, 300 / h, 1)
-        return [Image(io.BytesIO(img[0]), width=w * k, height=h * k), p(name)]
+        k = min(ps.WIDTH / w, 320 / h, 1)
+        return [KeepTogether([Image(io.BytesIO(img[0]), width=w * k, height=h * k), ps.para(name, 'muted')])]
     except Exception:  # noqa: BLE001 : image illisible, ignorée
         return []
 
 
 def _pdf(data, path, template='complet', ai_summary=''):
-    st = getSampleStyleSheet()
-    small = st['BodyText'].clone('small', fontSize=8, leading=10)
-    wrap = small.clone('wrap', wordWrap='CJK')  # cellules : une valeur sans espace passe à la ligne
     inv = _norm(data)['investigation']
-    p = lambda t, s='Normal': Paragraph(escape(_latin(t)), st[s])
-    story = [p(f"Rapport d'enquête : {_s(inv.get('name'))}", 'Title')]
+    name = _s(inv.get('name'))
+    story = []
     for title, blocks in sections(data, template, ai_summary):
-        story.append(p(title, 'Heading2'))
+        if title.endswith('Couverture'):
+            story += ps.cover(name, f"Rapport d'enquête - modèle {TEMPLATE_LABELS[template].lower()}", [
+                ('Cible', _s(inv.get('target'))), ('Catégories', _s(inv.get('categories')) or 'non renseignées'),
+                ('Périmètre', _s(inv.get('scope')) or 'non renseigné'),
+                ('Généré le', time.strftime('%d/%m/%Y %H:%M'))])
+            story += [ps.para('Document confidentiel. Les éléments marqués « possible » ou « hypothèse » '
+                              'doivent être vérifiés avant toute conclusion.', 'muted'), PageBreak()]
+            continue
+        story.append(ps.heading(title))
         for b in blocks:
             if b[0] == 'p':
-                story.append(p(b[1]))
+                story.append(ps.para(b[1]))
             elif b[0] == 'h':
-                story.append(p(b[1], 'Heading3'))
+                story.append(ps.para(b[1], 'h2'))
             elif b[0] == 'ul':
-                story += [p('• ' + i) for i in b[1]]
+                story += [ps.bullet(i) for i in b[1]]
             elif b[0] == 'img':
-                story += _pdf_img(b[1], b[2], p)
+                story += _pdf_img(b[1], b[2])
             else:
-                def cell(t):
-                    u = escape(_latin(t))
-                    h = escape(_latin(t), {'"': '&quot;'})
-                    return Paragraph(f'<link href="{h}" color="blue">{u}</link>' if _is_url(t) else u, wrap)
-                rows = [[Paragraph(f'<b>{escape(_latin(c))}</b>', wrap) for c in b[1]]] + \
-                       [[cell(c) for c in r] for r in b[2]]
-                t = Table(rows, colWidths=[(A4[0] - 72) / len(rows[0])] * len(rows[0]), repeatRows=1)
-                t.setStyle(TableStyle([('GRID', (0, 0), (-1, -1), 0.4, colors.grey),
-                                       ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-                                       ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
-                story.append(t)
-            story.append(Spacer(1, 6))
-        if title.endswith('Couverture'):
-            story.append(PageBreak())
-    SimpleDocTemplate(path, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36,
-                      title=_latin(_s(inv.get('name')))).build(story)
+                story.append(ps.table(b[1], b[2]))
+            story.append(Spacer(1, 4))
+    ps.build(path, story, f"Rapport d'enquête - {name}", name)
 
 
 # ---------- CSV / JSON ----------
