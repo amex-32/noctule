@@ -22,6 +22,7 @@ from tkinter import ttk, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import enrich  # noqa: E402
+import identify  # noqa: E402
 import name_search as ns  # noqa: E402
 import plugins  # noqa: E402
 import report_runner as rr  # noqa: E402
@@ -336,14 +337,25 @@ def tool_inputs(tool):
 
 # recherche rapide : type détecté par enrich.kind_of -> saisies d'outils acceptées, dans l'ordre de préférence
 KIND_INPUTS = {'email': ('email',), 'phone': ('phone',), 'domain': ('domain', 'host'), 'ip': ('host',),
-               'url': ('url',), 'username': ('pseudo', 'query'), 'address': ('name', 'query')}
+               'url': ('video', 'url'), 'username': ('pseudo', 'query'), 'address': ('name', 'query')}
+
+
+def _accepts(kind, text):
+    try:
+        normalize_target(kind, text)
+        return True
+    except ValueError:
+        return False
 
 
 def tools_for(text, tools):
     """(type détecté, outils dont l'unique saisie accepte ce texte), triés par saisie préférée."""
     kind = enrich.kind_of(text)
     kinds = KIND_INPUTS.get(kind, ())
-    found = [t for t in tools if len(tool_inputs(t)) == 1 and t['input'] in kinds]
+    if kind in ('username', 'address') and identify.identify(text):
+        # clé, jeton, IBAN, carte... : les outils pseudo / nom n'ont pas de sens et enverraient le texte à des sites
+        return kind, []
+    found = [t for t in tools if len(tool_inputs(t)) == 1 and t['input'] in kinds and _accepts(t['input'], text)]
     return kind, sorted(found, key=lambda t: kinds.index(t['input']))
 
 
@@ -1047,7 +1059,12 @@ class App(tk.Tk):
         if not text:
             return
         kind, found = self._quick_tools(text)
-        if found:
+        ids = identify.identify(text)
+        if ids and not found:
+            msg = tr('Reconnu : {v}. Aucun outil pour ce format (rien n\'est envoyé).', v=', '.join(ids))
+        elif found and ids:
+            msg = tr('Reconnu : {v} ; {n} outil(s)', v=', '.join(ids), n=len(found))
+        elif found:
             msg = tr('Type détecté : {v} ; {n} outil(s)', v=enrich.kind_label(kind), n=len(found))
         elif KIND_INPUTS.get(kind):
             msg = tr('Type détecté : {v} ; aucun outil activé', v=enrich.kind_label(kind))

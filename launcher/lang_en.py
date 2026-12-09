@@ -871,4 +871,6 @@ EN = {
     "Les 500 commentaires les plus populaires : auteur, date, j'aime, et le lien de la chaîne de chaque auteur.": 'The 500 most popular comments: author, date, likes, and the channel link of each author.',
     "Parcourt le site (2 niveaux) : liens, emails, comptes sociaux, fichiers, scripts, clés d'API exposées. Contacte directement le site. Résultats dans le dossier Reports de la cible.": "Crawls the site (2 levels): links, emails, social accounts, files, scripts, exposed API keys. Contacts the site directly. Results in the target's Reports folder.",
     "Messages du chat d'un direct terminé, horodatés, et les auteurs les plus actifs avec le lien de leur chaîne.": 'Chat messages of a finished live stream, timestamped, and the most active authors with their channel link.',
+    "Reconnu : {v}. Aucun outil pour ce format (rien n'est envoyé).": 'Recognised: {v}. No tool for this format (nothing is sent).',
+    'Reconnu : {v} ; {n} outil(s)': 'Recognised: {v}; {n} tool(s)',
 }

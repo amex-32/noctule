@@ -13,6 +13,7 @@ Les licences ont été relevées le 5 décembre 2026, dans le fichier de licence
 | youtube-comment-downloader | [egbertbouman/youtube-comment-downloader](https://github.com/egbertbouman/youtube-comment-downloader) | MIT |
 | yt-dlp | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense |
 | Photon | [s0md3v/Photon](https://github.com/s0md3v/Photon) | GPL-3.0 |
+| pyWhat (motifs `launcher/pywhat_regex.json`, sans la bibliothèque) | [bee-san/pyWhat](https://github.com/bee-san/pyWhat) | MIT |
 | osgint (catalogue de plugins) | [hippiiee/osgint](https://github.com/hippiiee/osgint) | MIT |
 | gitcolombo (catalogue de plugins) | [soxoj/gitcolombo](https://github.com/soxoj/gitcolombo) | MIT |
 | Masto (catalogue de plugins) | [C3n7ral051nt4g3ncy/Masto](https://github.com/C3n7ral051nt4g3ncy/Masto) | MIT |
