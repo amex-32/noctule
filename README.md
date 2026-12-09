@@ -97,6 +97,7 @@ Historique détaillé : [docs/CHANGELOG.md](docs/CHANGELOG.md) ; audit et feuill
 | Téléphone | numéro (un 06/07 français est converti en format international) | PhoneInfoga |
 | Domaine / Web | domaine, URL | xurlfind3r, robofinder, bbot (Docker) |
 | Réseau | adresse IP, domaine | Nmap (scan actif, confirmation demandée), ngrok |
+| Vidéo | lien YouTube | Sous-titres YouTube (youtube-transcript-api), Commentaires YouTube (youtube-comment-downloader) |
 | Dark web | recherche sur Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus et d'autres (voir plus bas) |
 | Bibliothèques | à utiliser dans vos scripts | instagrapi (désactivé par défaut), twint, socid-extractor, stem, torrequest |
 

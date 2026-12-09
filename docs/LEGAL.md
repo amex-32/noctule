@@ -33,6 +33,7 @@ Chaque outil et service garde sa propre licence et ses propres conditions d'util
 | Service / outil | Point d'attention |
 |---|---|
 | Instagram (Toutatis, yesitsme, instagrapi) | **Désactivés par défaut.** La collecte automatisée est interdite par Meta sans autorisation, et Instagram refuse ces outils depuis novembre 2026. Risque de blocage du compte utilisé. |
+| YouTube (sous-titres, commentaires) | Lecture des pages publiques sans l'API officielle : contraire aux conditions de YouTube pour un usage automatisé. Usage ponctuel ; risque de blocage temporaire de votre IP. |
 | X / Twitter (twint) | Le scraping est interdit par les CGU de X depuis 2023. L'outil est probablement cassé. |
 | Have I Been Pwned | Clé API personnelle. Attribution obligatoire avec un lien vers <https://haveibeenpwned.com> (CC BY 4.0). |
 | Shodan / Shodan InternetDB | Clé personnelle. InternetDB est gratuit pour un usage **non commercial**. |

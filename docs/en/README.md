@@ -99,6 +99,7 @@ Detailed history: [docs/CHANGELOG.md](../CHANGELOG.md) (French); audit and roadm
 | Phone | number (a French 06/07 number is converted to international format) | PhoneInfoga |
 | Domain / Web | domain, URL | xurlfind3r, robofinder, bbot (Docker) |
 | Network | IP address, domain | Nmap (active scan, confirmation required), ngrok |
+| Video | YouTube link | YouTube subtitles (youtube-transcript-api), YouTube comments (youtube-comment-downloader) |
 | Dark web | search on Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus and others (see below) |
 | Libraries | for use in your scripts | instagrapi (off by default), twint, socid-extractor, stem, torrequest |
 
