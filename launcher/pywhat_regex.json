@@ -1,0 +1,660 @@
+{
+ "source": "https://github.com/bee-san/pyWhat, pywhat/Data/regex.json au commit eeca660 (2026-11-05) : motifs de rareté 0.2 ou plus, sans email/URL/IP (déjà reconnus par Noctule) ni validateurs autres que Luhn ; motif « Latitude & Longitude » retiré (lent sur certaines saisies, coordonnées reconnues par enrich._coords)",
+ "license": "MIT (c) bee-san",
+ "patterns": [
+  {
+   "Name": "PGP Public Key",
+   "Regex": "^(?:-----BEGIN PGP PUBLIC KEY BLOCK-----\\n?(?:(?:(?:Version|Comment|MessageID|Hash|Charset):.*)\\n?)*[a-zA-Z0-9\\/\\.\\n\\:\\+\\=]+-----END PGP PUBLIC KEY BLOCK-----)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "PGP Private Key",
+   "Regex": "^(?:-----BEGIN PGP PRIVATE KEY BLOCK-----\\n?(?:(?:(?:Version|Comment|MessageID|Hash|Charset):.*)\\n?)*[a-zA-Z0-9\\/\\.\\n\\:\\+\\=]+-----END PGP PRIVATE KEY BLOCK-----)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "SSH RSA Public Key",
+   "Regex": "^(ssh-rsa [A-Za-z0-9+\\/=]+ [^ \\n]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "PEM-formatted Private Key",
+   "Regex": "^(-----BEGIN( ANY| RSA| DSA| ENCRYPTED| EC| OPENSSH)? PRIVATE KEY-----\\n?[a-zA-Z0-9\\/\\.\\n\\:\\+\\=]+-----END( ANY| RSA| DSA| ENCRYPTED| EC| OPENSSH)? PRIVATE KEY-----)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "SSH ECDSA Public Key",
+   "Regex": "^(ecdsa-sha2-nistp[0-9]{3} [A-Za-z0-9+\\/=]+ [^ \\n]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "SSH ED25519 Public Key",
+   "Regex": "^(ssh-ed25519 [A-Za-z0-9+\\/=]+ [^ \\n]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Access-Control-Allow-Header",
+   "Regex": "(?i)^(Access-Control-Allow(?:-[a-z]+)?: ?\\S[^\\n]*)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Browser User Agent",
+   "Regex": "^(Mozilla/[0-9]\\.[0-9](?: [\\w.+~-]+/[\\w.+~-]+)* \\([^()\"\\n]+\\)(?: [\\w.+~-]+/[\\w.+~-]+| \\([^()\"\\n]*\\)| Mobile| like Gecko)*)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "HackTheBox Flag Format",
+   "Regex": "(?i)^(hackthebox\\{.*\\}|htb\\{.*\\})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Capture The Flag (CTF) Flag",
+   "Regex": "(?i)^(flag\\{.*\\}|ctf\\{.*\\}|ctfa\\{.*\\})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "YouTube Video",
+   "Regex": "^((?:(?i:https?:)?\\/\\/|(?<![0-9A-Za-z_.\\-]))(?:(?i:(?:[a-z]+\\.)?youtube(?:-nocookie)?\\.com)\\/(?:watch(?:\\?|#!)(?:[0-9A-Za-z_\\-.~!$'*+,=:@%]*[&;])*v=|(?:shorts|embed|live|v|e)\\/(?!videoseries|live_stream))|(?i:youtu\\.be)\\/)([0-9A-Za-z_-]{11})(?![0-9A-Za-z_-])(?:[?&#][0-9A-Za-z_\\-.~!$&'*+,;=:@\\/?#%]*(?<![.,:;!?']))?)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Slack API Key",
+   "Regex": "(?i)^(xox[p|b|o|a]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Slack Webhook",
+   "Regex": "(?i)^(https://hooks.slack.com/services/T[a-zA-Z0-9_]{8,10}/B[a-zA-Z0-9_]{8,10}/[a-zA-Z0-9_]{24})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Amazon Web Services Simple Storage (AWS S3) URL",
+   "Regex": "(?i)^((?:https?:\\/\\/)?(?:[a-z0-9_-]{1,63}\\.){0,10}s3(?:[.-](?:website[.-]|dualstack\\.)?[a-z]{2}(?:-gov)?-[a-z]+-[0-9])?\\.amazonaws\\.com(?:\\.cn)?(?:\\/[^\\s]*)?)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Amazon Web Services Simple Storage (AWS S3) Internal URL",
+   "Regex": "(?i)^(s3:\\/\\/([^\\/]+)\\/(.*?([^\\/]+)\\/?))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Square Application Secret",
+   "Regex": "^(sandbox-?sq0csp-[0-9A-Za-z-_]{43}|sq0[a-z]{3}-[0-9A-Za-z-_]{22,43})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Square Access Token",
+   "Regex": "^(sq0atp-[0-9A-Za-z-_]{22}|EAAA[a-zA-Z0-9-_]{60})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Stripe API Key",
+   "Regex": "^([srp]k_live_[0-9a-zA-Z]{24,99})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "GitHub Access Token",
+   "Regex": "^([a-zA-Z0-9_-]*:[a-zA-Z0-9_-]+@github.com*)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Amazon Resource Name (ARN)",
+   "Regex": "^(arn:(?P<Partition>[a-z][a-z0-9-]*):(?P<Service>[a-z][a-z0-9-]*):(?P<Region>[^:\\n]*):(?P<AccountID>[^:\\n]*):(?P<Ignore>(?P<ResourceType>[^:\\/\\n]*)[:\\/])?(?P<Resource>.*))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Facebook Secret Key",
+   "Regex": "(?i)^((facebook|fb)(.{0,20})?['\\\"][0-9a-f]{32}['\\\"])$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Facebook Client ID",
+   "Regex": "(?i)^((facebook|fb)(.{0,20})?['\\\"][0-9]{13,17}['\\\"])$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Twitter Secret API Key",
+   "Regex": "(?i)^(twitter(.{0,20})?['\\\"][0-9a-z]{35,50}['\\\"])$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Twitter Client ID",
+   "Regex": "(?i)^(twitter(.{0,20})?['\\\"][0-9a-z]{18,25}['\\\"])$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Node Package Manager (NPM) Token",
+   "Regex": "^(npm_[0-9a-zA-Z]{36})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "GitHub Personal Access Token",
+   "Regex": "^(ghp_[0-9a-zA-Z]{36})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "GitHub OAuth Access Token",
+   "Regex": "^(gho_[0-9a-zA-Z]{36})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "GitHub App Token",
+   "Regex": "^((ghu|ghs)_[0-9a-zA-Z]{36})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "GitHub Refresh Token",
+   "Regex": "^(ghr_[0-9a-zA-Z]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "LinkedIn Client ID",
+   "Regex": "(?i)^((linkedin(.{0,20})?[0-9a-z]{12}))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "LinkedIn Secret Key",
+   "Regex": "(?i)^(linkedin(.{0,20})?[0-9a-z]{16})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Stripe Restricted API Token",
+   "Regex": "(?i)^(rk_live_[0-9a-zA-Z]{24,99})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Stripe Standard API Token",
+   "Regex": "(?i)^(sk_live_[0-9a-zA-Z]{24,99})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Square OAuth Token",
+   "Regex": "(?i)^(sq0csp-[0-9A-Za-z\\-_]{43})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "PayPal/Braintree Access Token",
+   "Regex": "(?i)^(access_token\\$production\\$[0-9a-z]{16}\\$[0-9a-f]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "MWS Auth Token",
+   "Regex": "(?i)^(amzn\\.mws\\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Picatic API Key",
+   "Regex": "(?i)^(sk_(?:live|test)_[0-9a-z]{32}(?![0-9a-z]))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Google OAuth Access Key",
+   "Regex": "(?i)^(ya29\\.[0-9A-Za-z\\-_]{64,})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Google OAuth Client ID",
+   "Regex": "(?i)^([0-9]+\\-[0-9A-Z_]+\\.apps\\.googleusercontent\\.com)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "StackHawk API Key",
+   "Regex": "(?i)^(hawk\\.[0-9A-Za-z\\-_]{20}\\.[0-9A-Za-z\\-_]{20})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "NuGet API Key",
+   "Regex": "(?i)^(oy2[a-z0-9]{43})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "SendGrid Token",
+   "Regex": "(?i)^(SG\\.[0-9A-Za-z\\-_]{22}\\.[0-9A-Za-z-_]{43})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Zoho Webhook Token",
+   "Regex": "(?i)^(https://creator\\.zoho\\.com/api/[A-Za-z0-9/\\-_\\.]+\\?authtoken=[A-Za-z0-9]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Zapier Webhook Token",
+   "Regex": "(?i)^(https://(?:www.)?hooks\\.zapier\\.com/hooks/catch/[A-Za-z0-9]+/[A-Za-z0-9]+/)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "New Relic Admin API Key",
+   "Regex": "(?i)^(NRAA-[a-f0-9]{27})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "New Relic Insights API Key",
+   "Regex": "(?i)^(NRI(?:I|Q)-[A-Za-z0-9\\-_]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "New Relic REST API Key",
+   "Regex": "(?i)^(NRRA-[a-f0-9]{42})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "New Relic Synthetics Location Key",
+   "Regex": "(?i)^(NRSP-[a-z]{2}[0-9]{2}[a-f0-9]{31})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "New Relic User API Key",
+   "Regex": "(?i)^(NRAK-[a-z0-9]{27})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Microsoft Teams Webhook",
+   "Regex": "(?i)^(https://(?:outlook\\.office\\.com/webhook|[a-z0-9-]+\\.webhook\\.office\\.com/webhookb2)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/IncomingWebhook/[0-9a-f]{32}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:/V2[0-9a-z_-]+)?)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Google FCM Server Key",
+   "Regex": "(?i)^(AAAA[a-zA-Z0-9_-]{7}:[a-zA-Z0-9_-]{140})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Google Calendar URI",
+   "Regex": "(?i)^(https://calendar.google.com/calendar/embed\\?src=[A-Za-z0-9%@&;=\\-_\\./]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Discord Webhook",
+   "Regex": "(?i)^(https?:\\/\\/(?:ptb\\.|canary\\.)?discord(?:app)?\\.com\\/api(?:\\/v\\d{1,2})?\\/webhooks\\/(\\d{17,19})\\/([\\w-]{68}))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Guilded Webhook",
+   "Regex": "(?i)^(https?:\\/\\/(?:(?:api\\.|media\\.)guilded\\.gg|www.guilded\\.gg\\/api)\\/webhooks\\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89abAB][a-f0-9]{3}-[a-f0-9]{12}\\/[\\w]{86})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Cloudinary Credentials",
+   "Regex": "(?i)^(cloudinary://[0-9]+:[A-Za-z0-9-_.]+@[A-Za-z0-9-_.]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "PyPI Upload Token",
+   "Regex": "(?i)^(pypi-AgEIcHlwaS5vcmc[A-Za-z0-9-_]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Shopify Private App Access Token",
+   "Regex": "(?i)^(shppa_[a-fA-F0-9]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Shopify Custom App Access Token",
+   "Regex": "(?i)^(shpca_[a-fA-F0-9]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Shopify Access Token",
+   "Regex": "(?i)^(shpat_[a-fA-F0-9]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Shopify Shared Secret",
+   "Regex": "(?i)^(shpss_[a-fA-F0-9]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Dynatrace Token",
+   "Regex": "(?i)^(dt0[a-zA-Z]{1}[0-9]{2}\\.[A-Z0-9]{24}\\.[A-Z0-9]{64})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Amazon SNS Topic",
+   "Regex": "(?i)^((arn:aws:sns:)[a-z0-9-]+:[0-9]+:[A-Za-z0-9-_]{1,128})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Notion Note URI",
+   "Regex": "(?i)^(https://www\\.notion\\.so/[A-Za-z0-9-_]+/.*-[0-9a-f]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Notion Team Note URI",
+   "Regex": "(?i)^(https://[A-Za-z0-9-_]+\\.notion\\.site/.*-[0-9a-f]{32})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Regex101 Permalink",
+   "Regex": "^((?=[hrw])(?:https?://)?(?:www\\.)?regex101\\.com/(?:r|library)/[a-zA-Z0-9]{6}(?![a-zA-Z0-9])(?:/[0-9]+)?/?)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Nano (NANO) Wallet Address",
+   "Regex": "^((nano|xrb)_[13]{1}[1a-km-z3-9]{59})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Time-Based One-Time Password (TOTP) URI",
+   "Regex": "^([^?\\n]+://totp/[^\\n]+secret=[A-Z2-7=]+[^\\n]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "SSHPass Clear Password Argument",
+   "Regex": "^(sshpass [^\\n]*-p[ ]+[^ ]+)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Mount Command With Clear Credentials",
+   "Regex": "^(mount(.cifs)?\\s+[^\\n]*(username=[^, \\n]+[^\\n ]*password=[^, \\n]+|password=[^, \\n]+[^\\n ]*username=[^, \\n]+))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "CIFS Fstab Entry With Clear Credentials",
+   "Regex": "^(cifs\\s+[^\\n]*(username=[^, \\n]+[^\\n ]*password=[^, \\n]+|password=[^, \\n]+[^\\n ]*username=[^, \\n]+))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Amazon Web Services Access Key",
+   "Regex": "^((?<![A-Z0-9])(?:AKIA|ASIA|ABIA|ACCA|A3T[A-Z0-9])[A-Z0-9]{16}(?![A-Z0-9]))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Amazon Web Services IAM Unique Identifier",
+   "Regex": "^((?<![A-Z0-9])(?:AGPA|AIDA|AIPA|ANPA|ANVA|APKA|AROA|ASCA)[A-Z0-9]{17}(?![A-Z0-9]))$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Firebase Realtime Database URL",
+   "Regex": "(?i)^((?:https?:\\/\\/)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.(?:firebaseio\\.com|[a-z0-9-]+\\.firebasedatabase\\.app)\\/?)$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Base64 Encoded Java Serialized Object",
+   "Regex": "^((?<![A-Za-z0-9+\\/])rO0AB[A-Za-z0-9+\\/]{10,}={0,2})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "PHP Serialized Object",
+   "Regex": "^((?<![A-Za-z0-9_])(?:a:[0-9]+:\\{|O:[0-9]+:\"[a-zA-Z_\\\\][a-zA-Z0-9_\\\\]*\":[0-9]+:\\{)(?:(?:i:-?[0-9]+;|s:[0-9]+:\"[^\"\\n]*\";)(?:i:-?[0-9]+;|b:[01];|d:-?(?:[0-9.]+(?:E[+-]?[0-9]+)?|INF|NAN);|N;|s:[0-9]+:\"[^\"\\n]*\";|[rR]:[0-9]+;|E:[0-9]+:\"[^\"\\n]*\";|(?:a:[0-9]+:\\{|O:[0-9]+:\"[a-zA-Z_\\\\][a-zA-Z0-9_\\\\]*\":[0-9]+:\\{)(?:(?:i:-?[0-9]+;|s:[0-9]+:\"[^\"\\n]*\";)(?:i:-?[0-9]+;|b:[01];|d:-?(?:[0-9.]+(?:E[+-]?[0-9]+)?|INF|NAN);|N;|s:[0-9]+:\"[^\"\\n]*\";|[rR]:[0-9]+;|E:[0-9]+:\"[^\"\\n]*\";|(?:a:[0-9]+:\\{|O:[0-9]+:\"[a-zA-Z_\\\\][a-zA-Z0-9_\\\\]*\":[0-9]+:\\{)(?:(?:i:-?[0-9]+;|s:[0-9]+:\"[^\"\\n]*\";)(?:i:-?[0-9]+;|b:[01];|d:-?(?:[0-9.]+(?:E[+-]?[0-9]+)?|INF|NAN);|N;|s:[0-9]+:\"[^\"\\n]*\";|[rR]:[0-9]+;|E:[0-9]+:\"[^\"\\n]*\";))*\\}))*\\}))*\\})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Log4Shell (Log4j JNDI Lookup) Payload",
+   "Regex": "(?i)^(\\$\\{jndi:(?:ldaps?|rmi|dns|iiop|corba|nds|nis|https?):\\/\\/[^\\s{}]+\\})$",
+   "Rarity": 1
+  },
+  {
+   "Name": "Google Cloud Platform API Key",
+   "Regex": "^(AIza[0-9A-Za-z\\-_]{35})$",
+   "Rarity": 0.8
+  },
+  {
+   "Name": "Mailchimp API Key",
+   "Regex": "(?i)^([0-9a-f]{32}-us[0-9]{1,2})$",
+   "Rarity": 0.8
+  },
+  {
+   "Name": "Notion Integration Token",
+   "Regex": "(?i)^((secret_)([a-zA-Z0-9]{43}))$",
+   "Rarity": 0.8
+  },
+  {
+   "Name": "Digital Object Identifier (DOI)",
+   "Regex": "^((?:https?:\\/\\/(?:(?:www\\.)?doi\\.org\\/)|doi:)?(10\\.[1-9][0-9]{3}[0-9]*\\/\\S+[^;,.\\s]))$",
+   "Rarity": 0.7
+  },
+  {
+   "Name": "Bitcoin (₿) Wallet Address",
+   "Regex": "^(([1][a-km-zA-HJ-NP-Z1-9]{25,33})|([3][a-km-zA-HJ-NP-Z1-9]{33})|(bc|tb)1[ac-hj-np-z02-9]{39,59})$",
+   "Rarity": 0.7
+  },
+  {
+   "Name": "ISO 8601 Timestamp",
+   "Regex": "^((?<![0-9])[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:(?:[0-5][0-9]|60)(?:\\.[0-9]+)?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):?[0-5][0-9])?(?![0-9]))$",
+   "Rarity": 0.7
+  },
+  {
+   "Name": "Internet Protocol (IP) Address Version 4 CIDR Block",
+   "Regex": "^((?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/(?:3[0-2]|[12][0-9]|[0-9])(?![0-9]))$",
+   "Rarity": 0.7
+  },
+  {
+   "Name": "EUI-48 Identifier (Ethernet, WiFi, Bluetooth, etc)",
+   "Regex": "^(([0-9A-Fa-f]{2}[:]){5}[0-9A-Fa-f]{2}|([0-9A-Fa-f]{2}[-]){5}[0-9A-Fa-f]{2}|([0-9A-Fa-f]{4}[\\.]){2}[0-9A-Fa-f]{4})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Italian Fiscal Code",
+   "Regex": "^([A-Za-z]{6}[0-9]{2}[ABCDEHLMPSTabcdehlmpst]{1}[0-9]{2}[A-Za-z]{1}[0-9]{3}[A-Za-z]{1})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "United Kingdom (UK) Postcode",
+   "Regex": "^(\\b(?:(?:[A-PR-UWYZ][0-9][0-9]?|[A-PR-UWYZ][A-HK-Y][0-9][0-9]?|[A-PR-UWYZ][0-9][A-HJKPSTUW]|[A-PR-UWYZ][A-HK-Y][0-9][ABEHMNPRVWXY]) [0-9][ABD-HJLNP-UW-Z]{2}|GIR 0AA)\\b)$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "American Social Security Number",
+   "Regex": "^((00[1-9]|0[1-9][0-9]|[1-5][0-9][0-9]|6[0-5][0-9]|66[0-57-9]|6[7-9][0-9]|[78][0-9][0-9])(=|\\+|_|\\#|:|;|\\.|-|\\s){0,3}([1-9][1-9]|0[1-9]|[1-9]0)(=|\\+|_|\\#|:|;|\\.|-|\\s){0,3}(000[1-9]|00[1-9][0-9]|0[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9])(=|\\+|_|\\#|:|;|\\.|-|\\s){0,3}?)$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Bitly Secret Key",
+   "Regex": "^([0-9a-f]{40})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Visual Studio App Center API Token",
+   "Regex": "^([0-9a-f]{40})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "YouTube Channel ID",
+   "Regex": "^(UC[0-9A-Za-z_-]{21}[AQgw]{1})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Discord Bot Token",
+   "Regex": "^((?:N|M|O)[a-zA-Z0-9]{23}\\.[a-zA-Z0-9-_]{6}\\.[a-zA-Z0-9-_]{27})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "UUID",
+   "Regex": "^([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[12345][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Cron Schedule",
+   "Regex": "(?i)^((?=[0-9*])(?<![\\w*/,.-])(?<!\\*[ \\t])(?=[\\w*/,-]+[ \\t]+[\\w*/,-]+[ \\t]+(?:[\\w,/-]+[ \\t]+){0,2}[\\w,/-]*\\*)(?!(?:[0-9]+[ \\t]+\\*[ \\t]+){2}[0-9]+(?![\\w*/,-])|(?:\\*[ \\t]+[0-9]+[ \\t]+){2}\\*(?![\\w*/,-]))(?:\\*|[0-5]?[0-9](?:-[0-5]?[0-9])?)(?:/[0-9]{1,2})?(?:,(?:\\*|[0-5]?[0-9](?:-[0-5]?[0-9])?)(?:/[0-9]{1,2})?)*[ \\t]+(?:\\*|(?:[01]?[0-9]|2[0-3])(?:-(?:[01]?[0-9]|2[0-3]))?)(?:/[0-9]{1,2})?(?:,(?:\\*|(?:[01]?[0-9]|2[0-3])(?:-(?:[01]?[0-9]|2[0-3]))?)(?:/[0-9]{1,2})?)*[ \\t]+(?:\\*|(?:0?[1-9]|[12][0-9]|3[01])(?:-(?:0?[1-9]|[12][0-9]|3[01]))?)(?:/[0-9]{1,2})?(?:,(?:\\*|(?:0?[1-9]|[12][0-9]|3[01])(?:-(?:0?[1-9]|[12][0-9]|3[01]))?)(?:/[0-9]{1,2})?)*[ \\t]+(?:\\*|(?:0?[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:-(?:0?[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))?)(?:/[0-9]{1,2})?(?:,(?:\\*|(?:0?[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:-(?:0?[1-9]|1[0-2]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))?)(?:/[0-9]{1,2})?)*[ \\t]+(?:\\*|(?:[0-7]|sun|mon|tue|wed|thu|fri|sat)(?:-(?:[0-7]|sun|mon|tue|wed|thu|fri|sat))?)(?:/[0-9]{1,2})?(?:,(?:\\*|(?:[0-7]|sun|mon|tue|wed|thu|fri|sat)(?:-(?:[0-7]|sun|mon|tue|wed|thu|fri|sat))?)(?:/[0-9]{1,2})?)*(?=[\\s\"'`<),;|\\]}]|\\.(?!\\S)|\\Z)(?![ \\t]+\\*)(?:[ \\t]+[^\\s][^\\n]*)?)$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "United States Postal Service (UPS) Tracking Number",
+   "Regex": "^(1Z[0-9A-Z]{6}[0-9]{10})$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Tox ID",
+   "Regex": "^((?<![0-9A-Fa-f])[0-9A-Fa-f]{76}(?![0-9A-Fa-f]))$",
+   "Rarity": 0.5
+  },
+  {
+   "Name": "Turkish License Plate Number",
+   "Regex": "^(0[1-9]|[1-7][0-9]|8[01])(([A-Z])(\\d{4,5})|([A-Z]{2})(\\d{3,4})|([A-Z]{3})(\\d{2,3}))$",
+   "Rarity": 0.4
+  },
+  {
+   "Name": "Date of Birth",
+   "Regex": "^([1-9]|[12][0-9]|3[01])(|\\/|\\.|\\-|\\s)?(0[1-9]|1[12])\\2(19[0-9]{2}|200[0-9]|201[0-8])$",
+   "Rarity": 0.4
+  },
+  {
+   "Name": "Monero (XMR) Wallet Address",
+   "Regex": "(?i)^([48][0-9AB][1-9A-HJ-NP-Za-km-z]{93})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "American Express Card Number",
+   "Regex": "^(3[47][0-9]{2}\\s?(?:[0-9]{4}\\s?){2}[0-9]{3})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "BCGlobal Card Number",
+   "Regex": "^((?:6541|6556)[0-9]{12})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Carte Blanche Card Number",
+   "Regex": "^(30[0-5][0-9]{11})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Diners Club Card Number",
+   "Regex": "^(3(?:0[0-5]|[68][0-9])[0-9]\\s?(?:[0-9]{4}\\s?){2}[0-9]{2})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Discover Card Number",
+   "Regex": "^((?:64[4-9][0-9]|65[0-9]{2}|6011)\\s?(?:[0-9]{4}\\s?){3}|622(?:1\\s?2[6-9][0-9]{2}|1\\s?[3-9][0-9]{3}|[2-8]\\s?[0-9]{4}|9\\s?[01][0-9]{3}|9\\s?2[0-5][0-9]{2})\\s?(?:[0-9]{4}\\s?){2})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "MasterCard Number",
+   "Regex": "^((?:5[1-5][0-9]{2}|222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720)\\s?(?:[0-9]{4}\\s?){3})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Maestro Card Number",
+   "Regex": "^((?:5018|5020|5038|5612|5893|6304|6759|676[1-3]|0604|6390)\\s?(?:[0-9]{4}\\s?){3}\\s?(?:[0-9]{3,7})?)$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Visa Card Number",
+   "Regex": "^(4[0-9]{12}(?:[0-9]{3})?|4[0-9]{3}\\s(?:[0-9]{2,4}\\s?){3}(?:[0-9])?)$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Insta Payment Card Number",
+   "Regex": "^(63[7-9][0-9]{13})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "JCB Card Number",
+   "Regex": "^((?:2131|1800|35\\d{3})\\d{11,14})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Korean Local Card Number",
+   "Regex": "^(9[0-9]{15})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Laser Card Number",
+   "Regex": "^((?:6304|6706|6709|6771)[0-9]{12,15})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Solo Card Number",
+   "Regex": "^((?:6334|6767)[0-9]{12}|(?:6334|6767)[0-9]{14}|(?:6334|6767)[0-9]{15})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Switch Card Number",
+   "Regex": "^((?:4903|4905|4911|4936|6333|6759)[0-9]{12}|(?:4903|4905|4911|4936|6333|6759)[0-9]{14}|(?:4903|4905|4911|4936|6333|6759)[0-9]{15}|564182[0-9]{10}|564182[0-9]{12}|564182[0-9]{13}|633110[0-9]{10}|633110[0-9]{12}|633110[0-9]{13})$",
+   "Rarity": 0.3,
+   "Validator": "luhn"
+  },
+  {
+   "Name": "Ethereum (ETH) Wallet Address",
+   "Regex": "(?i)^(0x[a-f0-9]{40})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Slack Token",
+   "Regex": "^(xox[a-zA-Z]-[a-zA-Z0-9-]+)$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Amazon Web Services Organization Identifier",
+   "Regex": "^(o-[a-z0-9]{10,32})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Google API Key",
+   "Regex": "^(AIza[0-9A-Za-z-_]{35})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Google OAuth Token",
+   "Regex": "^(ya29.[0-9A-Za-z-_]+)$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Mailgun API Key",
+   "Regex": "^(key-[0-9a-zA-Z]{32})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Twilio API Key",
+   "Regex": "^(SK[0-9a-fA-F]{32})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Twilio Account SID",
+   "Regex": "^(AC[a-zA-Z0-9_-]{32})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Twilio Application SID",
+   "Regex": "^(AP[a-zA-Z0-9_-]{32})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Google ReCaptcha API Key",
+   "Regex": "^(6L[0-9A-Za-z-_]{38})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Amazon Standard Identification Number (ASIN)",
+   "Regex": "^(B[A-Z0-9]{9})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Facebook App Token",
+   "Regex": "^([0-9]{6,}\\|[A-Za-z0-9\\-]{24,})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "Datadog Client Token",
+   "Regex": "^(pub[a-f0-9]{32})$",
+   "Rarity": 0.3
+  },
+  {
+   "Name": "JSON Web Token (JWT)",
+   "Regex": "(?i)^(eyJ[a-z0-9_=\\-]{14,}\\.e[a-z0-9_=\\-]{1,}\\.[a-z0-9_=\\-]{43,})$",
+   "Rarity": 0.2
+  },
+  {
+   "Name": "Amazon Web Services Secret Access Key",
+   "Regex": "^((?<![A-Za-z0-9\\/+=])[A-Za-z0-9\\/+=]{40}(?![A-Za-z0-9\\/+=]))$",
+   "Rarity": 0.2
+  },
+  {
+   "Name": "Amazon Web Services EC2 Instance ID",
+   "Regex": "^(i-([0-9a-f]{8}|[0-9a-f]{17}))$",
+   "Rarity": 0.2
+  }
+ ]
+}

@@ -9,6 +9,18 @@ Les licences ont été relevées le 5 décembre 2026, dans le fichier de licence
 | Outil | Dépôt | Licence |
 |---|---|---|
 | Holehe | [megadose/holehe](https://github.com/megadose/holehe) | GPL-3.0 |
+| youtube-transcript-api | [jdepoix/youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) | MIT |
+| youtube-comment-downloader | [egbertbouman/youtube-comment-downloader](https://github.com/egbertbouman/youtube-comment-downloader) | MIT |
+| yt-dlp | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense |
+| Photon | [s0md3v/Photon](https://github.com/s0md3v/Photon) | GPL-3.0 |
+| pyWhat (motifs `launcher/pywhat_regex.json`, sans la bibliothèque) | [bee-san/pyWhat](https://github.com/bee-san/pyWhat) | MIT |
+| osgint (catalogue de plugins) | [hippiiee/osgint](https://github.com/hippiiee/osgint) | MIT |
+| gitcolombo (catalogue de plugins) | [soxoj/gitcolombo](https://github.com/soxoj/gitcolombo) | MIT |
+| Masto (catalogue de plugins) | [C3n7ral051nt4g3ncy/Masto](https://github.com/C3n7ral051nt4g3ncy/Masto) | MIT |
+| Prot1ntelligence (catalogue de plugins) | [C3n7ral051nt4g3ncy/Prot1ntelligence](https://github.com/C3n7ral051nt4g3ncy/Prot1ntelligence) | MIT |
+| Instaloader (catalogue de plugins) | [instaloader/instaloader](https://github.com/instaloader/instaloader) | MIT |
+| gallery-dl (catalogue de plugins) | [mikf/gallery-dl](https://github.com/mikf/gallery-dl) | GPL-2.0 |
+| dnstwist (catalogue de plugins) | [elceef/dnstwist](https://github.com/elceef/dnstwist) | Apache-2.0 |
 | GitSint | [N0rz3/GitSint](https://github.com/N0rz3/GitSint) | GPL-3.0 |
 | Blackbird | [p1ngul1n0/blackbird](https://github.com/p1ngul1n0/blackbird) | aucune licence déclarée |
 | user-scanner | [kaifcodec/user-scanner](https://github.com/kaifcodec/user-scanner) | MIT |
@@ -71,6 +83,9 @@ Leurs conditions d'utilisation s'appliquent à chaque requête. Les mentions de 
 | URLScan | <https://urlscan.io/terms/> |
 | AlienVault OTX | <https://otx.alienvault.com/terms> |
 | OpenStreetMap Nominatim (1 requête/s, attribution) | <https://operations.osmfoundation.org/policies/nominatim/> |
+| ipwho.is (gratuit, usage non commercial) | <https://ipwhois.io> |
+| BlockCypher, PeeringDB, Tor Project (Onionoo), dnstwister, Common Crawl, RansomLook, TweetFeed, AIL onion-lookup (CIRCL), Find YouTube Video | usage modéré, conditions de chaque site |
+| API Recherche d'entreprises (data.gouv.fr) | <https://recherche-entreprises.api.gouv.fr> |
 | crt.sh, RDAP, Wayback Machine, DNS Cloudflare | usage modéré |
 
 Les modèles d'IA téléchargés par la page « IA locale » ont leur propre licence, affichée sur leur page Ollama.
