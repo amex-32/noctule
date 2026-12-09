@@ -106,7 +106,7 @@ assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
 assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech', 'typosquat',
-                                     'commoncrawl', 'ransomlook', 'tweetfeed']
+                                     'commoncrawl', 'ransomlook', 'tweetfeed', 'analytics']
 assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock', 'accounts']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
@@ -605,3 +605,39 @@ assert [(x['kind'], x['value']) for x in r] == [('organisation', 'EXEMPLE SAS'),
 assert 'SIREN 123456789' in r[0]['detail'] and 'cessée' in r[0]['detail'] and not any('1970' in x['detail'] for x in r)
 assert 'entreprise' in modules_for('Exemple SAS') and 'entreprise' in modules_for('michelin')
 print('OK - modules YouTube archivé et entreprises FR')
+
+
+# --- identifiants Google Analytics / AdSense : page actuelle + archives Wayback, réseau simulé ---
+def fake_ga(url, headers):
+    if url == 'https://ex.fr/':
+        return ({}, b'<script>gtag("config","G-ABCD123456");</script> pub-1234567890123456')
+    if 'cdx/search' in url:
+        assert 'url=ex.fr' in url
+        return json.dumps([['timestamp']] + [[f'20{y:02d}0101000000'] for y in range(10, 25)]).encode()
+    if '/web/2010' in url:
+        return b"_gaq.push(['_setAccount', 'UA-1234567-1']); GTM-ABC123"
+    if '/web/' in url:
+        assert 'id_/https://ex.fr/' in url
+        return b'<html>G-ABCD123456</html>'
+    raise AssertionError(url)
+
+
+r = run('analytics', 'ex.fr', None, fake_ga)
+ids = {x['value']: x['detail'] for x in r if x['kind'] == 'identifiant'}
+assert set(ids) == {'G-ABCD123456', 'pub-1234567890123456', 'UA-1234567-1', 'GTM-ABC123'}, ids
+assert 'page actuelle' in ids['G-ABCD123456'] and 'archive 2024' in ids['G-ABCD123456'] and 'AdSense' in ids['pub-1234567890123456']
+assert 'archive 2010' in ids['UA-1234567-1'] and 'Tag Manager' in ids['GTM-ABC123']
+assert r[-1]['value'] == 'https://builtwith.com/relationships/ex.fr'
+calls = []
+run('analytics', 'ex.fr', None, lambda u, h: calls.append(u) or fake_ga(u, h))
+assert sum('/web/' in u for u in calls) == enrich.ANALYTICS_SNAPS  # archives réparties, pas les 15
+
+
+def down(url, headers):
+    raise urllib.error.URLError('hors ligne')
+
+
+err(lambda: run('analytics', 'ex.fr', None, down))  # site et archives injoignables : erreur claire
+assert run('analytics', 'ex.fr', None, lambda u, h: b'[]' if 'cdx' in u else b'<html></html>') == []
+assert 'analytics' not in modules_for('abc.onion') and enrich.service_of('analytics', 'ex.fr') == 'ex.fr + web.archive.org'
+print('OK - module identifiants Analytics')

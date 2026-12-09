@@ -1,6 +1,8 @@
 """yt_tools : sous-titres et commentaires YouTube avec de faux clients (aucun réseau, bibliothèques non requises)."""
 import contextlib
 import io
+import json
+import os
 from types import SimpleNamespace as NS
 
 import osint_launcher as L
@@ -61,9 +63,25 @@ assert "@jean · il y a 2 ans · 12 j'aime · ♥ auteur" in out and 'super vid�
 assert '    ↳ @anne' in out and '3 commentaire(s), 2 auteur(s)' in out, out
 assert '@jean : https://www.youtube.com/channel/UC1' in out and out.count('channel/UC1') == 1
 
+# chat d'un direct terminé : lignes live_chat.json (format yt-dlp)
+def msg(ts, name, ch, *runs):
+    return json.dumps({'replayChatItemAction': {'actions': [{'addChatItemAction': {'item': {
+        'liveChatTextMessageRenderer': {'message': {'runs': list(runs)}, 'authorName': {'simpleText': name},
+                                        'authorExternalChannelId': ch, 'timestampText': {'simpleText': ts}}}}}]}})
+
+
+lines = [msg('0:01', '@jean', 'UC1', {'text': 'salut '}, {'emoji': {'shortcuts': [':wave:']}}),
+         'pas du json', json.dumps({'replayChatItemAction': {'actions': [{'addChatItemAction': {'item': {
+             'liveChatPaidMessageRenderer': {}}}}]}}),
+         msg('1:02', '@anne', 'UC2', {'text': 'ok'}), msg('1:03', '@jean', 'UC1', {'text': 'encore'})]
+out = run(Y.chat, 'https://youtu.be/dQw4w9WgXcQ', lines)
+assert '[0:01] @jean : salut :wave:' in out and '[1:02] @anne : ok' in out, out
+assert '3 message(s), 2 auteur(s)' in out and out.index('@jean (2) : https://www.youtube.com/channel/UC1') < out.index('@anne (1)')
+assert 'Pas de chat' in run(Y.chat, 'https://youtu.be/dQw4w9WgXcQ', [])
+
 # outils de la section Vidéo : saisie « lien YouTube », commande vers yt_tools, installables
 vid = [t for t in L.TOOLS if t['cat'] == 'Vidéo' and not t.get('all')]
-assert [t['name'] for t in vid] == ['Sous-titres YouTube', 'Commentaires YouTube']
+assert [t['name'] for t in vid] == ['Sous-titres YouTube', 'Commentaires YouTube', 'Chat de direct YouTube']
 args, cwd, target, _ = L.build_command(vid[0], 'https://youtu.be/dQw4w9WgXcQ?t=4')
 assert args[1:] == [L.YT_TOOLS, 'transcript', 'https://youtu.be/dQw4w9WgXcQ?t=4'] and cwd.endswith('youtube-transcript-api')
 for bad in ('https://example.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ;calc', '-https://youtu.be/x'):
@@ -73,4 +91,9 @@ for bad in ('https://example.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9W
     except ValueError:
         pass
 assert {t['folder'] for t in vid} <= L.installer_folders()
+# Photon : scan actif (confirmation), résultats dans le dossier de la cible
+ph = next(t for t in L.TOOLS if t['name'] == 'Photon')
+args = L.build_command(ph, 'example.com')[0]
+assert ph['active'] and 'https://example.com' in args and args[-1].endswith(os.path.join('example.com', 'photon'))
+assert '--wayback' not in args and 'Photon' in L.installer_folders()
 print('OK - YouTube (sous-titres, commentaires, section Vidéo)')

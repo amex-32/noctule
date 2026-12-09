@@ -186,6 +186,11 @@ TOOLS = [
     {'name': 'xurlfind3r', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'xurlfind3r',
      'desc': "Liste les URLs connues d'un domaine. Peut être énorme sur un gros site (texte complet à côté du PDF).",
      'cmd': [os.path.join('bin', 'xurlfind3r' + EXE), '-d', '{target}', '-m']},
+    {'name': 'Photon', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'Photon',
+     'desc': "Parcourt le site (2 niveaux) : liens, emails, comptes sociaux, fichiers, "
+             "scripts, clés d'API exposées. Contacte directement le site. Résultats dans le dossier Reports de la cible.",
+     # sans --wayback ni --dns : plantent si archive.org répond mal, et le service DNS (spyse.com) a fermé
+     'cmd': ['python', '-W', 'ignore', 'photon.py', '-u', 'https://{target}', '-l', '2', '-t', '10', '--keys', '-o', os.path.join('{outdir}', 'photon')], 'active': True},
     {'name': 'robofinder', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'robofinder',
      'desc': "Anciens fichiers robots.txt d'un domaine via Archive.org (chemins cachés).",
      'cmd': ['python', '-m', 'robofinder', '-u', 'https://{target}', '-s']},
@@ -251,6 +256,9 @@ TOOLS = [
     {'name': 'Commentaires YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'youtube-comment-downloader',
      'desc': "Les 500 commentaires les plus populaires : auteur, date, j'aime, et le lien de la chaîne de chaque auteur.",
      'cmd': ['python', YT_TOOLS, 'comments', '{target}']},
+    {'name': 'Chat de direct YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'yt-dlp',
+     'desc': "Messages du chat d'un direct terminé, horodatés, et les auteurs les plus actifs avec le lien de leur chaîne.",
+     'cmd': ['python', YT_TOOLS, 'chat', '{target}']},
     {'name': 'instagrapi', 'cat': 'Bibliothèques', 'folder': 'instagrapi',
      'desc': "Bibliothèque Python pour Instagram, à utiliser dans vos scripts. Désactivée par défaut : "
              "collecte contraire aux CGU de Meta."},
