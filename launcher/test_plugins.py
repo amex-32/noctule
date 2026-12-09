@@ -270,6 +270,8 @@ finally:
 assert not pl.is_enabled({}, 'Toutatis') and pl.is_enabled({'Toutatis': {'enabled': True}}, 'Toutatis')
 assert pl.is_enabled({}, 'twint') and pl.is_enabled({}, 'Holehe')
 assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Photon', 'Nmap']  # confirmation avant chaque scan actif
+active = {t['name'] for t in ol.TOOLS if t.get('active')}
+assert not any(active & set(t['all']) for t in ol.TOOLS if t.get('all'))  # jamais lancés en série sans confirmation
 # « Ajouter depuis GitHub » : manifeste git construit depuis le formulaire, validé
 m = pl.manifest_from_repo('https://github.com/Exemple/Mon.Outil.git/', '', 'Email', 'email',
                           'python main.py --mail "{target}" -o {outdir}', INPUTS, 'Desc')

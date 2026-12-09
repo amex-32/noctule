@@ -277,8 +277,9 @@ def _add_run_all_entries():
     """Ajoute en tête de chaque usage une entrée « ★ Tous les outils » par type de saisie (2 outils ou plus)."""
     groups = {}
     for t in TOOLS:
-        # exclus : ngrok (ne se termine pas), outils à plusieurs saisies ou qui demandent un cookie
-        if (t.get('cmd') and not t.get('extra') and t['name'] != 'ngrok'
+        # exclus : ngrok (ne se termine pas), outils à plusieurs saisies ou qui demandent un cookie,
+        # scans actifs (Photon, Nmap : confirmation à chaque lancement, jamais dans une série)
+        if (t.get('cmd') and not t.get('extra') and t['name'] != 'ngrok' and not t.get('active')
                 and not any('{ig_session}' in p for p in t['cmd'])):
             groups.setdefault((t['cat'], t['input']), []).append(t['name'])
     for (cat, kind), names in reversed(list(groups.items())):
