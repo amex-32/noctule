@@ -12,7 +12,7 @@ Objet `app` (fenêtre principale, `osint_launcher.App`) :
 | `app.db` | `store.Store` (investigations, events, results, reports, entities, links ; voir `store.py`) |
 | `app.active` | id de l'investigation active, ou `None` |
 | `app.set_active(inv_id)` | change l'investigation active (en-tête et pages rafraîchis) |
-| `app.show(name)` | affiche une page : `dashboard`, `investigations`, `search`, `graph`, `enrich`, `tools`, `reports`, `localai`, `assistant`, `settings` |
+| `app.show(name)` | affiche une page : `dashboard`, `investigations`, `search`, `graph`, `enrich`, `file`, `tools`, `reports`, `localai`, `assistant`, `settings` |
 | `app.search_category(cat)` | ouvre la page Recherche sur une catégorie de `CATEGORIES` |
 | `app.ui(fn, *args)` | exécute `fn(*args)` sur le fil Tk (sûr depuis un autre fil) |
 | `app.notify(text, level='info')` | bandeau non bloquant (`info`, `ok`, `error`), fil Tk seulement (sinon `app.ui(app.notify, ...)`) ; facultatif pour les pages (`pages._notify`) |

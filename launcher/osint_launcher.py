@@ -22,6 +22,7 @@ from tkinter import ttk, messagebox
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import enrich  # noqa: E402
+import identify  # noqa: E402
 import name_search as ns  # noqa: E402
 import plugins  # noqa: E402
 import report_runner as rr  # noqa: E402
@@ -97,14 +98,19 @@ INPUTS = {
               tr("Un ou plusieurs mots à chercher sur le dark web.")),
     'url': (tr('URL'), 'http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion', r"https?://[A-Za-z0-9.\-]+(?::\d+)?(?:/[\w./\-?=&%~+]*)?",
             tr("Adresse complète avec http:// (.onion ou site classique).")),
+    'video': (tr('Lien YouTube'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+              r"https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[\w.%\-]+=[\w.%\-]*&)*v=|shorts/|embed/|live/)|youtu\.be/)"
+              r"[\w\-]{11}(?:[?&][\w.%\-]+=[\w.%\-]*)*",
+              tr("Lien d'une vidéo YouTube (youtube.com/watch?v=..., youtu.be/..., /shorts/...).")),
 }
 
 CATEGORIES = ['Email', 'Pseudo', 'Nom / Prénom','Réseaux sociaux', 'Téléphone', 'Domaine / Web', 'Réseau',
-              'Dark web', 'Bibliothèques']
+              'Vidéo', 'Dark web', 'Bibliothèques']
 
 # Outils sans __main__ : appel de leur fonction main avec les arguments passés après le code
 HOLEHE = 'import sys; from holehe.core import main; sys.argv[0] = "holehe"; main()'
 TOUTATIS = 'import sys; from toutatis.core import main; sys.argv[0] = "toutatis"; main()'
+YT_TOOLS = os.path.join(HERE, 'yt_tools.py')  # sous-titres et commentaires YouTube, sortie lisible
 ONIONSEARCH = 'import sys; from onionsearch.core import scrape; sys.argv[0] = "onionsearch"; scrape()'
 
 # input : saisie principale ({target}) ; extra : saisies suivantes ({target2}, {target3})
@@ -181,6 +187,11 @@ TOOLS = [
     {'name': 'xurlfind3r', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'xurlfind3r',
      'desc': "Liste les URLs connues d'un domaine. Peut être énorme sur un gros site (texte complet à côté du PDF).",
      'cmd': [os.path.join('bin', 'xurlfind3r' + EXE), '-d', '{target}', '-m']},
+    {'name': 'Photon', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'Photon',
+     'desc': "Parcourt le site (2 niveaux) : liens, emails, comptes sociaux, fichiers, "
+             "scripts, clés d'API exposées. Contacte directement le site. Résultats dans le dossier Reports de la cible.",
+     # sans --wayback ni --dns : plantent si archive.org répond mal, et le service DNS (spyse.com) a fermé
+     'cmd': ['python', '-W', 'ignore', 'photon.py', '-u', 'https://{target}', '-l', '2', '-t', '10', '--keys', '-o', os.path.join('{outdir}', 'photon')], 'active': True},
     {'name': 'robofinder', 'cat': 'Domaine / Web', 'input': 'domain', 'folder': 'robofinder',
      'desc': "Anciens fichiers robots.txt d'un domaine via Archive.org (chemins cachés).",
      'cmd': ['python', '-m', 'robofinder', '-u', 'https://{target}', '-s']},
@@ -240,6 +251,15 @@ TOOLS = [
      'desc': "Code du moteur de recherche Ahmia (site Django). Utilisable en ligne : ahmia.fi."},
     {'name': 'deepdarkCTI', 'cat': 'Dark web', 'folder': 'DarkWeb/deepdarkCTI',
      'desc': "Listes de sources (forums, marchés, canaux Telegram...) en fichiers Markdown."},
+    {'name': 'Sous-titres YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'youtube-transcript-api',
+     'desc': "Texte complet de la vidéo, horodaté (sous-titres manuels ou automatiques ; français ou anglais d'abord).",
+     'cmd': ['python', YT_TOOLS, 'transcript', '{target}']},
+    {'name': 'Commentaires YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'youtube-comment-downloader',
+     'desc': "Les 500 commentaires les plus populaires : auteur, date, j'aime, et le lien de la chaîne de chaque auteur.",
+     'cmd': ['python', YT_TOOLS, 'comments', '{target}']},
+    {'name': 'Chat de direct YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'yt-dlp',
+     'desc': "Messages du chat d'un direct terminé, horodatés, et les auteurs les plus actifs avec le lien de leur chaîne.",
+     'cmd': ['python', YT_TOOLS, 'chat', '{target}']},
     {'name': 'instagrapi', 'cat': 'Bibliothèques', 'folder': 'instagrapi',
      'desc': "Bibliothèque Python pour Instagram, à utiliser dans vos scripts. Désactivée par défaut : "
              "collecte contraire aux CGU de Meta."},
@@ -258,8 +278,9 @@ def _add_run_all_entries():
     """Ajoute en tête de chaque usage une entrée « ★ Tous les outils » par type de saisie (2 outils ou plus)."""
     groups = {}
     for t in TOOLS:
-        # exclus : ngrok (ne se termine pas), outils à plusieurs saisies ou qui demandent un cookie
-        if (t.get('cmd') and not t.get('extra') and t['name'] != 'ngrok'
+        # exclus : ngrok (ne se termine pas), outils à plusieurs saisies ou qui demandent un cookie,
+        # scans actifs (Photon, Nmap : confirmation à chaque lancement, jamais dans une série)
+        if (t.get('cmd') and not t.get('extra') and t['name'] != 'ngrok' and not t.get('active')
                 and not any('{ig_session}' in p for p in t['cmd'])):
             groups.setdefault((t['cat'], t['input']), []).append(t['name'])
     for (cat, kind), names in reversed(list(groups.items())):
@@ -316,14 +337,25 @@ def tool_inputs(tool):
 
 # recherche rapide : type détecté par enrich.kind_of -> saisies d'outils acceptées, dans l'ordre de préférence
 KIND_INPUTS = {'email': ('email',), 'phone': ('phone',), 'domain': ('domain', 'host'), 'ip': ('host',),
-               'url': ('url',), 'username': ('pseudo', 'query'), 'address': ('name', 'query')}
+               'url': ('video', 'url'), 'username': ('pseudo', 'query'), 'address': ('name', 'query')}
+
+
+def _accepts(kind, text):
+    try:
+        normalize_target(kind, text)
+        return True
+    except ValueError:
+        return False
 
 
 def tools_for(text, tools):
     """(type détecté, outils dont l'unique saisie accepte ce texte), triés par saisie préférée."""
     kind = enrich.kind_of(text)
     kinds = KIND_INPUTS.get(kind, ())
-    found = [t for t in tools if len(tool_inputs(t)) == 1 and t['input'] in kinds]
+    if kind in ('username', 'address') and identify.identify(text):
+        # clé, jeton, IBAN, carte... : les outils pseudo / nom n'ont pas de sens et enverraient le texte à des sites
+        return kind, []
+    found = [t for t in tools if len(tool_inputs(t)) == 1 and t['input'] in kinds and _accepts(t['input'], text)]
     return kind, sorted(found, key=lambda t: kinds.index(t['input']))
 
 
@@ -732,13 +764,13 @@ def open_console(args, cwd):
 # menu latéral : (page, libellé) ; 'cat:X' ouvre la Recherche sur la catégorie X ; None = séparateur
 NAV = [('dashboard', tr('Tableau de bord')), ('investigations', tr('Investigations')), ('graph', tr("Graphe d'entités")),
        ('search', tr('Recherche')), (None, tr('Renseignement')), ('cat:Email', tr('Email')), ('cat:Téléphone', tr('Téléphone')),
-       ('cat:Domaine / Web', tr('Domaine / Web')), ('cat:Réseau', tr('IP / Réseau')), ('cat:Dark web', tr('Dark web')),
-       (None, tr('Analyse')), ('enrich', tr('Enrichissement')), ('tools', tr('Outils')), ('reports', tr('Rapports')),
+       ('cat:Domaine / Web', tr('Domaine / Web')), ('cat:Réseau', tr('IP / Réseau')), ('cat:Vidéo', tr('Vidéo')), ('cat:Dark web', tr('Dark web')),
+       (None, tr('Analyse')), ('enrich', tr('Enrichissement')), ('file', tr('Fichier / image')), ('tools', tr('Outils')), ('reports', tr('Rapports')),
        ('localai', tr('IA locale')), ('assistant', tr('Assistant IA')), ('settings', tr('Paramètres'))]
 # page -> (module, classe), créées au premier affichage
 PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'InvestigationsPage'),
          'reports': ('pages', 'ReportsPage'), 'settings': ('pages', 'SettingsPage'), 'graph': ('graph', 'GraphPage'),
-         'enrich': ('intel', 'EnrichPage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage'),
+         'enrich': ('intel', 'EnrichPage'), 'file': ('intel', 'FilePage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage'),
          'localai': ('localai_page', 'LocalAIPage')}
 
 
@@ -1027,7 +1059,12 @@ class App(tk.Tk):
         if not text:
             return
         kind, found = self._quick_tools(text)
-        if found:
+        ids = identify.identify(text)
+        if ids and not found:
+            msg = tr('Reconnu : {v}. Aucun outil pour ce format (rien n\'est envoyé).', v=', '.join(ids))
+        elif found and ids:
+            msg = tr('Reconnu : {v} ; {n} outil(s)', v=', '.join(ids), n=len(found))
+        elif found:
             msg = tr('Type détecté : {v} ; {n} outil(s)', v=enrich.kind_label(kind), n=len(found))
         elif KIND_INPUTS.get(kind):
             msg = tr('Type détecté : {v} ; aucun outil activé', v=enrich.kind_label(kind))

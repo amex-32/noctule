@@ -77,7 +77,8 @@ Un plugin devient un outil de la page Recherche seulement s'il est **valide, app
 
 - **Ajouter un plugin…** : choisis un fichier `.json`. Il est validé puis copié dans `plugins/<id>.json`, non approuvé.
   Si l'`id` existe déjà, Noctule demande confirmation avant de remplacer (nouvelle approbation nécessaire).
-- **Catalogue…** : liste `plugins/catalog.json` (livré, entrées marquées « exemple »). « Ajouter » écrit le manifeste,
+- **Catalogue…** : liste `plugins/catalog.json` (livré : osgint, gitcolombo, Masto, Prot1ntelligence, Instaloader, gallery-dl,
+  dnstwist, et Socialscan marqué « exemple » ; versions fixées, essayées le 2026-12-09). « Ajouter » écrit le manifeste,
   non approuvé, sans rien télécharger ni lancer.
 - Catalogue distant : renseigne `catalog_url` dans la section `[plugins]` de `config.ini` (Paramètres), puis
   « Télécharger le catalogue distant… » (confirmation avec l'adresse). Seules les adresses https sur

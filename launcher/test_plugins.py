@@ -196,7 +196,14 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # catalogue : local livré valide (exemple marqué), entrées invalides ignorées, écriture non approuvée
     shipped = pl.local_catalog(INPUTS)
-    assert shipped and all(e['example'] for e in shipped) and all(not pl.validate(e['manifest'], INPUTS) for e in shipped)
+    assert shipped and all(not pl.validate(e['manifest'], INPUTS) for e in shipped)
+    assert [e['manifest']['id'] for e in shipped if e['example']] == ['socialscan']
+    assert all(e['manifest'].get('install', {}).get('pip', '==').count('==') == 1 for e in shipped)  # versions figées
+    # cible toujours passée en argument séparé, jamais collée dans du code « python -c »
+    for e in shipped:
+        cmd = e['manifest']['cmd']
+        if '-c' in cmd:
+            assert '{target}' not in cmd[cmd.index('-c') + 1] and cmd[-1] == '{target}', e['manifest']['id']
     cat = pl.parse_catalog({'plugins': [{'manifest': GOOD}, {'manifest': dict(GOOD, cmd=[])}, 5, {}]}, INPUTS)
     assert len(cat) == 1 and cat[0]['example'] is False
     assert pl.parse_catalog([], INPUTS) == [] and pl.parse_catalog({'plugins': 3}, INPUTS) == []
@@ -262,7 +269,9 @@ finally:
 # outils Instagram : désactivés tant que l'utilisateur ne les active pas
 assert not pl.is_enabled({}, 'Toutatis') and pl.is_enabled({'Toutatis': {'enabled': True}}, 'Toutatis')
 assert pl.is_enabled({}, 'twint') and pl.is_enabled({}, 'Holehe')
-assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Nmap']  # confirmation avant chaque scan actif
+assert [t['name'] for t in ol.TOOLS if t.get('active')] == ['Photon', 'Nmap']  # confirmation avant chaque scan actif
+active = {t['name'] for t in ol.TOOLS if t.get('active')}
+assert not any(active & set(t['all']) for t in ol.TOOLS if t.get('all'))  # jamais lancés en série sans confirmation
 # « Ajouter depuis GitHub » : manifeste git construit depuis le formulaire, validé
 m = pl.manifest_from_repo('https://github.com/Exemple/Mon.Outil.git/', '', 'Email', 'email',
                           'python main.py --mail "{target}" -o {outdir}', INPUTS, 'Desc')
