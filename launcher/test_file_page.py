@@ -77,6 +77,14 @@ assert 'Pixel 9' in rows and '48.858333,2.294444' in rows, rows
 assert '2' in page.status.cget('text') and page.map_btn.winfo_manager() == 'pack'
 page.open_map()
 assert OPENED[-1].startswith('https://www.openstreetmap.org/?mlat=48.858333&mlon=2.294444'), OPENED
+# « Cartes et satellites » : page Enrichissement lancée sur les coordonnées (module liens, sans requête)
+assert page.geo_btn.winfo_manager() == 'pack'
+shown, enr = [], type('E', (), {'analysed': 0})()
+enr.var = __import__('tkinter').StringVar(root)
+enr.analyse = lambda: setattr(enr, 'analysed', enr.analysed + 1)
+app.show, app.pages = shown.append, {'enrich': enr}
+page.open_geo()
+assert shown == ['enrich'] and enr.var.get() == '48.858333, 2.294444' and enr.analysed == 1
 page.add()
 inv = app.active
 assert app.asked == ['vacances.jpg'] and str(page.add_btn.cget('state')) == 'disabled'
@@ -89,7 +97,7 @@ assert any(e['kind'] == 'fichier' for e in db.events(inv))
 clean = os.path.join(tmp.name, 'propre.png')
 Image.new('RGB', (4, 4)).save(clean)
 load(clean)
-assert page.map_btn.winfo_manager() == '' and 'Aucune' in page.status.cget('text')
+assert page.map_btn.winfo_manager() == page.geo_btn.winfo_manager() == '' and 'Aucune' in page.status.cget('text')
 page.add()
 assert app.asked == ['vacances.jpg'] and ('fichier', 'propre.png') in {(e['kind'], e['value']) for e in db.entities(inv)}
 bad = os.path.join(tmp.name, 'casse.jpg')

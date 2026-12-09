@@ -873,4 +873,5 @@ EN = {
     "Messages du chat d'un direct terminé, horodatés, et les auteurs les plus actifs avec le lien de leur chaîne.": 'Chat messages of a finished live stream, timestamped, and the most active authors with their channel link.',
     "Reconnu : {v}. Aucun outil pour ce format (rien n'est envoyé).": 'Recognised: {v}. No tool for this format (nothing is sent).',
     'Reconnu : {v} ; {n} outil(s)': 'Recognised: {v}; {n} tool(s)',
+    'Cartes et satellites': 'Maps and satellites',
 }
