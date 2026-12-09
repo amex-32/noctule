@@ -41,7 +41,9 @@ Chaque outil et service garde sa propre licence et ses propres conditions d'util
 | OpenStreetMap Nominatim | Au plus 1 requête par seconde, User-Agent identifiant, attribution « © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) ». |
 | URLScan | Noctule fait seulement des **recherches**, sans soumettre de scan public. |
 | LeakCheck, Hudson Rock, h8mail | Seuls le nom des fuites et l'existence d'une fuite sont affichés. Ne republiez jamais de données de fuite. Conditions : [LeakCheck](https://leakcheck.io/tos), [Hudson Rock](https://www.hudsonrock.com/tos). |
-| crt.sh, RDAP, Wayback | Usage modéré, respect des limites de débit. |
+| crt.sh, RDAP, Wayback, BlockCypher, PeeringDB, Onionoo, dnstwister, Common Crawl, ipwho.is | Usage modéré, respect des limites de débit. |
+| RansomLook, TweetFeed, AIL onion-lookup | Signalements publics, **non vérifiés** : un domaine cité n'est pas une preuve. À confirmer avant toute conclusion. |
+| Recherche d'entreprises (registre français) | Données publiques. Noctule n'affiche que le nom et le rôle des dirigeants, jamais leur date de naissance. |
 
 ## Attributions
 
