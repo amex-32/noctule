@@ -105,7 +105,8 @@ def err(fn):
 assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('::1') == 'ip'
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
-assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech']
+assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech', 'typosquat',
+                                     'commoncrawl', 'ransomlook', 'tweetfeed', 'analytics', 'liens']
 assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock', 'accounts']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
@@ -185,8 +186,9 @@ assert run('phone', '06 12 34 56 78')[0]['value'] == '+33612345678'
 assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' and kind_of('a') == 'address'
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') == 'phone' and kind_of('06 12 34 56 78') == 'phone' and kind_of('fe80::1%eth0') != 'ip'
-assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock'] and modules_for('+33612345678') == ['phone']
-assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb']
+assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock', 'entreprise'] and modules_for('+33612345678') == ['phone']
+assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb', 'ipwhois', 'peeringdb',
+                                   'torrelay', 'tweetfeed', 'liens']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
 DNS13 = {
@@ -440,3 +442,252 @@ assert pv == ['Example.com', '93.184.216.34', 'jdoe42'], pv
 assert enrich.pivots([F('ip', '10.0.0.%d' % i) for i in range(9)], 'x.com') == ['10.0.0.%d' % i for i in range(5)]
 assert enrich.pivots([F('domaine', 'x.com')], 'x.com') == []
 print('OK - pivots')
+
+# crypto : détection (somme de contrôle Base58Check), solde BlockCypher
+BTC, ETH = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe'
+assert kind_of(BTC) == 'crypto' and kind_of('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy') == 'crypto'
+assert kind_of(ETH) == 'crypto' and kind_of('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq') == 'crypto'
+assert kind_of(BTC[:-1] + 'b') == 'username'  # somme de contrôle fausse : pas une adresse
+assert kind_of('0x1234') != 'crypto' and modules_for(BTC) == ['crypto', 'liens']
+
+
+def fake_crypto(url, headers):
+    if '/btc/main/addrs/1A1zP' in url:
+        return json.dumps({'final_balance': 10780157894, 'total_received': 10780157894, 'total_sent': 0,
+                           'final_n_tx': 67827}).encode()
+    if '/eth/main/addrs/' in url:
+        return json.dumps({'final_balance': 4774557507143609233781, 'total_received': 10 ** 18, 'total_sent': 0,
+                           'final_n_tx': 3}).encode()
+    if '/btc/main/addrs/' in url:
+        return json.dumps({'final_balance': 0, 'final_n_tx': 0}).encode()
+    raise AssertionError(url)
+
+
+r = run('crypto', BTC, None, fake_crypto)
+assert r[0]['value'] == '107.80157894 BTC' and '67827 transaction' in r[0]['detail'] and set(r[0]) == FIELDS, r
+r = run('crypto', ETH, None, fake_crypto)
+assert r[0]['value'] == '4774.557507143609233781 ETH' and 'reçu au total 1 ETH' in r[0]['detail'], r
+assert run('crypto', '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy', None, fake_crypto) == []  # jamais utilisée
+assert 'ne s\'applique pas' in err(lambda: run('crypto', 'jdoe42', None, fake_crypto))
+print('OK - crypto')
+
+# IP : ipwho.is, PeeringDB (ASN via Team Cymru), relais Tor (Onionoo, IP exacte seulement)
+def fake_ip(url, headers):
+    if 'ipwho.is/10.' in url:
+        return b'{"success": false, "message": "Reserved range"}'
+    if 'ipwho.is' in url:
+        return json.dumps({'success': True, 'city': 'Paris', 'country': 'France', 'latitude': 48.8, 'longitude': 2.3,
+                           'connection': {'asn': 64500, 'isp': 'FAI X', 'org': 'FAI X', 'domain': 'fai.example'}}).encode()
+    if 'origin.asn.cymru.com' in url:
+        return json.dumps({'Answer': [{'type': 16, 'data': '"64500 | 203.0.113.0/24 | FR | ripe | 2001-01-01"'}]}).encode()
+    if 'asn.cymru.com' in url:
+        return json.dumps({'Answer': []}).encode()
+    if 'peeringdb.com/api/net?asn=64500' in url:
+        return json.dumps({'data': [{'name': 'Opérateur X', 'info_type': 'NSP', 'info_scope': 'Europe',
+                                     'website': 'javascript:alert(1)'}]}).encode()
+    if 'onionoo.torproject.org' in url:
+        assert 'search=203.0.113.5' in url or 'search=%5B2001%3Adb8%3A%3A5%5D' in url, url
+        return json.dumps({'relays': [
+            {'nickname': 'proche', 'or_addresses': ['203.0.113.50:9001'], 'flags': ['Running']},
+            {'nickname': 'exact', 'or_addresses': ['203.0.113.5:9001', '[2001:db8::5]:9001'], 'running': True,
+             'first_seen': '2024-01-01 00:00:00', 'last_seen': '2026-12-01 00:00:00', 'flags': ['Exit', 'Running']}]}).encode()
+    raise AssertionError(url)
+
+
+r = run('ipwhois', '203.0.113.5', None, fake_ip)
+assert [x['kind'] for x in r] == ['adresse', 'coordonnées', 'organisation', 'asn', 'domaine'], r  # org == isp : pas de doublon
+assert run('ipwhois', '10.0.0.1', None, fake_ip) == []
+r = run('peeringdb', '203.0.113.5', None, fake_ip)
+assert [x['value'] for x in r] == ['Opérateur X'] and 'AS64500' in r[0]['detail'], r  # lien javascript: écarté
+r = run('torrelay', '203.0.113.5', None, fake_ip)
+assert [x['value'] for x in r] == ['relais Tor exact'] and r[0]['relation'] == 'nœud de sortie Tor', r
+assert [x['value'] for x in run('torrelay', '2001:db8::5', None, fake_ip)] == ['relais Tor exact']
+assert {'ipwhois', 'peeringdb', 'torrelay'} <= set(modules_for('203.0.113.5'))
+print('OK - modules IP (ipwho.is, PeeringDB, Tor)')
+
+# Domaine : typosquatting, Common Crawl, RansomLook, TweetFeed ; .onion : AIL
+CC_API = 'https://index.commoncrawl.org/CC-MAIN-2026-47-index'
+cc_calls = []
+
+
+def fake_dom(url, headers):
+    if 'dnstwister.report/api/fuzz/' + 'example.com'.encode().hex() in url:
+        return json.dumps({'fuzzy_domains': [
+            {'domain': 'example.com', 'fuzzer': 'Original'}, {'domain': 'exampel.com', 'fuzzer': 'Transposition'},
+            {'domain': 'exanple.com', 'fuzzer': 'Bitsquatting'}, {'domain': 'example.net', 'fuzzer': 'Common TLDs'},
+            {'domain': 'exam ple.com', 'fuzzer': 'Various'}, {'domain': 'libre.com'}]}).encode()
+    if 'cloudflare-dns.com' in url:
+        hit = any(f'name={d}&' in url for d in ('exampel.com', 'exanple.com', 'example.net'))
+        return json.dumps({'Answer': [{'type': 1, 'data': '203.0.113.7'}] if hit else []}).encode()
+    if url.endswith('collinfo.json'):
+        return json.dumps([{'id': 'CC-MAIN-2026-47', 'cdx-api': CC_API}]).encode()
+    if url.startswith(CC_API):
+        cc_calls.append(url)
+        if 'vide.org' in url:
+            raise http(404)
+        if 'lent.org' in url and len(cc_calls) == 1:
+            raise http(504)
+        return (b'{"url": "https://example.com/", "timestamp": "20261106154953", "status": "200"}\n'
+                b'{"url": "https://example.com/", "timestamp": "20261107000000", "status": "200"}\n'
+                b'{"url": "javascript:alert(1)"}\nnot json\n')
+    if 'ransomlook.io/api/search' in url:
+        return json.dumps({'posts': [
+            {'post_title': 'Example Corp', 'description': 'example.com Revenue $1M', 'discovered': '2026-10-11 00:00',
+             'group_name': 'grp'},
+            {'post_title': 'Autre', 'description': 'clients : Example, example.com, ...', 'group_name': 'x'},
+            {'post_title': 'www.example.com leak', 'description': '', 'group_name': 'y'}]}).encode()
+    if 'tweetfeed.live/v1/month/domain' in url:
+        return json.dumps([{'value': 'example.com', 'date': '2026-11-09 00:00', 'tags': ['#phishing'], 'user': 'u1'},
+                           {'value': 'login.example.com', 'date': '2026-11-10', 'tags': [], 'user': 'u2'},
+                           {'value': 'notexample.com', 'date': '2026-11-10', 'tags': [], 'user': 'u3'}]).encode()
+    if 'tweetfeed.live/v1/month/ip' in url:
+        return json.dumps([{'value': '203.0.113.5', 'date': '2026-11-09', 'tags': ['#c2'], 'user': 'u'}]).encode()
+    if 'onion.ail-project.org' in url:
+        if 'a' * 56 in url:
+            return b'{"error": "domain not found"}'
+        return json.dumps({'first_seen': '2023-05-05', 'last_seen': '2026-11-01', 'titles': ['Accueil'],
+                           'tags': ['infoleak:automatic-detection="mail"']}).encode()
+    raise AssertionError(url)
+
+
+r = run('typosquat', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['example.net', 'exampel.com', 'exanple.com'], r  # trié : TLD, puis transposition...
+assert 'résout vers 203.0.113.7' in r[0]['detail']
+r = run('commoncrawl', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['https://example.com/'] and 'CC-MAIN-2026-47' in r[0]['detail'], r
+assert run('commoncrawl', 'vide.org', None, fake_dom) == []
+cc_calls.clear()
+assert len(run('commoncrawl', 'lent.org', None, fake_dom)) == 1 and len(cc_calls) == 2  # 504 puis 2e essai réussi
+r = run('ransomlook', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['Example Corp', 'www.example.com leak'] and 'grp' in r[0]['detail'], r
+r = run('tweetfeed', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['example.com', 'login.example.com'], r
+assert len(run('tweetfeed', '203.0.113.5', None, fake_dom)) == 1 and run('tweetfeed', '203.0.113.6', None, fake_dom) == []
+ON = 'duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion'
+r = run('onion', ON, None, fake_dom)
+assert [x['kind'] for x in r] == ['date', 'date', 'titre', 'alerte'] and r[3]['value'] == 'mail', r
+assert run('onion', 'a' * 56 + '.onion', None, fake_dom) == []
+assert 'onion' in modules_for(ON) and 'onion' not in modules_for('example.com')
+assert 'typosquat' not in modules_for(ON) and 'ne s\'applique pas' in err(lambda: run('onion', 'example.com', None, fake_dom))
+print('OK - modules domaine (typosquatting, Common Crawl, RansomLook, TweetFeed, .onion)')
+
+# Lien YouTube : copies archivées ; nom : entreprises françaises
+def fake_misc(url, headers):
+    if 'findyoutubevideo' in url:
+        assert url.endswith('/api/v5/dQw4w9WgXcQ'), url
+        return json.dumps({'keys': [
+            {'name': 'YouTube', 'archived': True, 'available': [{'url': 'https://youtu.be/dQw4w9WgXcQ'}]},
+            {'name': 'GhostArchive', 'archived': True, 'available': [{'url': 'https://ghostarchive.org/varchive/dQw4w9WgXcQ'}]},
+            {'name': 'Discord', 'archived': True, 'available': [{'url': 'https://discord.gg/abc'}]},
+            {'name': 'Wayback', 'archived': True, 'available': [{'url': 'https://web.archive.org/' + 'x' * 600}]},
+            {'name': 'Absent', 'archived': False, 'available': []}]}).encode()
+    if 'recherche-entreprises.api.gouv.fr' in url:
+        assert 'q=Exemple%20SAS' in url, url
+        return json.dumps({'results': [{
+            'nom_complet': 'EXEMPLE SAS', 'siren': '123456789', 'date_creation': '2001-02-03', 'etat_administratif': 'C',
+            'activite_principale': '62.01Z', 'siege': {'adresse': '1 RUE DE LA PAIX 75002 PARIS'},
+            'dirigeants': [{'type_dirigeant': 'personne physique', 'prenoms': 'JEAN', 'nom': 'DUPONT', 'qualite': 'Président',
+                            'date_de_naissance': '1970-01'},
+                           {'type_dirigeant': 'personne morale', 'denomination': 'HOLDING X', 'qualite': 'Commissaire'}]}]}).encode()
+    raise AssertionError(url)
+
+
+YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10'
+assert enrich._yt_id(YT) == enrich._yt_id('https://youtu.be/dQw4w9WgXcQ') == 'dQw4w9WgXcQ'
+assert enrich._yt_id('https://example.com/watch?v=dQw4w9WgXcQ') is None and enrich._yt_id('https://youtu.be/abc') is None
+r = run('ytarchive', YT, None, fake_misc)
+assert [(x['value'], x['relation']) for x in r] == [('https://youtu.be/dQw4w9WgXcQ', 'vidéo encore en ligne'),
+                                                    ('https://ghostarchive.org/varchive/dQw4w9WgXcQ', 'copie de la vidéo')], r
+assert 'ytarchive' in modules_for(YT) and 'ytarchive' not in modules_for('https://example.com/x')
+r = run('entreprise', 'Exemple SAS', None, fake_misc)
+assert [(x['kind'], x['value']) for x in r] == [('organisation', 'EXEMPLE SAS'), ('adresse', '1 RUE DE LA PAIX 75002 PARIS'),
+                                                ('nom', 'JEAN DUPONT'), ('organisation', 'HOLDING X')], r
+assert 'SIREN 123456789' in r[0]['detail'] and 'cessée' in r[0]['detail'] and not any('1970' in x['detail'] for x in r)
+assert 'entreprise' in modules_for('Exemple SAS') and 'entreprise' in modules_for('michelin')
+print('OK - modules YouTube archivé et entreprises FR')
+
+
+# --- identifiants Google Analytics / AdSense : page actuelle + archives Wayback, réseau simulé ---
+def fake_ga(url, headers):
+    if url == 'https://ex.fr/':
+        return ({}, b'<script>gtag("config","G-ABCD123456");</script> pub-1234567890123456')
+    if 'cdx/search' in url:
+        assert 'url=ex.fr' in url
+        return json.dumps([['timestamp']] + [[f'20{y:02d}0101000000'] for y in range(10, 25)]).encode()
+    if '/web/2010' in url:
+        return b"_gaq.push(['_setAccount', 'UA-1234567-1']); GTM-ABC123"
+    if '/web/' in url:
+        assert 'id_/https://ex.fr/' in url
+        return b'<html>G-ABCD123456</html>'
+    raise AssertionError(url)
+
+
+r = run('analytics', 'ex.fr', None, fake_ga)
+ids = {x['value']: x['detail'] for x in r if x['kind'] == 'identifiant'}
+assert set(ids) == {'G-ABCD123456', 'pub-1234567890123456', 'UA-1234567-1', 'GTM-ABC123'}, ids
+assert 'page actuelle' in ids['G-ABCD123456'] and 'archive 2024' in ids['G-ABCD123456'] and 'AdSense' in ids['pub-1234567890123456']
+assert 'archive 2010' in ids['UA-1234567-1'] and 'Tag Manager' in ids['GTM-ABC123']
+assert r[-1]['value'] == 'https://builtwith.com/relationships/ex.fr'
+calls = []
+run('analytics', 'ex.fr', None, lambda u, h: calls.append(u) or fake_ga(u, h))
+assert sum('/web/' in u for u in calls) == enrich.ANALYTICS_SNAPS  # archives réparties, pas les 15
+
+
+def down(url, headers):
+    raise urllib.error.URLError('hors ligne')
+
+
+err(lambda: run('analytics', 'ex.fr', None, down))  # site et archives injoignables : erreur claire
+assert run('analytics', 'ex.fr', None, lambda u, h: b'[]' if 'cdx' in u else b'<html></html>') == []
+assert 'analytics' not in modules_for('abc.onion') and enrich.service_of('analytics', 'ex.fr') == 'ex.fr + web.archive.org'
+print('OK - module identifiants Analytics')
+
+
+# --- liens pré-remplis : aucune requête (fetch qui échoue si appelé), coordonnées, latitude négative ---
+def no_net(url, headers):
+    raise AssertionError('aucune requête attendue : ' + url)
+
+
+assert enrich._coords('48.8584, 2.2945') == (48.8584, 2.2945) and enrich._coords('-33.8568 151.2153') == (-33.8568, 151.2153)
+assert enrich._coords('91.0, 2.0') is None and enrich._coords('48.8, 200.0') is None and enrich._coords('12 rue de Paris') is None
+for plain in ('12 3', '1, 2', '10 75', '1.5 2'):  # nombres ordinaires : pas des coordonnées
+    assert enrich._coords(plain) is None, plain
+assert kind_of('0.0123 32.5678') == 'address' and 'liens' in modules_for('0.0123 32.5678')  # pas un téléphone
+L = lambda t: {x['source']: x['value'] for x in run('liens', t, None, no_net)}  # noqa: E731
+g = L('-33.8568,151.2153')
+assert g['Google Street View'].endswith('viewpoint=-33.856800,151.215300') and 'lat=-33.856800&lng=151.215300' in g['Copernicus Browser']
+assert g['NASA Worldview'].endswith('?v=151.1653,-33.9068,151.2653,-33.8068'), g['NASA Worldview']
+assert 'e-' not in ' '.join(L('0.00005, -0.00003').values())  # pas de notation scientifique
+assert L('89.99 179.99')['NASA Worldview'].endswith('?v=179.9400,89.9400,180.0000,90.0000')  # vue bornée au globe
+assert set(L('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')) == {'mempool.space', 'Blockpath'}
+assert set(L('0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe')) == {'Etherscan'}
+assert L('8.8.8.8') == {'bgp.he.net': 'https://bgp.he.net/ip/8.8.8.8'}
+assert L('Example.com')['Netcraft'] == 'https://sitereport.netcraft.com/?url=https://example.com'
+assert 'liens' not in modules_for('Jean Dupont') and 'entreprise' not in modules_for('48.8584, 2.2945')
+err(lambda: run('liens', '-rf', None, no_net))  # tiret initial refusé sauf coordonnées
+assert all(x['confidence'] == 'possible' for x in run('liens', 'example.com', None, no_net))
+print('OK - liens pré-remplis (crypto, IP, domaine, coordonnées)')
+
+
+# --- relecture : formes JSON inattendues, DNS bloqué, budget analytics ---
+for name, tgt in (('ipwhois', '8.8.8.8'), ('ransomlook', 'example.com'), ('entreprise', 'michelin'),
+                  ('torrelay', '8.8.8.8')):
+    for shape in (b'[]', b'"x"', b'{"data": "x", "relays": [1, "a"], "posts": [3], "results": ["r", {"siege": 4}]}'):
+        res = run(name, tgt, None, lambda u, h, s=shape: s)
+        assert isinstance(res, list), (name, shape)
+doh_calls = []
+
+
+def blocked_dns(url, headers):
+    if 'dnstwister' in url:
+        return json.dumps({'fuzzy_domains': [{'fuzzer': 'Addition', 'domain': f'example{i}.com'} for i in range(50)]}).encode()
+    doh_calls.append(url)
+    raise urllib.error.URLError('bloqué')
+
+
+err(lambda: run('typosquat', 'example.com', None, blocked_dns))
+assert len(doh_calls) == 4, len(doh_calls)  # arrêt après la 1re vague au lieu de 50 délais
+for name in ('analytics', 'wayback'):  # CDX de forme inattendue
+    for shape in (b'{}', b'5', b'{"a": 1}'):
+        assert isinstance(run(name, 'example.com', None, lambda u, h, s=shape: s), list), (name, shape)
+print('OK - robustesse des modules (JSON, DNS bloqué)')

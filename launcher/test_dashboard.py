@@ -253,6 +253,9 @@ with tempfile.TemporaryDirectory() as tmp:
     finally:
         ol.plugins.is_enabled = saved_en
     assert app.quick_lbl.cget('text') == 'Type détecté : adresse IP ; aucun outil activé', app.quick_lbl.cget('text')
+    app.quick_var.set('ghp_' + 'a' * 36)  # jeton reconnu : nommé, aucun outil, rien lancé par Entrée
+    app.quick_search(launch=True)
+    assert not app._tools_view and len(ran) == 1 and 'GitHub Personal Access Token' in app.quick_lbl.cget('text')
     # suggestions pendant la frappe : cartes sous la barre, un clic choisit l'outil sans le lancer
     app.quick_var.set('jdoe@example.com')
     app.suggest_tools()

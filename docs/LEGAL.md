@@ -33,6 +33,7 @@ Chaque outil et service garde sa propre licence et ses propres conditions d'util
 | Service / outil | Point d'attention |
 |---|---|
 | Instagram (Toutatis, yesitsme, instagrapi) | **Désactivés par défaut.** La collecte automatisée est interdite par Meta sans autorisation, et Instagram refuse ces outils depuis novembre 2026. Risque de blocage du compte utilisé. |
+| YouTube (sous-titres, commentaires) | Lecture des pages publiques sans l'API officielle : contraire aux conditions de YouTube pour un usage automatisé. Usage ponctuel ; risque de blocage temporaire de votre IP. |
 | X / Twitter (twint) | Le scraping est interdit par les CGU de X depuis 2023. L'outil est probablement cassé. |
 | Have I Been Pwned | Clé API personnelle. Attribution obligatoire avec un lien vers <https://haveibeenpwned.com> (CC BY 4.0). |
 | Shodan / Shodan InternetDB | Clé personnelle. InternetDB est gratuit pour un usage **non commercial**. |
@@ -41,7 +42,9 @@ Chaque outil et service garde sa propre licence et ses propres conditions d'util
 | OpenStreetMap Nominatim | Au plus 1 requête par seconde, User-Agent identifiant, attribution « © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) ». |
 | URLScan | Noctule fait seulement des **recherches**, sans soumettre de scan public. |
 | LeakCheck, Hudson Rock, h8mail | Seuls le nom des fuites et l'existence d'une fuite sont affichés. Ne republiez jamais de données de fuite. Conditions : [LeakCheck](https://leakcheck.io/tos), [Hudson Rock](https://www.hudsonrock.com/tos). |
-| crt.sh, RDAP, Wayback | Usage modéré, respect des limites de débit. |
+| crt.sh, RDAP, Wayback, BlockCypher, PeeringDB, Onionoo, dnstwister, Common Crawl, ipwho.is | Usage modéré, respect des limites de débit. |
+| RansomLook, TweetFeed, AIL onion-lookup | Signalements publics, **non vérifiés** : un domaine cité n'est pas une preuve. À confirmer avant toute conclusion. |
+| Recherche d'entreprises (registre français) | Données publiques. Noctule n'affiche que le nom et le rôle des dirigeants, jamais leur date de naissance. |
 
 ## Attributions
 

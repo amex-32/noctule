@@ -1,6 +1,7 @@
 """Enrichissement passif (API publiques, aucun scan). Stdlib seulement."""
 import hashlib
 import ipaddress
+import decimal
 import json
 import re
 import socket
@@ -24,6 +25,9 @@ RE_HIDDEN = re.compile('[\x00-\x1f\x7f-\x9f​-‏ -‮⁠-⁩﻿]')
 RE_USER = re.compile(r'^[A-Za-z0-9._-]{2,40}$')
 RE_PHONE = re.compile(r'^(?:\+|00)(\d{8,15})$')
 _PHONE_SEP = re.compile(r'[\s.()-]')
+RE_ETH = re.compile(r'^0x[0-9a-fA-F]{40}$')
+RE_BECH32 = re.compile(r'^(?:bc1[02-9ac-hj-np-z]{11,71}|BC1[02-9AC-HJ-NP-Z]{11,71})$')  # shortcut: somme de contrôle bech32 non vérifiée
+_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
 
 class EnrichError(Exception):
@@ -49,10 +53,45 @@ def _e164(t):
     return '+' + m.group(1) if m else None
 
 
+def _is_btc_legacy(t):
+    """Adresse Bitcoin P2PKH/P2SH (1… ou 3…) avec somme de contrôle Base58Check valide."""
+    if not 26 <= len(t) <= 35 or t[0] not in '13':
+        return False
+    n = 0
+    for c in t:
+        i = _B58.find(c)
+        if i < 0:
+            return False
+        n = n * 58 + i
+    try:
+        raw = n.to_bytes(25, 'big')
+    except OverflowError:
+        return False
+    return raw[0] in (0, 5) and hashlib.sha256(hashlib.sha256(raw[:21]).digest()).digest()[:4] == raw[21:]
+
+
+def _is_crypto(t):
+    return bool(RE_ETH.match(t) or RE_BECH32.match(t)) or _is_btc_legacy(t)
+
+
+# deux décimaux obligatoires : « 12 3 » ou « 1, 2 » restent du texte ordinaire
+RE_COORDS = re.compile(r'^(-?\d{1,2}\.\d{1,10}) ?[,;]? ?(-?\d{1,3}\.\d{1,10})$')
+
+
+def _coords(t):
+    """(lat, lon) si le texte est une paire de coordonnées décimales valide (« 48.8584, 2.2945 »), sinon None."""
+    m = RE_COORDS.match(t.strip())
+    if not m:
+        return None
+    lat, lon = float(m.group(1)), float(m.group(2))
+    return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
+
+
 def kind_label(kind):
     """Libellé français d'un type détecté (kind_of) pour l'affichage."""
     return {'username': tr('pseudo'), 'address': tr('nom ou adresse'), 'ip': tr('adresse IP'), 'phone': tr('téléphone'),
-            'domain': tr('domaine'), 'email': tr('e-mail'), 'url': tr('URL')}.get(kind, kind)
+            'domain': tr('domaine'), 'email': tr('e-mail'), 'url': tr('URL'),
+            'crypto': tr('adresse crypto')}.get(kind, kind)
 
 
 def kind_of(target):
@@ -61,6 +100,8 @@ def kind_of(target):
         return 'email'
     if _is_ip(t):
         return 'ip'
+    if _coords(t):  # avant le téléphone : « 0.0123 32.5678 » ressemble à un numéro une fois les points ôtés
+        return 'address'
     if len(t) <= 60 and _e164(t):
         return 'phone'
     if re.fullmatch(r'\d+(?:\.\d+)+', t):  # IPv4 invalide (999.999.999.999, 1.2.3) : pas un pseudo
@@ -71,6 +112,8 @@ def kind_of(target):
         h = urllib.parse.urlparse(t).hostname or ''
         if _is_ip(h) or RE_DOMAIN.match(h):
             return 'url'
+    if _is_crypto(t):
+        return 'crypto'
     if RE_USER.match(t):
         return 'username'
     return 'address'
@@ -81,7 +124,7 @@ def _norm(target):
     t = str(target or '').strip()
     if not t or len(t) > 200 and kind_of(t) != 'url':
         raise EnrichError('Cible vide ou trop longue')
-    if t.startswith('-') or RE_CTRL.search(t):
+    if (t.startswith('-') and not _coords(t)) or RE_CTRL.search(t):  # latitude sud : « -33.86, 151.21 »
         raise EnrichError('Cible invalide')
     k = kind_of(t)
     if k == 'domain':
@@ -227,7 +270,7 @@ def wayback(target, key, fetch):
     url = ('https://web.archive.org/cdx/search/cdx?url=' + _q(target) +
            '&output=json&limit=1000&fl=timestamp,original&collapse=digest')
     d = _json(fetch, url, {}, 'web.archive.org')
-    rows = (d or [])[1:]  # 1re ligne = en-têtes
+    rows = (d if isinstance(d, list) else [])[1:]  # 1re ligne = en-têtes
     if not rows:
         return []
     n = len(rows)
@@ -559,6 +602,90 @@ def webtech(target, key, fetch):
     return out
 
 
+# --- Domaine : identifiants Google Analytics / Tag Manager / AdSense (page actuelle + archives Wayback) ---
+# un même identifiant sur deux sites = souvent le même propriétaire (méthode Bellingcat)
+RE_TRACK = re.compile(r'\b(UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|(?:ca-)?pub-\d{12,20})\b')
+TRACK_KIND = (('UA-', 'Google Analytics (Universal)'), ('G-', 'Google Analytics 4'), ('GTM-', 'Google Tag Manager'))
+ANALYTICS_SNAPS = 3  # archives lues, réparties sur toute la période
+
+
+def _track_ids(body):
+    return set(RE_TRACK.findall(bytes(body or b'')[:2_000_000].decode('utf-8', 'replace')))
+
+
+def analytics(target, key, fetch):
+    seen, errors = {}, 0  # identifiant -> où il a été vu
+    try:
+        r = _get(fetch or _page_fetch, f'https://{target}/', {}, target)
+        for i in _track_ids(r[1] if isinstance(r, tuple) else r):
+            seen.setdefault(i, []).append('page actuelle')
+    except EnrichError:
+        errors += 1  # site hors ligne : les archives suffisent
+    try:
+        d = _json(fetch, f'https://web.archive.org/cdx/search/cdx?url={_q(target)}&output=json&fl=timestamp'
+                         '&filter=statuscode:200&collapse=timestamp:4&limit=60', {}, 'web.archive.org') or []
+    except EnrichError:
+        d, errors = [], errors + 1
+    stamps = [str(r[0]) for r in (d if isinstance(d, list) else [])[1:] if isinstance(r, list) and r and str(r[0]).isdigit()]  # 1re ligne = en-têtes
+    if len(stamps) > ANALYTICS_SNAPS:
+        stamps = [stamps[round(k * (len(stamps) - 1) / (ANALYTICS_SNAPS - 1))] for k in range(ANALYTICS_SNAPS)]
+    def snap(ts):
+        try:
+            return _track_ids(_get(fetch, f'https://web.archive.org/web/{ts}id_/https://{target}/', {}, 'web.archive.org'))
+        except EnrichError:
+            return set()
+
+    with ThreadPoolExecutor(ANALYTICS_SNAPS) as ex:  # une seule vague (~10 s par archive) : tient le délai de 60 s
+        for ts, ids in zip(stamps, ex.map(snap, stamps)):
+            for i in ids:
+                seen.setdefault(i, []).append(f'archive {ts[:4]}')
+    if errors == 2:
+        raise EnrichError('Site et archives injoignables')
+    out = []
+    for i, where in sorted(seen.items()):
+        kind = next((k for p, k in TRACK_KIND if i.startswith(p)), 'Google AdSense')
+        out.append(_f('identifiant', i, 'identifiant de suivi du site', 'vérifié', 'Analytics (page et Wayback)',
+                      f'{kind} ; vu : {", ".join(dict.fromkeys(where))}'))
+    if out:
+        out.append(_f('url', f'https://builtwith.com/relationships/{target}', 'sites liés par ces identifiants',
+                      'possible', 'BuiltWith (lien à ouvrir)'))
+    return out
+
+
+# --- Liens pré-remplis : aucune requête, l'utilisateur ouvre ceux qu'il veut (formats vérifiés le 2026-12-09) ---
+def links(target, key, fetch):
+    t, k = _norm(target)
+    out = []
+
+    def add(url, rel, src):
+        out.append(_f('url', url, rel, 'possible', src, 'lien à ouvrir'))
+
+    if k == 'crypto' and RE_ETH.match(t):
+        add(f'https://etherscan.io/address/{t}', 'explorateur de la blockchain', 'Etherscan')
+    elif k == 'crypto':
+        add(f'https://mempool.space/address/{t}', 'explorateur de la blockchain', 'mempool.space')
+        add(f'https://blockpath.com/search/addr?q={t}', 'graphe des transactions', 'Blockpath')
+    elif k == 'ip':
+        add(f'https://bgp.he.net/ip/{_q(t)}', 'réseau, AS et préfixes', 'bgp.he.net')
+    elif k == 'domain':
+        add(f'https://bgp.he.net/dns/{t}', 'IP, réseau et AS du domaine', 'bgp.he.net')
+        add(f'https://sitereport.netcraft.com/?url=https://{t}', 'hébergeur, historique, technologies', 'Netcraft')
+    elif _coords(t):
+        y, x = _coords(t)
+        lat, lon = f'{y:.6f}', f'{x:.6f}'  # jamais « 5e-05 » : notation décimale pour tous les sites
+        d = 0.05  # demi-côté de la vue Worldview, en degrés (~5 km), bornée aux limites du globe
+        box = (max(-180, x - d), max(-90, y - d), min(180, x + d), min(90, y + d))
+        add(f'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={lat},{lon}', 'vue au sol', 'Google Street View')
+        add(f'https://earth.google.com/web/@{lat},{lon},0a,1000d,35y,0h,0t,0r', 'vue 3D, imagerie historique',
+            'Google Earth')
+        add(f'https://browser.dataspace.copernicus.eu/?zoom=14&lat={lat}&lng={lon}', 'images satellite Sentinel datées',
+            'Copernicus Browser')
+        add('https://worldview.earthdata.nasa.gov/?v=' + ','.join(f'{v:.4f}' for v in box),
+            'images satellite quotidiennes', 'NASA Worldview')
+        add(f'https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}', 'carte', 'OpenStreetMap')
+    return out
+
+
 # --- Shodan InternetDB (sans clé : ports, CPE, failles connues ; données Shodan mises à jour chaque semaine) ---
 def internetdb(target, key, fetch):
     d = _json(fetch, f'https://internetdb.shodan.io/{_q(target)}', {}, 'internetdb.shodan.io', empty404=True)
@@ -588,6 +715,268 @@ def hudsonrock(target, key, fetch):
                       f'OS : {_clean(st.get("operating_system"), 80) or "?"} ; '
                       f'{st.get("total_user_services", 0)} identifiant(s) perso, '
                       f'{st.get("total_corporate_services", 0)} pro ; IP (masquée) : {_clean(st.get("ip"), 40) or "?"}'))
+    return out
+
+
+# --- Crypto : solde et activité d'une adresse BTC / ETH (BlockCypher, sans clé, quota limité) ---
+def _amount(v, decimals):
+    try:
+        return format((decimal.Decimal(int(v)).scaleb(-decimals)).normalize(), 'f')
+    except (TypeError, ValueError, decimal.InvalidOperation):
+        return '?'
+
+
+def crypto(target, key, fetch):
+    chain, unit, dec = ('eth', 'ETH', 18) if RE_ETH.match(target) else ('btc', 'BTC', 8)
+    d = _json(fetch, f'https://api.blockcypher.com/v1/{chain}/main/addrs/{_q(target)}/balance', {},
+              'api.blockcypher.com', empty404=True)
+    if not isinstance(d, dict) or not d.get('final_n_tx'):
+        return []  # adresse inconnue ou jamais utilisée
+    return [_f('solde', f'{_amount(d.get("final_balance"), dec)} {unit}', 'solde actuel', 'vérifié', 'BlockCypher',
+               f'{d.get("final_n_tx")} transaction(s) ; reçu au total {_amount(d.get("total_received"), dec)} {unit} ; '
+               f'envoyé au total {_amount(d.get("total_sent"), dec)} {unit}')]
+
+
+def _obj(v):
+    return v if isinstance(v, dict) else {}
+
+
+def _objs(v):
+    """Éléments dict d'une liste JSON (une API qui change de forme ne fait pas planter le module)."""
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+# --- IP : 2e source géo / opérateur (ipwho.is, sans clé) ---
+def ipwhois(target, key, fetch):
+    d = _obj(_json(fetch, f'https://ipwho.is/{_q(target)}', {}, 'ipwho.is'))
+    if not d.get('success'):
+        return []  # IP privée ou réservée
+    c, s, out = _obj(d.get('connection')), 'ipwho.is', []
+    place = ', '.join(_clean(d.get(k), 80) for k in ('city', 'region', 'country') if d.get(k))
+    lat, lon = d.get('latitude'), d.get('longitude')
+    rows = [('adresse', place, 'situé à (approximatif)'),
+            ('coordonnées', f'{lat},{lon}' if isinstance(lat, (int, float)) and isinstance(lon, (int, float)) else '',
+             'position approximative'),
+            ('organisation', c.get('isp'), "fournisseur d'accès"),
+            ('asn', f'AS{c["asn"]}' if str(c.get('asn', '')).isdigit() else '', "appartient à l'AS"),
+            ('domaine', c.get('domain'), "domaine de l'opérateur")]
+    if c.get('org') and c.get('org') != c.get('isp'):
+        rows.append(('organisation', c['org'], 'organisation déclarée'))
+    for kind, v, rel in rows:
+        v = _clean(v, 120)
+        if v and (kind != 'domaine' or RE_DOMAIN.match(v.lower())):
+            out.append(_f(kind, v.lower() if kind == 'domaine' else v, rel, 'possible', s))
+    return out
+
+
+# --- IP : opérateur réel de l'AS (Team Cymru pour l'ASN, puis PeeringDB) ---
+def peeringdb(target, key, fetch):
+    num = next((f['value'][2:] for f in asn(target, key, fetch) if f['kind'] == 'asn'), '')
+    if not num.isdigit():
+        return []
+    d = _obj(_json(fetch, f'https://www.peeringdb.com/api/net?asn={num}', {}, 'peeringdb.com'))
+    out, s = [], 'PeeringDB'
+    for n in _objs(d.get('data'))[:1]:
+        name = _clean(n.get('name'), 120)
+        if name:
+            out.append(_f('organisation', name, "opérateur de l'AS", 'vérifié', s,
+                          f'AS{num} ; type : {_clean(n.get("info_type"), 40) or "?"} ; '
+                          f'portée : {_clean(n.get("info_scope"), 40) or "?"}'))
+        web = _clean(n.get('website'), 300)
+        if web.lower().startswith(('http://', 'https://')):
+            out.append(_f('url', web, "site de l'opérateur", 'vérifié', s, f'AS{num}'))
+    return out
+
+
+# --- IP : relais Tor (Onionoo, Tor Project ; relais vus ces 7 derniers jours) ---
+def _ip_eq(a, ip):
+    try:
+        return ipaddress.ip_address(str(a).strip('[]')) == ip
+    except ValueError:
+        return False
+
+
+def torrelay(target, key, fetch):
+    ip = ipaddress.ip_address(target)
+    q = f'[{target}]' if ip.version == 6 else target
+    d = _json(fetch, f'https://onionoo.torproject.org/details?search={_q(q)}'
+                     '&fields=nickname,or_addresses,exit_addresses,first_seen,last_seen,running,flags',
+              {}, 'onionoo.torproject.org')
+    d = _obj(d)
+    out = []
+    for r in _objs(d.get('relays'))[:200]:  # la recherche Onionoo est un préfixe : on garde l'IP exacte
+        addrs = [a.rsplit(':', 1)[0] for a in r.get('or_addresses') or []] + list(r.get('exit_addresses') or [])
+        if not any(_ip_eq(a, ip) for a in addrs):
+            continue
+        flags = r.get('flags') or []
+        out.append(_f('service', f'relais Tor {_clean(r.get("nickname"), 40) or "?"}',
+                      'nœud de sortie Tor' if 'Exit' in flags else 'relais Tor', 'vérifié', 'Tor Project (Onionoo)',
+                      f'vu du {_clean(r.get("first_seen"), 10)} au {_clean(r.get("last_seen"), 10)} ; '
+                      f'{"actif" if r.get("running") else "inactif"} ; {", ".join(_clean(x, 20) for x in flags[:8])}'))
+    return out
+
+
+# --- Domaine : typosquatting (variantes dnstwister, puis résolution DNS de chacune) ---
+TYPO_MAX = 150  # shortcut: ~300 variantes proposées, on résout les 150 plus probables ; dnstwist local si besoin de tout
+# variantes les plus utilisées en hameçonnage d'abord ; homoglyphes et bitsquatting en dernier
+TYPO_ORDER = ('Common TLDs', 'Omission', 'Transposition', 'Repetition', 'Hyphenation', 'Vowel swap', 'Replacement',
+              'Addition', 'Insertion', 'Subdomain', 'Various', 'Bitsquatting', 'Homoglyph')
+
+
+def typosquat(target, key, fetch):
+    d = _json(fetch, f'https://dnstwister.report/api/fuzz/{target.encode().hex()}', {}, 'dnstwister.report') or {}
+    cands = {}
+    for x in _objs(_obj(d).get('fuzzy_domains')):
+        name = _clean(x.get('domain'), 253).lower()
+        if x.get('fuzzer') != 'Original' and name != target and RE_DOMAIN.match(name):
+            cands.setdefault(name, _clean(x.get('fuzzer'), 40) or '?')
+    rank = {f: i for i, f in enumerate(TYPO_ORDER)}
+    todo = sorted(cands.items(), key=lambda c: rank.get(c[1], len(rank)))[:TYPO_MAX]
+
+    def resolve(name):
+        try:
+            return [_clean(a.get('data'), 45) for a in _doh(name, 'A', fetch)]
+        except EnrichError:
+            return None
+
+    names = [n for n, _ in todo]
+    with ThreadPoolExecutor(4) as ex:  # 4 requêtes DNS à la fois : ~4 fois plus rapide, reste raisonnable
+        res = list(ex.map(resolve, names[:4]))
+        if names and all(r is None for r in res):  # DNS bloqué : on s'arrête là au lieu de 150 délais de 20 s
+            raise EnrichError('Service injoignable : cloudflare-dns.com')
+        res += list(ex.map(resolve, names[4:]))
+    return [_f('domaine', name, 'domaine voisin enregistré (typosquatting)', 'possible', 'dnstwister + DNS',
+               f'{fuzzer} ; résout vers {ips[0]}') for (name, fuzzer), ips in zip(todo, res) if ips]
+
+
+# --- Domaine : pages archivées par Common Crawl (dernier index mensuel) ---
+def commoncrawl(target, key, fetch):
+    cols = _json(fetch, 'https://index.commoncrawl.org/collinfo.json', {}, 'index.commoncrawl.org')
+    api = next((c['cdx-api'] for c in cols or [] if isinstance(c, dict)
+                and str(c.get('cdx-api', '')).startswith('https://index.commoncrawl.org/')), None)
+    if not api:
+        raise EnrichError('Réponse invalide (index.commoncrawl.org)')
+    url = f'{api}?url={_q("*." + target)}&output=json&limit=300&fl=url,timestamp,status'
+    try:
+        raw = _get(fetch, url, {}, 'index.commoncrawl.org', empty404=True)  # 404 = aucune capture
+    except EnrichError as e:
+        if 'HTTP 50' not in str(e):
+            raise
+        raw = _get(fetch, url, {}, 'index.commoncrawl.org', empty404=True)  # index souvent surchargé : un 2e essai
+    out, seen = [], set()
+    for line in (raw or b'').decode('utf-8', 'replace').splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        u = _clean(r.get('url') if isinstance(r, dict) else '', 500)
+        if u.lower().startswith(('http://', 'https://')) and u not in seen and len(out) < 50:
+            seen.add(u)
+            out.append(_f('url', u, 'page archivée (Common Crawl)', 'vérifié', 'Common Crawl',
+                          f'{_clean(r.get("timestamp"), 8)} ; HTTP {_clean(r.get("status"), 3)} ; {api.split("/")[-1]}'))
+    return out
+
+
+# --- Domaine : victime annoncée par un groupe ransomware (RansomLook) ---
+def ransomlook(target, key, fetch):
+    d = _json(fetch, f'https://www.ransomlook.io/api/search?q={_q(target)}', {}, 'ransomlook.io') or {}
+    out = []
+    for p in _objs(_obj(d).get('posts')):
+        title = _clean(p.get('post_title'), 200)
+        # la recherche est plein texte : on ne garde que les annonces dont le titre (ou le début) nomme le domaine
+        if target not in title.lower() and not _clean(p.get('description'), 300).lower().startswith(target):
+            continue
+        out.append(_f('alerte', title, 'victime annoncée par un groupe ransomware', 'possible', 'RansomLook',
+                      f'{_clean(p.get("discovered"), 10)} ; groupe : {_clean(p.get("group_name"), 60) or "?"}'))
+        if len(out) >= 20:
+            break
+    return out
+
+
+# --- Domaine / IP : signalé comme malveillant sur Twitter/X ce mois-ci (TweetFeed) ---
+def tweetfeed(target, key, fetch):
+    typ = 'ip' if _is_ip(target) else 'domain'
+    d = _json(fetch, f'https://api.tweetfeed.live/v1/month/{typ}', {}, 'api.tweetfeed.live')
+    out = []
+    for x in d if isinstance(d, list) else []:
+        v = str(x.get('value', '') if isinstance(x, dict) else '').lower()
+        if v == target or (typ == 'domain' and v.endswith('.' + target)):
+            out.append(_f('alerte', _clean(v, 253), 'signalé comme malveillant (Twitter/X)', 'possible', 'TweetFeed',
+                          f'{_clean(x.get("date"), 10)} ; {" ".join(_clean(t, 30) for t in (x.get("tags") or [])[:6])} ; '
+                          f'par @{_clean(x.get("user"), 40)}'))
+            if len(out) >= 30:
+                break
+    return out
+
+
+# --- Service caché .onion : déjà vu par AIL (CIRCL) ? ---
+def onion(target, key, fetch):
+    d = _json(fetch, f'https://onion.ail-project.org/api/lookup/{_q(target)}', {}, 'onion.ail-project.org',
+              empty404=True)
+    if not isinstance(d, dict) or d.get('error'):
+        return []
+    s = 'AIL onion-lookup'
+    out = [_f('date', _clean(d.get(k), 10), rel, 'vérifié', s) for k, rel in
+           (('first_seen', 'vu pour la première fois (AIL)'), ('last_seen', 'vu pour la dernière fois (AIL)')) if d.get(k)]
+    out += [_f('titre', _clean(t, 150), 'titre de page', 'vérifié', s) for t in (d.get('titles') or [])[:10]]
+    tags = [_clean(t, 60).replace('infoleak:automatic-detection=', '').strip('"') for t in (d.get('tags') or [])[:10]]
+    if tags:
+        out.append(_f('alerte', ', '.join(tags), 'contenus détectés (AIL)', 'possible', s))
+    return out
+
+
+# --- Lien YouTube : copies archivées de la vidéo, même supprimée (Find YouTube Video) ---
+RE_YT = re.compile(r'^https?://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)'
+                   r'([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])', re.I)
+
+
+def _yt_id(t):
+    m = RE_YT.match(t)
+    return m.group(1) if m else None
+
+
+def ytarchive(target, key, fetch):
+    vid = _yt_id(target)
+    d = _json(fetch, f'https://findyoutubevideo.thetechrobo.ca/api/v5/{vid}', {}, 'findyoutubevideo.thetechrobo.ca')
+    out = []
+    for k in (d.get('keys') if isinstance(d, dict) else None) or []:
+        if not isinstance(k, dict) or not k.get('archived'):
+            continue
+        for a in (k.get('available') or [])[:1]:
+            u = str(a.get('url') or '') if isinstance(a, dict) else ''
+            host = (urllib.parse.urlparse(u).hostname or '').lower()
+            # lien long = flux vidéo brut, discord = simple invitation : rien à consulter
+            if u.lower().startswith(('http://', 'https://')) and len(u) <= 500 and host != 'discord.gg':
+                yt = host in ('youtu.be', 'youtube.com', 'www.youtube.com')
+                out.append(_f('url', _clean(u, 500), 'vidéo encore en ligne' if yt else 'copie de la vidéo', 'vérifié',
+                              'Find YouTube Video', _clean(k.get('name'), 60)))
+    return out
+
+
+# --- Nom : entreprises françaises (API Recherche d'entreprises, data.gouv, sans clé) ---
+def entreprise(target, key, fetch):
+    d = _json(fetch, f'https://recherche-entreprises.api.gouv.fr/search?q={_q(target)}&per_page=5', {},
+              'recherche-entreprises.api.gouv.fr') or {}
+    s, out = "Recherche d'entreprises (data.gouv)", []
+    for r in _objs(_obj(d).get('results')):
+        nom = _clean(r.get('nom_complet'), 150)
+        if not nom:
+            continue
+        etat = 'cessée' if r.get('etat_administratif') == 'C' else 'active'
+        out.append(_f('organisation', nom, 'entreprise au nom proche (registre FR)', 'possible', s,
+                      f'SIREN {_clean(r.get("siren"), 9)} ; créée le {_clean(r.get("date_creation"), 10) or "?"} ; '
+                      f'{etat} ; activité {_clean(r.get("activite_principale"), 10) or "?"}'))
+        adr = _clean(_obj(r.get('siege')).get('adresse'), 200)
+        if adr:
+            out.append(_f('adresse', adr, f'siège de {nom}', 'vérifié', s))
+        for p in _objs(r.get('dirigeants'))[:5]:  # nom et rôle seulement : pas la date de naissance
+            if p.get('type_dirigeant') == 'personne physique':
+                who = _clean(f'{p.get("prenoms") or ""} {p.get("nom") or ""}', 120)
+                if who:
+                    out.append(_f('nom', who, f'dirigeant de {nom}', 'vérifié', s, _clean(p.get('qualite'), 60)))
+            elif p.get('denomination'):
+                out.append(_f('organisation', _clean(p['denomination'], 150), f'dirigeant (société) de {nom}',
+                              'vérifié', s, _clean(p.get('qualite'), 60)))
     return out
 
 
@@ -629,9 +1018,9 @@ def accounts(target, key, fetch):
 
 def service_of(name, target=None):
     """Service affiché dans la confirmation ; pour webtech : le domaine cible lui-même."""
-    if name == 'webtech' and target:
+    if name in ('webtech', 'analytics') and target:
         try:
-            return _norm(target)[0]
+            return _norm(target)[0] + (' + web.archive.org' if name == 'analytics' else '')
         except EnrichError:
             pass
     return MODULES[name]['service']
@@ -736,12 +1125,50 @@ MODULES = {
                    'key': None, 'service': 'cavalier.hudsonrock.com', 'fn': hudsonrock},
     'accounts': {'label': 'Comptes liés à l\'email (holehe, ~120 sites)', 'inputs': ('email',), 'key': None,
                  'service': 'environ 120 sites (holehe)', 'fn': accounts},
+    'crypto': {'label': 'Adresse crypto : solde et transactions (BlockCypher)', 'inputs': ('crypto',), 'key': None,
+               'service': 'api.blockcypher.com', 'fn': crypto},
+    'ipwhois': {'label': "Localisation et opérateur de l'IP, 2e source (ipwho.is)", 'inputs': ('ip',), 'key': None,
+                'service': 'ipwho.is', 'fn': ipwhois},
+    'peeringdb': {'label': "Opérateur réel de l'AS (PeeringDB)", 'inputs': ('ip',), 'key': None,
+                  'service': 'peeringdb.com', 'fn': peeringdb},
+    'torrelay': {'label': 'Relais Tor ? (Tor Project, 7 derniers jours)', 'inputs': ('ip',), 'key': None,
+                 'service': 'onionoo.torproject.org', 'fn': torrelay},
+    'typosquat': {'label': 'Domaines voisins enregistrés (typosquatting, dnstwister)', 'inputs': ('domain',),
+                  'key': None, 'service': 'dnstwister.report', 'fn': typosquat,
+                  'when': lambda t: not t.endswith('.onion')},
+    'commoncrawl': {'label': 'Archives Common Crawl (dernier mois)', 'inputs': ('domain',), 'key': None,
+                    'service': 'index.commoncrawl.org', 'fn': commoncrawl, 'when': lambda t: not t.endswith('.onion')},
+    'ransomlook': {'label': 'Victime de ransomware annoncée ? (RansomLook)', 'inputs': ('domain',), 'key': None,
+                   'service': 'ransomlook.io', 'fn': ransomlook, 'when': lambda t: not t.endswith('.onion')},
+    'tweetfeed': {'label': 'Signalé malveillant sur X ce mois-ci (TweetFeed)', 'inputs': ('domain', 'ip'),
+                  'key': None, 'service': 'api.tweetfeed.live', 'fn': tweetfeed},
+    'onion': {'label': 'Service .onion connu ? (AIL, CIRCL)', 'inputs': ('domain',), 'key': None,
+              'service': 'onion.ail-project.org', 'fn': onion, 'when': lambda t: t.endswith('.onion')},
+    'analytics': {'label': 'Identifiants Google Analytics / AdSense (page + archives)', 'inputs': ('domain',),
+                  'key': None, 'service': 'le domaine cible + web.archive.org', 'fn': analytics,  # verrou propre : avec wayback, dépasserait 60 s
+                  'when': lambda t: not t.endswith('.onion')},
+    'ytarchive': {'label': 'Vidéo YouTube : copies archivées, même supprimée', 'inputs': ('url',), 'key': None,
+                  'service': 'findyoutubevideo.thetechrobo.ca', 'fn': ytarchive, 'when': lambda t: bool(_yt_id(t))},
+    'entreprise': {'label': 'Entreprises françaises (SIREN, siège, dirigeants)', 'inputs': ('address', 'username'),
+                   'key': None, 'service': 'recherche-entreprises.api.gouv.fr', 'fn': entreprise,
+                   'when': lambda t: not _coords(t)},
+    'liens': {'label': 'Liens à ouvrir (explorateurs, cartes et satellites, BGP)',
+              'inputs': ('crypto', 'ip', 'domain', 'address'), 'key': None, 'service': 'aucun (liens seulement)',
+              'fn': links, 'when': lambda t: _norm(t)[1] != 'address' or bool(_coords(t))},
 }
 
 
+def _applies(m, target):
+    """Le module accepte-t-il cette cible ? (type, puis filtre 'when' facultatif : .onion, lien YouTube...)"""
+    try:
+        t, k = _norm(target)
+    except EnrichError:
+        return False
+    return k in m['inputs'] and m.get('when', lambda _: True)(t)
+
+
 def modules_for(target):
-    k = kind_of(target)
-    return [n for n, m in MODULES.items() if k in m['inputs']]
+    return [n for n, m in MODULES.items() if _applies(m, target)]
 
 
 def run(name, target, key=None, fetch=None):
@@ -749,7 +1176,7 @@ def run(name, target, key=None, fetch=None):
     if not m:
         raise EnrichError(f'Module inconnu : {name}')
     t, k = _norm(target)
-    if k not in m['inputs']:
+    if not _applies(m, t):
         raise EnrichError(f'Ce module ne s\'applique pas à cette cible ({k})')
     if m['key']:
         if not key:

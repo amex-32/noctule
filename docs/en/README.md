@@ -77,10 +77,13 @@ Real-world verification: only **Windows** is tested locally by the author. Linux
 
 - **Tool launcher** with 3 columns (use case, tool, input); input validation; command preview (secrets masked); live output; a "Stop" button that kills the tool and all its subprocesses; automatic stop of a stuck tool after 30 minutes.
 - **PDF report** per run in `Reports/<target>/`, timestamped; if the tool produces its own PDF (Blackbird, Maigret, user-scanner), it is kept.
+- **File / image**: metadata of a file on your computer, nothing is sent (photo: camera, date, GPS position with a map button, AI-generated image; PDF, Word, Excel, PowerPoint, OpenDocument: author, software, dates), SHA-256 hash, add to the investigation; links to Aperisolve and reverse image search.
+- **Search bar**: also recognises, without sending anything, an API key or token (GitHub, AWS, Stripe...), an IBAN, a hash (MD5, SHA, bcrypt), a bank card, a JWT, GPS coordinates (pyWhat patterns). For a key or an IBAN, no tool is offered: nothing goes to third-party sites.
 - **First name / last name search**: search links (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) and likely usernames tested with Sherlock and Maigret.
 - **"★ All tools"**: runs every tool of a section one after the other, then writes a PDF summary with all the links found (progress "Tool i/N" on screen; open the summary with the "Open the summary" button).
 - **Dark web**: automatic start of Tor (SOCKS proxy, port 9050) for the tools that need it.
 - **Passive enrichment**, started only after confirmation and with no scanning: DNS (Cloudflare DoH), RDAP, crt.sh certificates, Wayback Machine, Have I Been Pwned and Shodan (API key), public LeakCheck (breach names only, no key), EmailRep (free key), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, email DNS, GitHub profile, phone number (offline), reverse DNS, ASN, web technologies. Source credits (HIBP, OpenStreetMap, ipinfo...) are shown at the bottom of the Enrichment page; those services' terms apply.
+- **Links to open**, with no request sent: crypto explorers (mempool.space, Blockpath, Etherscan), bgp.he.net and Netcraft for an IP or a domain, and for GPS coordinates ("48.8584, 2.2945" or a photo's position) Street View, Google Earth, Copernicus and NASA Worldview satellite imagery.
 - **Tool manager**: status (installed, missing, system), version, dependency installation, plugins.
 - **Analysis**: automatic correlations (same username on several sites, email and username, domains...), suggestions to validate, batch analysis of several investigations.
 - **Dark interface** with a side menu, a getting-started guide on first launch, non-blocking notifications.
@@ -96,8 +99,9 @@ Detailed history: [docs/CHANGELOG.md](../CHANGELOG.md) (French); audit and roadm
 | First / last name | first and last name | web search (links), Sherlock and Maigret on likely usernames |
 | Social networks | Instagram profile | Toutatis, yesitsme (off by default, see below) |
 | Phone | number (a French 06/07 number is converted to international format) | PhoneInfoga |
-| Domain / Web | domain, URL | xurlfind3r, robofinder, bbot (Docker) |
+| Domain / Web | domain, URL | xurlfind3r, Photon (site crawl, asks for confirmation), robofinder, bbot (Docker) |
 | Network | IP address, domain | Nmap (active scan, confirmation required), ngrok |
+| Video | YouTube link | YouTube subtitles (youtube-transcript-api), YouTube comments (youtube-comment-downloader), YouTube live chat (yt-dlp) |
 | Dark web | search on Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus and others (see below) |
 | Libraries | for use in your scripts | instagrapi (off by default), twint, socid-extractor, stem, torrequest |
 
