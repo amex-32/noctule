@@ -83,7 +83,7 @@ def write_summary(path, target, results, links_by_url):
     story.append(ps.heading(f'Outils de la série ({len(results)})'))
     story.append(ps.table(['Outil', 'Statut', 'Liens', 'Rapport'], [
         [name, ps.badge(*_state(rc)), str(n), os.path.basename(report) if report else 'pas de rapport']
-        for name, rc, report, n in results], [130, 150, 50, ps.WIDTH - 330]))
+        for name, rc, report, n in results], [110, 130, 40, ps.WIDTH - 280]))
     story.append(ps.heading(f'Comptes / profils trouvés ({len(links_by_url)})'))
     if links_by_url:
         story.append(ps.table(['Lien', 'Trouvé par'], [[u, ', '.join(t)] for u, t in links_by_url.items()],
