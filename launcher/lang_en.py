@@ -864,4 +864,9 @@ EN = {
     'Ces sites reçoivent le fichier que vous y déposez vous-même : à éviter pour un fichier sensible.': 'These sites receive the file you upload yourself: avoid it for a sensitive file.',
     'Images, PDF, documents': 'Images, PDF, documents',
     'Tous les fichiers': 'All files',
+    'Lien YouTube': 'YouTube link',
+    "Lien d'une vidéo YouTube (youtube.com/watch?v=..., youtu.be/..., /shorts/...).": 'Link to a YouTube video (youtube.com/watch?v=..., youtu.be/..., /shorts/...).',
+    'Vidéo': 'Video',
+    "Texte complet de la vidéo, horodaté (sous-titres manuels ou automatiques ; français ou anglais d'abord).": 'Full text of the video, timestamped (manual or automatic subtitles; French or English first).',
+    "Les 500 commentaires les plus populaires : auteur, date, j'aime, et le lien de la chaîne de chaque auteur.": 'The 500 most popular comments: author, date, likes, and the channel link of each author.',
 }
