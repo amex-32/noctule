@@ -181,7 +181,7 @@ EN = {
     'Interroge des services publics (DNS, registres, archives, certificats). Aucun scan : seule la cible est envoyée au service choisi, après votre confirmation.': 'Queries public services (DNS, registries, archives, certificates). No scan: only the target is sent to the chosen service, after your confirmation.',
     'Analyser': 'Analyze',
     'Type détecté : {v}': 'Detected type: {v}',
-    'pseudo': 'username', 'nom ou adresse': 'name or address', 'adresse IP': 'IP address', 'téléphone': 'phone',
+    'pseudo': 'username', 'nom ou adresse': 'name or address', 'adresse IP': 'IP address', 'adresse crypto': 'crypto address', 'téléphone': 'phone',
     'domaine': 'domain', 'e-mail': 'email',
     'Type détecté : {v} ; aucun outil activé': 'Detected type: {v}; no tool enabled',
     'Type non reconnu : essayez un e-mail, un pseudo, un téléphone, un domaine ou une IP': 'Type not recognized: try an email, a username, a phone number, a domain or an IP',

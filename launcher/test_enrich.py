@@ -440,3 +440,31 @@ assert pv == ['Example.com', '93.184.216.34', 'jdoe42'], pv
 assert enrich.pivots([F('ip', '10.0.0.%d' % i) for i in range(9)], 'x.com') == ['10.0.0.%d' % i for i in range(5)]
 assert enrich.pivots([F('domaine', 'x.com')], 'x.com') == []
 print('OK - pivots')
+
+# crypto : détection (somme de contrôle Base58Check), solde BlockCypher
+BTC, ETH = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe'
+assert kind_of(BTC) == 'crypto' and kind_of('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy') == 'crypto'
+assert kind_of(ETH) == 'crypto' and kind_of('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq') == 'crypto'
+assert kind_of(BTC[:-1] + 'b') == 'username'  # somme de contrôle fausse : pas une adresse
+assert kind_of('0x1234') != 'crypto' and modules_for(BTC) == ['crypto']
+
+
+def fake_crypto(url, headers):
+    if '/btc/main/addrs/1A1zP' in url:
+        return json.dumps({'final_balance': 10780157894, 'total_received': 10780157894, 'total_sent': 0,
+                           'final_n_tx': 67827}).encode()
+    if '/eth/main/addrs/' in url:
+        return json.dumps({'final_balance': 4774557507143609233781, 'total_received': 10 ** 18, 'total_sent': 0,
+                           'final_n_tx': 3}).encode()
+    if '/btc/main/addrs/' in url:
+        return json.dumps({'final_balance': 0, 'final_n_tx': 0}).encode()
+    raise AssertionError(url)
+
+
+r = run('crypto', BTC, None, fake_crypto)
+assert r[0]['value'] == '107.80157894 BTC' and '67827 transaction' in r[0]['detail'] and set(r[0]) == FIELDS, r
+r = run('crypto', ETH, None, fake_crypto)
+assert r[0]['value'] == '4774.557507143609233781 ETH' and 'reçu au total 1 ETH' in r[0]['detail'], r
+assert run('crypto', '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy', None, fake_crypto) == []  # jamais utilisée
+assert 'ne s\'applique pas' in err(lambda: run('crypto', 'jdoe42', None, fake_crypto))
+print('OK - crypto')

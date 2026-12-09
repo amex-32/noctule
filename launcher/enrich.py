@@ -1,6 +1,7 @@
 """Enrichissement passif (API publiques, aucun scan). Stdlib seulement."""
 import hashlib
 import ipaddress
+import decimal
 import json
 import re
 import socket
@@ -24,6 +25,9 @@ RE_HIDDEN = re.compile('[\x00-\x1f\x7f-\x9f​-‏ -‮⁠-⁩﻿]')
 RE_USER = re.compile(r'^[A-Za-z0-9._-]{2,40}$')
 RE_PHONE = re.compile(r'^(?:\+|00)(\d{8,15})$')
 _PHONE_SEP = re.compile(r'[\s.()-]')
+RE_ETH = re.compile(r'^0x[0-9a-fA-F]{40}$')
+RE_BECH32 = re.compile(r'^(?:bc1[02-9ac-hj-np-z]{11,71}|BC1[02-9AC-HJ-NP-Z]{11,71})$')  # shortcut: somme de contrôle bech32 non vérifiée
+_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
 
 class EnrichError(Exception):
@@ -49,10 +53,32 @@ def _e164(t):
     return '+' + m.group(1) if m else None
 
 
+def _is_btc_legacy(t):
+    """Adresse Bitcoin P2PKH/P2SH (1… ou 3…) avec somme de contrôle Base58Check valide."""
+    if not 26 <= len(t) <= 35 or t[0] not in '13':
+        return False
+    n = 0
+    for c in t:
+        i = _B58.find(c)
+        if i < 0:
+            return False
+        n = n * 58 + i
+    try:
+        raw = n.to_bytes(25, 'big')
+    except OverflowError:
+        return False
+    return raw[0] in (0, 5) and hashlib.sha256(hashlib.sha256(raw[:21]).digest()).digest()[:4] == raw[21:]
+
+
+def _is_crypto(t):
+    return bool(RE_ETH.match(t) or RE_BECH32.match(t)) or _is_btc_legacy(t)
+
+
 def kind_label(kind):
     """Libellé français d'un type détecté (kind_of) pour l'affichage."""
     return {'username': tr('pseudo'), 'address': tr('nom ou adresse'), 'ip': tr('adresse IP'), 'phone': tr('téléphone'),
-            'domain': tr('domaine'), 'email': tr('e-mail'), 'url': tr('URL')}.get(kind, kind)
+            'domain': tr('domaine'), 'email': tr('e-mail'), 'url': tr('URL'),
+            'crypto': tr('adresse crypto')}.get(kind, kind)
 
 
 def kind_of(target):
@@ -71,6 +97,8 @@ def kind_of(target):
         h = urllib.parse.urlparse(t).hostname or ''
         if _is_ip(h) or RE_DOMAIN.match(h):
             return 'url'
+    if _is_crypto(t):
+        return 'crypto'
     if RE_USER.match(t):
         return 'username'
     return 'address'
@@ -591,6 +619,25 @@ def hudsonrock(target, key, fetch):
     return out
 
 
+# --- Crypto : solde et activité d'une adresse BTC / ETH (BlockCypher, sans clé, quota limité) ---
+def _amount(v, decimals):
+    try:
+        return format((decimal.Decimal(int(v)).scaleb(-decimals)).normalize(), 'f')
+    except (TypeError, ValueError, decimal.InvalidOperation):
+        return '?'
+
+
+def crypto(target, key, fetch):
+    chain, unit, dec = ('eth', 'ETH', 18) if RE_ETH.match(target) else ('btc', 'BTC', 8)
+    d = _json(fetch, f'https://api.blockcypher.com/v1/{chain}/main/addrs/{_q(target)}/balance', {},
+              'api.blockcypher.com', empty404=True)
+    if not isinstance(d, dict) or not d.get('final_n_tx'):
+        return []  # adresse inconnue ou jamais utilisée
+    return [_f('solde', f'{_amount(d.get("final_balance"), dec)} {unit}', 'solde actuel', 'vérifié', 'BlockCypher',
+               f'{d.get("final_n_tx")} transaction(s) ; reçu au total {_amount(d.get("total_received"), dec)} {unit} ; '
+               f'envoyé au total {_amount(d.get("total_sent"), dec)} {unit}')]
+
+
 def _holehe_scan(email, timeout=10):
     """Lance les modules holehe (Tools/holehe) comme sa CLI, sans les 4 modules à récupération de mot de passe (-NP)."""
     try:
@@ -736,12 +783,22 @@ MODULES = {
                    'key': None, 'service': 'cavalier.hudsonrock.com', 'fn': hudsonrock},
     'accounts': {'label': 'Comptes liés à l\'email (holehe, ~120 sites)', 'inputs': ('email',), 'key': None,
                  'service': 'environ 120 sites (holehe)', 'fn': accounts},
+    'crypto': {'label': 'Adresse crypto : solde et transactions (BlockCypher)', 'inputs': ('crypto',), 'key': None,
+               'service': 'api.blockcypher.com', 'fn': crypto},
 }
 
 
+def _applies(m, target):
+    """Le module accepte-t-il cette cible ? (type, puis filtre 'when' facultatif : .onion, lien YouTube...)"""
+    try:
+        t, k = _norm(target)
+    except EnrichError:
+        return False
+    return k in m['inputs'] and m.get('when', lambda _: True)(t)
+
+
 def modules_for(target):
-    k = kind_of(target)
-    return [n for n, m in MODULES.items() if k in m['inputs']]
+    return [n for n, m in MODULES.items() if _applies(m, target)]
 
 
 def run(name, target, key=None, fetch=None):
@@ -749,7 +806,7 @@ def run(name, target, key=None, fetch=None):
     if not m:
         raise EnrichError(f'Module inconnu : {name}')
     t, k = _norm(target)
-    if k not in m['inputs']:
+    if not _applies(m, t):
         raise EnrichError(f'Ce module ne s\'applique pas à cette cible ({k})')
     if m['key']:
         if not key:
