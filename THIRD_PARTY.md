@@ -11,6 +11,8 @@ Les licences ont été relevées le 5 décembre 2026, dans le fichier de licence
 | Holehe | [megadose/holehe](https://github.com/megadose/holehe) | GPL-3.0 |
 | youtube-transcript-api | [jdepoix/youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) | MIT |
 | youtube-comment-downloader | [egbertbouman/youtube-comment-downloader](https://github.com/egbertbouman/youtube-comment-downloader) | MIT |
+| yt-dlp | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense |
+| Photon | [s0md3v/Photon](https://github.com/s0md3v/Photon) | GPL-3.0 |
 | GitSint | [N0rz3/GitSint](https://github.com/N0rz3/GitSint) | GPL-3.0 |
 | Blackbird | [p1ngul1n0/blackbird](https://github.com/p1ngul1n0/blackbird) | aucune licence déclarée |
 | user-scanner | [kaifcodec/user-scanner](https://github.com/kaifcodec/user-scanner) | MIT |
