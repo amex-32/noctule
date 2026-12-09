@@ -649,11 +649,16 @@ def no_net(url, headers):
 
 
 assert enrich._coords('48.8584, 2.2945') == (48.8584, 2.2945) and enrich._coords('-33.8568 151.2153') == (-33.8568, 151.2153)
-assert enrich._coords('91, 2') is None and enrich._coords('48.8, 200') is None and enrich._coords('12 rue de Paris') is None
+assert enrich._coords('91.0, 2.0') is None and enrich._coords('48.8, 200.0') is None and enrich._coords('12 rue de Paris') is None
+for plain in ('12 3', '1, 2', '10 75', '1.5 2'):  # nombres ordinaires : pas des coordonnées
+    assert enrich._coords(plain) is None, plain
+assert kind_of('0.0123 32.5678') == 'address' and 'liens' in modules_for('0.0123 32.5678')  # pas un téléphone
 L = lambda t: {x['source']: x['value'] for x in run('liens', t, None, no_net)}  # noqa: E731
 g = L('-33.8568,151.2153')
-assert g['Google Street View'].endswith('viewpoint=-33.8568,151.2153') and 'lat=-33.8568&lng=151.2153' in g['Copernicus Browser']
+assert g['Google Street View'].endswith('viewpoint=-33.856800,151.215300') and 'lat=-33.856800&lng=151.215300' in g['Copernicus Browser']
 assert g['NASA Worldview'].endswith('?v=151.1653,-33.9068,151.2653,-33.8068'), g['NASA Worldview']
+assert 'e-' not in ' '.join(L('0.00005, -0.00003').values())  # pas de notation scientifique
+assert L('89.99 179.99')['NASA Worldview'].endswith('?v=179.9400,89.9400,180.0000,90.0000')  # vue bornée au globe
 assert set(L('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')) == {'mempool.space', 'Blockpath'}
 assert set(L('0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe')) == {'Etherscan'}
 assert L('8.8.8.8') == {'bgp.he.net': 'https://bgp.he.net/ip/8.8.8.8'}

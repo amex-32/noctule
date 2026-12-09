@@ -74,8 +74,8 @@ def _is_crypto(t):
     return bool(RE_ETH.match(t) or RE_BECH32.match(t)) or _is_btc_legacy(t)
 
 
-RE_COORDS = re.compile(r'^(-?\d{1,2}(?:\.\d{1,10})?)\s*[,;]?\s+(-?\d{1,3}(?:\.\d{1,10})?)$|'
-                       r'^(-?\d{1,2}(?:\.\d{1,10})?)\s*[,;]\s*(-?\d{1,3}(?:\.\d{1,10})?)$')
+# deux décimaux obligatoires : « 12 3 » ou « 1, 2 » restent du texte ordinaire
+RE_COORDS = re.compile(r'^(-?\d{1,2}\.\d{1,10}) ?[,;]? ?(-?\d{1,3}\.\d{1,10})$')
 
 
 def _coords(t):
@@ -83,7 +83,7 @@ def _coords(t):
     m = RE_COORDS.match(t.strip())
     if not m:
         return None
-    lat, lon = (float(g) for g in m.groups() if g is not None)
+    lat, lon = float(m.group(1)), float(m.group(2))
     return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
 
 
@@ -100,6 +100,8 @@ def kind_of(target):
         return 'email'
     if _is_ip(t):
         return 'ip'
+    if _coords(t):  # avant le téléphone : « 0.0123 32.5678 » ressemble à un numéro une fois les points ôtés
+        return 'address'
     if len(t) <= 60 and _e164(t):
         return 'phone'
     if re.fullmatch(r'\d+(?:\.\d+)+', t):  # IPv4 invalide (999.999.999.999, 1.2.3) : pas un pseudo
@@ -669,14 +671,16 @@ def links(target, key, fetch):
         add(f'https://bgp.he.net/dns/{t}', 'IP, réseau et AS du domaine', 'bgp.he.net')
         add(f'https://sitereport.netcraft.com/?url=https://{t}', 'hébergeur, historique, technologies', 'Netcraft')
     elif _coords(t):
-        lat, lon = _coords(t)
-        d = 0.05  # demi-côté de la vue Worldview, en degrés (~5 km)
+        y, x = _coords(t)
+        lat, lon = f'{y:.6f}', f'{x:.6f}'  # jamais « 5e-05 » : notation décimale pour tous les sites
+        d = 0.05  # demi-côté de la vue Worldview, en degrés (~5 km), bornée aux limites du globe
+        box = (max(-180, x - d), max(-90, y - d), min(180, x + d), min(90, y + d))
         add(f'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={lat},{lon}', 'vue au sol', 'Google Street View')
         add(f'https://earth.google.com/web/@{lat},{lon},0a,1000d,35y,0h,0t,0r', 'vue 3D, imagerie historique',
             'Google Earth')
         add(f'https://browser.dataspace.copernicus.eu/?zoom=14&lat={lat}&lng={lon}', 'images satellite Sentinel datées',
             'Copernicus Browser')
-        add(f'https://worldview.earthdata.nasa.gov/?v={lon - d:.4f},{lat - d:.4f},{lon + d:.4f},{lat + d:.4f}',
+        add('https://worldview.earthdata.nasa.gov/?v=' + ','.join(f'{v:.4f}' for v in box),
             'images satellite quotidiennes', 'NASA Worldview')
         add(f'https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}', 'carte', 'OpenStreetMap')
     return out
