@@ -707,6 +707,113 @@ def torrelay(target, key, fetch):
     return out
 
 
+# --- Domaine : typosquatting (variantes dnstwister, puis résolution DNS de chacune) ---
+TYPO_MAX = 150  # shortcut: ~300 variantes proposées, on résout les 150 plus probables ; dnstwist local si besoin de tout
+# variantes les plus utilisées en hameçonnage d'abord ; homoglyphes et bitsquatting en dernier
+TYPO_ORDER = ('Common TLDs', 'Omission', 'Transposition', 'Repetition', 'Hyphenation', 'Vowel swap', 'Replacement',
+              'Addition', 'Insertion', 'Subdomain', 'Various', 'Bitsquatting', 'Homoglyph')
+
+
+def typosquat(target, key, fetch):
+    d = _json(fetch, f'https://dnstwister.report/api/fuzz/{target.encode().hex()}', {}, 'dnstwister.report') or {}
+    cands = {}
+    for x in (d.get('fuzzy_domains') if isinstance(d, dict) else None) or []:
+        name = _clean(x.get('domain') if isinstance(x, dict) else '', 253).lower()
+        if x.get('fuzzer') != 'Original' and name != target and RE_DOMAIN.match(name):
+            cands.setdefault(name, _clean(x.get('fuzzer'), 40) or '?')
+    rank = {f: i for i, f in enumerate(TYPO_ORDER)}
+    todo = sorted(cands.items(), key=lambda c: rank.get(c[1], len(rank)))[:TYPO_MAX]
+
+    def resolve(name):
+        try:
+            return [_clean(a.get('data'), 45) for a in _doh(name, 'A', fetch)]
+        except EnrichError:
+            return None
+
+    with ThreadPoolExecutor(4) as ex:  # 4 requêtes DNS à la fois : ~4 fois plus rapide, reste raisonnable
+        res = list(ex.map(resolve, [n for n, _ in todo]))
+    if todo and all(r is None for r in res):
+        raise EnrichError('Service injoignable : cloudflare-dns.com')
+    return [_f('domaine', name, 'domaine voisin enregistré (typosquatting)', 'possible', 'dnstwister + DNS',
+               f'{fuzzer} ; résout vers {ips[0]}') for (name, fuzzer), ips in zip(todo, res) if ips]
+
+
+# --- Domaine : pages archivées par Common Crawl (dernier index mensuel) ---
+def commoncrawl(target, key, fetch):
+    cols = _json(fetch, 'https://index.commoncrawl.org/collinfo.json', {}, 'index.commoncrawl.org')
+    api = next((c['cdx-api'] for c in cols or [] if isinstance(c, dict)
+                and str(c.get('cdx-api', '')).startswith('https://index.commoncrawl.org/')), None)
+    if not api:
+        raise EnrichError('Réponse invalide (index.commoncrawl.org)')
+    url = f'{api}?url={_q("*." + target)}&output=json&limit=300&fl=url,timestamp,status'
+    try:
+        raw = _get(fetch, url, {}, 'index.commoncrawl.org', empty404=True)  # 404 = aucune capture
+    except EnrichError as e:
+        if 'HTTP 50' not in str(e):
+            raise
+        raw = _get(fetch, url, {}, 'index.commoncrawl.org', empty404=True)  # index souvent surchargé : un 2e essai
+    out, seen = [], set()
+    for line in (raw or b'').decode('utf-8', 'replace').splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        u = _clean(r.get('url') if isinstance(r, dict) else '', 500)
+        if u.lower().startswith(('http://', 'https://')) and u not in seen and len(out) < 50:
+            seen.add(u)
+            out.append(_f('url', u, 'page archivée (Common Crawl)', 'vérifié', 'Common Crawl',
+                          f'{_clean(r.get("timestamp"), 8)} ; HTTP {_clean(r.get("status"), 3)} ; {api.split("/")[-1]}'))
+    return out
+
+
+# --- Domaine : victime annoncée par un groupe ransomware (RansomLook) ---
+def ransomlook(target, key, fetch):
+    d = _json(fetch, f'https://www.ransomlook.io/api/search?q={_q(target)}', {}, 'ransomlook.io') or {}
+    out = []
+    for p in (d.get('posts') if isinstance(d, dict) else None) or []:
+        title = _clean(p.get('post_title'), 200)
+        # la recherche est plein texte : on ne garde que les annonces dont le titre (ou le début) nomme le domaine
+        if target not in title.lower() and not _clean(p.get('description'), 300).lower().startswith(target):
+            continue
+        out.append(_f('alerte', title, 'victime annoncée par un groupe ransomware', 'possible', 'RansomLook',
+                      f'{_clean(p.get("discovered"), 10)} ; groupe : {_clean(p.get("group_name"), 60) or "?"}'))
+        if len(out) >= 20:
+            break
+    return out
+
+
+# --- Domaine / IP : signalé comme malveillant sur Twitter/X ce mois-ci (TweetFeed) ---
+def tweetfeed(target, key, fetch):
+    typ = 'ip' if _is_ip(target) else 'domain'
+    d = _json(fetch, f'https://api.tweetfeed.live/v1/month/{typ}', {}, 'api.tweetfeed.live')
+    out = []
+    for x in d if isinstance(d, list) else []:
+        v = str(x.get('value', '') if isinstance(x, dict) else '').lower()
+        if v == target or (typ == 'domain' and v.endswith('.' + target)):
+            out.append(_f('alerte', _clean(v, 253), 'signalé comme malveillant (Twitter/X)', 'possible', 'TweetFeed',
+                          f'{_clean(x.get("date"), 10)} ; {" ".join(_clean(t, 30) for t in (x.get("tags") or [])[:6])} ; '
+                          f'par @{_clean(x.get("user"), 40)}'))
+            if len(out) >= 30:
+                break
+    return out
+
+
+# --- Service caché .onion : déjà vu par AIL (CIRCL) ? ---
+def onion(target, key, fetch):
+    d = _json(fetch, f'https://onion.ail-project.org/api/lookup/{_q(target)}', {}, 'onion.ail-project.org',
+              empty404=True)
+    if not isinstance(d, dict) or d.get('error'):
+        return []
+    s = 'AIL onion-lookup'
+    out = [_f('date', _clean(d.get(k), 10), rel, 'vérifié', s) for k, rel in
+           (('first_seen', 'vu pour la première fois (AIL)'), ('last_seen', 'vu pour la dernière fois (AIL)')) if d.get(k)]
+    out += [_f('titre', _clean(t, 150), 'titre de page', 'vérifié', s) for t in (d.get('titles') or [])[:10]]
+    tags = [_clean(t, 60).replace('infoleak:automatic-detection=', '').strip('"') for t in (d.get('tags') or [])[:10]]
+    if tags:
+        out.append(_f('alerte', ', '.join(tags), 'contenus détectés (AIL)', 'possible', s))
+    return out
+
+
 def _holehe_scan(email, timeout=10):
     """Lance les modules holehe (Tools/holehe) comme sa CLI, sans les 4 modules à récupération de mot de passe (-NP)."""
     try:
@@ -860,6 +967,17 @@ MODULES = {
                   'service': 'peeringdb.com', 'fn': peeringdb},
     'torrelay': {'label': 'Relais Tor ? (Tor Project, 7 derniers jours)', 'inputs': ('ip',), 'key': None,
                  'service': 'onionoo.torproject.org', 'fn': torrelay},
+    'typosquat': {'label': 'Domaines voisins enregistrés (typosquatting, dnstwister)', 'inputs': ('domain',),
+                  'key': None, 'service': 'dnstwister.report', 'fn': typosquat,
+                  'when': lambda t: not t.endswith('.onion')},
+    'commoncrawl': {'label': 'Archives Common Crawl (dernier mois)', 'inputs': ('domain',), 'key': None,
+                    'service': 'index.commoncrawl.org', 'fn': commoncrawl, 'when': lambda t: not t.endswith('.onion')},
+    'ransomlook': {'label': 'Victime de ransomware annoncée ? (RansomLook)', 'inputs': ('domain',), 'key': None,
+                   'service': 'ransomlook.io', 'fn': ransomlook, 'when': lambda t: not t.endswith('.onion')},
+    'tweetfeed': {'label': 'Signalé malveillant sur X ce mois-ci (TweetFeed)', 'inputs': ('domain', 'ip'),
+                  'key': None, 'service': 'api.tweetfeed.live', 'fn': tweetfeed},
+    'onion': {'label': 'Service .onion connu ? (AIL, CIRCL)', 'inputs': ('domain',), 'key': None,
+              'service': 'onion.ail-project.org', 'fn': onion, 'when': lambda t: t.endswith('.onion')},
 }
 
 
