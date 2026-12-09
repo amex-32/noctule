@@ -97,14 +97,19 @@ INPUTS = {
               tr("Un ou plusieurs mots à chercher sur le dark web.")),
     'url': (tr('URL'), 'http://2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion', r"https?://[A-Za-z0-9.\-]+(?::\d+)?(?:/[\w./\-?=&%~+]*)?",
             tr("Adresse complète avec http:// (.onion ou site classique).")),
+    'video': (tr('Lien YouTube'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+              r"https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[\w.%\-]+=[\w.%\-]*&)*v=|shorts/|embed/|live/)|youtu\.be/)"
+              r"[\w\-]{11}(?:[?&][\w.%\-]+=[\w.%\-]*)*",
+              tr("Lien d'une vidéo YouTube (youtube.com/watch?v=..., youtu.be/..., /shorts/...).")),
 }
 
 CATEGORIES = ['Email', 'Pseudo', 'Nom / Prénom','Réseaux sociaux', 'Téléphone', 'Domaine / Web', 'Réseau',
-              'Dark web', 'Bibliothèques']
+              'Vidéo', 'Dark web', 'Bibliothèques']
 
 # Outils sans __main__ : appel de leur fonction main avec les arguments passés après le code
 HOLEHE = 'import sys; from holehe.core import main; sys.argv[0] = "holehe"; main()'
 TOUTATIS = 'import sys; from toutatis.core import main; sys.argv[0] = "toutatis"; main()'
+YT_TOOLS = os.path.join(HERE, 'yt_tools.py')  # sous-titres et commentaires YouTube, sortie lisible
 ONIONSEARCH = 'import sys; from onionsearch.core import scrape; sys.argv[0] = "onionsearch"; scrape()'
 
 # input : saisie principale ({target}) ; extra : saisies suivantes ({target2}, {target3})
@@ -240,6 +245,12 @@ TOOLS = [
      'desc': "Code du moteur de recherche Ahmia (site Django). Utilisable en ligne : ahmia.fi."},
     {'name': 'deepdarkCTI', 'cat': 'Dark web', 'folder': 'DarkWeb/deepdarkCTI',
      'desc': "Listes de sources (forums, marchés, canaux Telegram...) en fichiers Markdown."},
+    {'name': 'Sous-titres YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'youtube-transcript-api',
+     'desc': "Texte complet de la vidéo, horodaté (sous-titres manuels ou automatiques ; français ou anglais d'abord).",
+     'cmd': ['python', YT_TOOLS, 'transcript', '{target}']},
+    {'name': 'Commentaires YouTube', 'cat': 'Vidéo', 'input': 'video', 'folder': 'youtube-comment-downloader',
+     'desc': "Les 500 commentaires les plus populaires : auteur, date, j'aime, et le lien de la chaîne de chaque auteur.",
+     'cmd': ['python', YT_TOOLS, 'comments', '{target}']},
     {'name': 'instagrapi', 'cat': 'Bibliothèques', 'folder': 'instagrapi',
      'desc': "Bibliothèque Python pour Instagram, à utiliser dans vos scripts. Désactivée par défaut : "
              "collecte contraire aux CGU de Meta."},
@@ -732,7 +743,7 @@ def open_console(args, cwd):
 # menu latéral : (page, libellé) ; 'cat:X' ouvre la Recherche sur la catégorie X ; None = séparateur
 NAV = [('dashboard', tr('Tableau de bord')), ('investigations', tr('Investigations')), ('graph', tr("Graphe d'entités")),
        ('search', tr('Recherche')), (None, tr('Renseignement')), ('cat:Email', tr('Email')), ('cat:Téléphone', tr('Téléphone')),
-       ('cat:Domaine / Web', tr('Domaine / Web')), ('cat:Réseau', tr('IP / Réseau')), ('cat:Dark web', tr('Dark web')),
+       ('cat:Domaine / Web', tr('Domaine / Web')), ('cat:Réseau', tr('IP / Réseau')), ('cat:Vidéo', tr('Vidéo')), ('cat:Dark web', tr('Dark web')),
        (None, tr('Analyse')), ('enrich', tr('Enrichissement')), ('file', tr('Fichier / image')), ('tools', tr('Outils')), ('reports', tr('Rapports')),
        ('localai', tr('IA locale')), ('assistant', tr('Assistant IA')), ('settings', tr('Paramètres'))]
 # page -> (module, classe), créées au premier affichage
