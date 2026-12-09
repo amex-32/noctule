@@ -6,6 +6,7 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Table, TableStyle
 
@@ -31,8 +32,7 @@ S = {
     'h2': _base.clone('h2', fontName='Helvetica-Bold', fontSize=11, leading=14, spaceBefore=8, spaceAfter=4,
                       textColor=PANEL, keepWithNext=1),
     'cell': _base.clone('cell', fontSize=8, leading=10.5, wordWrap='CJK'),  # une valeur sans espace passe à la ligne
-    'head': _base.clone('head', fontName='Helvetica-Bold', fontSize=8, leading=10.5, textColor=colors.white,
-                        wordWrap='CJK'),
+    'head': _base.clone('head', fontName='Helvetica-Bold', fontSize=8, leading=10.5, textColor=colors.white),
     'code': _base.clone('code', fontName='Courier', fontSize=7.5, leading=9.5),
     'title': _base.clone('title', fontName='Helvetica-Bold', fontSize=20, leading=24, spaceAfter=10),
     'cover_title': _base.clone('ct', fontName='Helvetica-Bold', fontSize=26, leading=31, textColor=colors.white),
@@ -43,7 +43,8 @@ CODE_COLS = 108  # Courier 7,5 pt : 4,5 pt par caractère, tient dans la largeur
 
 def latin(text):
     # la police du PDF ne couvre que le jeu cp1252 : emojis retirés, accents gardés
-    return str(text).encode('cp1252', 'ignore').decode('cp1252')
+    text = str(text).replace('→', '->').replace('←', '<-')  # flèches hors cp1252 : gardées en ASCII
+    return text.encode('cp1252', 'ignore').decode('cp1252')
 
 
 def para(text, style='body'):
@@ -75,12 +76,26 @@ def heading(text):
     return t
 
 
+def _w(text, bold=False):
+    # pastille : texte gras + deux espaces insécables autour
+    return stringWidth(latin(text), 'Helvetica-Bold' if bold else 'Helvetica', 8) + (6 if text in BADGE else 0)
+
+
 def widths(head, rows, total=WIDTH):
-    """Largeurs proportionnelles au contenu (texte le plus long, borné) au lieu de colonnes égales."""
-    n = len(head)
-    need = [max([len(latin(head[i]))] + [min(len(str(r[i])), 60) for r in rows[:200] if i < len(r)]) for i in range(n)]
-    need = [min(max(k, 6), 60) for k in need]
-    return [total * k / sum(need) for k in need]
+    """Largeurs en points : chaque colonne tient au moins son mot le plus long (en-tête compris, jamais coupé),
+    puis la place restante va aux colonnes au texte le plus long."""
+    pad, cap = 13, 150  # marges internes ; un mot plus long (URL) passe à la ligne
+    cols = [[str(r[i]) for r in rows[:200] if i < len(r) and not hasattr(r[i], 'wrap')] for i in range(len(head))]
+    low = [pad + max([_w(x, True) for x in head[i].split()] + [min(_w(x, True), cap) for v in c for x in v.split()])
+           for i, c in enumerate(cols)]
+    want = [pad + max([_w(head[i], True)] + [min(_w(v), 3 * cap) for v in c]) for i, c in enumerate(cols)]
+    if sum(low) >= total:  # trop de colonnes : on réduit tout à l'échelle
+        return [total * k / sum(low) for k in low]
+    if sum(want) <= total:  # tout tient sur une ligne : le surplus est réparti à parts égales
+        extra = (total - sum(want)) / len(want)
+        return [k + extra for k in want]
+    extra = [w - lo for w, lo in zip(want, low)]
+    return [lo + (total - sum(low)) * e / sum(extra) for lo, e in zip(low, extra)]
 
 
 def table(head, rows, col_widths=None):
