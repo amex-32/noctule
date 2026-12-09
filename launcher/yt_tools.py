@@ -91,26 +91,34 @@ def _chat_lines(vid):
                 yield from fh
 
 
+def _dig(obj, *keys):
+    """obj[k1][k2]... ; {} dès qu'un niveau manque ou n'est pas un dict."""
+    for k in keys:
+        obj = obj.get(k) if isinstance(obj, dict) else None
+    return obj if isinstance(obj, dict) else {}
+
+
 def chat(url, lines=None):
     vid = video_id(url)
     print(f'Vidéo : https://www.youtube.com/watch?v={vid}')
     n, authors = 0, {}  # chaîne -> [nom, nombre de messages]
     for line in (lines if lines is not None else _chat_lines(vid)):
         try:
-            acts = json.loads(line).get('replayChatItemAction', {}).get('actions', [])
-        except (ValueError, AttributeError):
+            acts = _dig(json.loads(line), 'replayChatItemAction').get('actions')
+        except ValueError:
             continue
-        for a in acts:
-            m = a.get('addChatItemAction', {}).get('item', {}).get('liveChatTextMessageRenderer')
+        for a in acts if isinstance(acts, list) else []:
+            m = _dig(a, 'addChatItemAction', 'item', 'liveChatTextMessageRenderer')
             if not m:
-                continue  # dons, adhésions, bannières : ignorés
-            name = m.get('authorName', {}).get('simpleText', '?')
-            text = ' '.join(''.join(r.get('text') or r.get('emoji', {}).get('shortcuts', [''])[0]
-                                    for r in m.get('message', {}).get('runs', [])).split())
+                continue  # dons, adhésions, bannières, ligne mal formée : ignorés
+            name = str(_dig(m, 'authorName').get('simpleText', '?'))
+            runs = _dig(m, 'message').get('runs')
+            text = ' '.join(''.join(str(r.get('text') or (_dig(r, 'emoji').get('shortcuts') or [''])[0])
+                                    for r in (runs if isinstance(runs, list) else []) if isinstance(r, dict)).split())
             authors.setdefault(m.get('authorExternalChannelId'), [name, 0])[1] += 1
             n += 1
             if n <= MAX_CHAT:
-                print(f"[{m.get('timestampText', {}).get('simpleText', '?')}] {name} : {text}")
+                print(f"[{_dig(m, 'timestampText').get('simpleText', '?')}] {name} : {text}")
     if not n:
         print('Pas de chat enregistré (vidéo non diffusée en direct, direct en cours, ou chat désactivé).')
         return
@@ -126,4 +134,5 @@ if __name__ == '__main__':
     if len(sys.argv) != 3 or sys.argv[1] not in ('transcript', 'comments', 'chat'):
         raise SystemExit(__doc__)
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.path.insert(0, os.getcwd())  # Noctule lance depuis Tools/<bibliothèque> : le clone n'est pas installé par pip
     {'transcript': transcript, 'comments': comments, 'chat': chat}[sys.argv[1]](sys.argv[2])

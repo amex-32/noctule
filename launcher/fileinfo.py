@@ -8,7 +8,7 @@ import zipfile
 
 from enrich import _clean, _f
 
-MAX_READ = 50_000_000  # PDF lu en entier jusqu'à 50 Mo ; au-delà, seulement le début et la fin
+MAX_READ = 5_000_000  # lecture directe d'un PDF : 5 Mo du début + 5 Mo de la fin (l'Info est en général à un bout)
 S_IMG, S_PDF, S_DOC = 'EXIF / image', 'PDF', 'propriétés du document'
 
 
@@ -86,25 +86,52 @@ def _pdf_date(v):
     return f'{y}-{mo or "01"}-{d or "01"}' + (f' {h}:{mi or "00"}' if h else '')
 
 
+_ESC = {b'n': b'\n', b'r': b'\r', b't': b'\t', b'b': b'\b', b'f': b'\f'}
+
+
+def _pdf_unescape(v):
+    """Échappements d'une chaîne littérale PDF : \\n, \\( , \\ddd (octal) ; barre oblique + fin de ligne ignorées."""
+    def one(m):
+        e = m.group(1)
+        if e[:1].isdigit():
+            return bytes([int(e, 8) & 0xFF])
+        if e in (b'\r\n', b'\r', b'\n'):
+            return b''
+        return _ESC.get(e, e)  # \( \) \\ et caractère inconnu : le caractère lui-même
+    return re.sub(rb'\\([0-7]{1,3}|\r\n|.)', one, v, flags=re.S)
+
+
+def _pdf_text(raw):
+    """Octets d'une chaîne PDF -> texte : UTF-16 si BOM, sinon latin-1 (proche de PDFDocEncoding)."""
+    if raw[:2] == b'\xfe\xff':
+        return raw[2:].decode('utf-16-be', 'replace')
+    return raw.decode('latin-1')
+
+
 def _pdf_raw(path):
-    """Sans pypdf : dictionnaire Info non compressé, cas le plus courant."""
+    """Sans pypdf : dictionnaire Info non compressé, cas le plus courant (chaînes littérales ou hexadécimales)."""
     with open(path, 'rb') as fh:
         data = fh.read(MAX_READ)
         if len(data) == MAX_READ:  # shortcut: gros PDF, on ne lit que début + fin (l'Info est souvent en fin)
-            fh.seek(-5_000_000, os.SEEK_END)
-            data += fh.read()
+            fh.seek(max(MAX_READ, os.path.getsize(path) - MAX_READ))
+            data += fh.read(MAX_READ)
     meta = {}
-    for k, v in re.findall(rb'/(Author|Creator|Producer|Title|CreationDate|ModDate)\s*\(((?:\\.|[^\\)]){0,300})\)', data):
-        meta.setdefault(k.decode(), v.decode('latin-1').replace('\\(', '(').replace('\\)', ')'))
+    keys = rb'/(Author|Creator|Producer|Title|CreationDate|ModDate)\s*'
+    for k, v in re.findall(keys + rb'\(((?:\\.|[^\\)]){0,300})\)', data, re.S):
+        meta.setdefault(k.decode(), _pdf_text(_pdf_unescape(v)))
+    for k, v in re.findall(keys + rb'<([0-9A-Fa-f\s]{0,1200})>', data):
+        h = re.sub(rb'\s', b'', v)
+        meta.setdefault(k.decode(), _pdf_text(bytes.fromhex((h + b'0' * (len(h) % 2)).decode())))
     return meta
 
 
 def pdf(path):
     try:
         import pypdf
-        r = pypdf.PdfReader(path)
-        meta = {k.lstrip('/'): v for k, v in (r.metadata or {}).items()}
-        pages = len(r.pages)
+        with open(path, 'rb') as fh:  # fichier ouvert : pypdf ne recopie pas tout le PDF en mémoire
+            r = pypdf.PdfReader(fh)
+            meta = {k.lstrip('/'): str(v) for k, v in (r.metadata or {}).items()}
+            pages = len(r.pages)
     except ImportError:
         meta, pages = _pdf_raw(path), None
     except Exception:  # PDF abîmé ou chiffré : lecture directe
@@ -112,8 +139,6 @@ def pdf(path):
     out = [_f('format', f'PDF, {pages} page(s)' if pages else 'PDF', 'format du fichier', 'vérifié', S_PDF)]
     for k, (kind, rel) in _PDF_KEYS.items():
         v = _clean(meta.get(k), 200)
-        if v and v.startswith('\xfe\xff'):  # chaîne UTF-16 brute (lecture directe)
-            v = _clean(v.encode('latin-1', 'replace').decode('utf-16', 'replace'), 200)
         if v:
             out.append(_f(kind, _pdf_date(v) if kind == 'date' else v, rel, 'possible', S_PDF))
     return out
@@ -178,7 +203,9 @@ def analyse(path):
             out += office(path)
         else:
             raise ValueError('Format non pris en charge (images, PDF, Office, OpenDocument)')
-    except (zipfile.BadZipFile, ImportError, OSError, SyntaxError) as e:  # PIL lève OSError / SyntaxError
+    except ValueError:
+        raise
+    except Exception as e:  # zip, zlib, chiffrement, bombe de décompression PIL, EXIF tronqué... : jamais de plantage
         raise ValueError(f'Fichier illisible ({type(e).__name__})') from None
     return out
 

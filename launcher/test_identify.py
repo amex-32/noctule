@@ -16,7 +16,6 @@ cases = {
     'AKIAIOSFODNN7EXAMPLE': 'Amazon Web Services Access Key',
     '4111 1111 1111 1111': 'Visa Card Number',
     JWT: 'JSON Web Token (JWT)',
-    '48.8584, 2.2945': 'Latitude & Longitude Coordinates',
 }
 for text, name in cases.items():
     assert name in I.identify(text), (text, I.identify(text))
@@ -37,3 +36,13 @@ assert L.tools_for('jdupont92', L.TOOLS)[1]
 assert 'YouTube' in ' '.join(t['name'] for t in L.tools_for('https://youtu.be/dQw4w9WgXcQ', L.TOOLS)[1])
 assert not any(t['input'] == 'video' for t in L.tools_for('https://example.com/x', L.TOOLS)[1])
 print('OK - identification hors ligne (pyWhat, IBAN, empreintes)')
+
+# relecture : motif tiers lent retiré (gel de l'interface à chaque frappe), IBAN exigeant pays + longueur
+import time  # noqa: E402
+t0 = time.time()
+for probe in ('N1°' + '1' * 1990 + '!', '1' * 1999 + '!', 'eyJ' + 'a' * 1990 + '!'):
+    I.identify(probe)
+assert time.time() - t0 < 1, time.time() - t0
+for user in ('jd81dupontmartin', 'mr12dupontmartin', 'jd46johnsmith99'):
+    assert I.identify(user) == [] and L.tools_for(user, L.TOOLS)[1], user
+print('OK - identification rapide et sans faux IBAN')

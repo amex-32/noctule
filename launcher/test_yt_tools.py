@@ -97,3 +97,21 @@ args = L.build_command(ph, 'example.com')[0]
 assert ph['active'] and 'https://example.com' in args and args[-1].endswith(os.path.join('example.com', 'photon'))
 assert '--wayback' not in args and 'Photon' in L.installer_folders()
 print('OK - YouTube (sous-titres, commentaires, section Vidéo)')
+
+# relecture : lignes de chat de forme inattendue ignorées sans planter
+odd = ['[]', '{"replayChatItemAction": []}', '{"replayChatItemAction": {"actions": [5, {"addChatItemAction": []}]}}',
+       msg('2:00', '@zoe', 'UC3', {'emoji': {'shortcuts': []}}, 'x', {'text': 'ok'})]
+assert '[2:00] @zoe : ok' in run(Y.chat, 'https://youtu.be/dQw4w9WgXcQ', odd)
+
+# la bibliothèque clonée dans Tools/<dossier> (non installée par pip) est trouvée : yt_tools est lancé depuis ce dossier
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    with open(os.path.join(tmp, 'youtube_comment_downloader.py'), 'w') as f:
+        f.write('SORT_BY_POPULAR = 0\nclass YoutubeCommentDownloader:\n'
+                '    def get_comments_from_url(self, url, sort_by):\n        return iter([])\n')
+    r = subprocess.run([sys.executable, L.YT_TOOLS, 'comments', 'https://youtu.be/dQw4w9WgXcQ'], cwd=tmp,
+                       capture_output=True, text=True, encoding='utf-8', timeout=60)
+    assert r.returncode == 0 and '0 commentaire(s)' in r.stdout, r.stderr
+print('OK - yt_tools robuste (chat mal formé, bibliothèque dans le dossier)')

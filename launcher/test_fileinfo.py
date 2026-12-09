@@ -109,3 +109,34 @@ open(p('a.exe'), 'wb').write(b'MZ')
 assert 'illisible' in err(p('faux.jpg')) and 'illisible' in err(p('faux.docx'))
 assert 'non pris en charge' in err(p('a.exe')) and 'introuvable' in err(p('absent.pdf'))
 print('OK - fileinfo (images, GPS, IA, PDF, Office, OpenDocument, erreurs)')
+
+
+# --- relecture : chaînes PDF UTF-16 (octal, brut, hexadécimal), fichiers corrompus sans plantage ---
+import sys as _sys  # noqa: E402
+_saved = _sys.modules.get('pypdf')
+_sys.modules['pypdf'] = None  # force la lecture directe
+try:
+    p16 = os.path.join(tmp, 'utf16.pdf')
+    with open(p16, 'wb') as f:
+        f.write(b'%PDF-1.4\n1 0 obj << /Author (\376\377\000J\000e\000a\000n) /Title <FEFF00C9007400E9>'
+                b' /Producer (Ren\351 \(v2\)) >> endobj\n%%EOF')
+    vals = {x['relation']: x['value'] for x in fileinfo.analyse(p16)}
+    assert 'Jean' in vals.values() and 'Été' in vals.values() and 'René (v2)' in vals.values(), vals
+finally:
+    if _saved is None:
+        del _sys.modules['pypdf']
+    else:
+        _sys.modules['pypdf'] = _saved
+import zipfile as _zf  # noqa: E402
+bad_docx = os.path.join(tmp, 'abime.docx')
+with _zf.ZipFile(bad_docx, 'w', _zf.ZIP_DEFLATED) as z:
+    z.writestr('docProps/core.xml', '<x>' + 'a' * 5000 + '</x>')
+raw = bytearray(open(bad_docx, 'rb').read())
+i = raw.find(b'docProps/core.xml') + len('docProps/core.xml') + 10
+raw[i:i + 40] = b'\xff' * 40  # données compressées abîmées : zlib.error attendu, transformé en ValueError
+open(bad_docx, 'wb').write(bytes(raw))
+try:
+    fileinfo.analyse(bad_docx)
+except ValueError as e:
+    assert 'illisible' in str(e) or 'Fichier' in str(e), e
+print('OK - PDF encodés et fichiers abîmés')
