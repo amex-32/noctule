@@ -71,6 +71,9 @@ Leurs conditions d'utilisation s'appliquent à chaque requête. Les mentions de 
 | URLScan | <https://urlscan.io/terms/> |
 | AlienVault OTX | <https://otx.alienvault.com/terms> |
 | OpenStreetMap Nominatim (1 requête/s, attribution) | <https://operations.osmfoundation.org/policies/nominatim/> |
+| ipwho.is (gratuit, usage non commercial) | <https://ipwhois.io> |
+| BlockCypher, PeeringDB, Tor Project (Onionoo), dnstwister, Common Crawl, RansomLook, TweetFeed, AIL onion-lookup (CIRCL), Find YouTube Video | usage modéré, conditions de chaque site |
+| API Recherche d'entreprises (data.gouv.fr) | <https://recherche-entreprises.api.gouv.fr> |
 | crt.sh, RDAP, Wayback Machine, DNS Cloudflare | usage modéré |
 
 Les modèles d'IA téléchargés par la page « IA locale » ont leur propre licence, affichée sur leur page Ollama.
