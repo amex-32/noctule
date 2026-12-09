@@ -15,6 +15,7 @@ import agent
 import analysis
 import assistant
 import enrich
+import fileinfo
 import local_ai
 import mdview
 import plugins
@@ -240,6 +241,112 @@ class EnrichPage(ttk.Frame):
             v = str(self.tree.set(sel[0], 'valeur'))
             if v.lower().startswith(('http://', 'https://')):
                 webbrowser.open(v)
+
+
+class FilePage(ttk.Frame):
+    """Métadonnées d'un fichier local (fileinfo) ; liens vers des sites d'analyse où l'utilisateur dépose lui-même."""
+    COLS = EnrichPage.COLS[1:]
+    # (libellé, adresse) : pages d'envoi ; Noctule n'y transmet rien, l'utilisateur dépose le fichier s'il le veut
+    SITES = (('Aperisolve', 'https://www.aperisolve.com/'), ('compress-or-die', 'https://compress-or-die.com/analyze'),
+             ('isGenAI', 'https://isgenai.com/ai-image-detector'), ('Google Lens', 'https://lens.google.com/'),
+             ('Yandex Images', 'https://yandex.com/images/'), ('Bing Visual Search', 'https://www.bing.com/visualsearch'),
+             ('TinEye', 'https://tineye.com/'))
+
+    def __init__(self, master, app):
+        super().__init__(master)
+        self.app = app
+        self.path, self.found = None, []
+        ttk.Label(self, text=tr('Fichier / image'), style='Title.TLabel').pack(anchor='w', padx=16, pady=(16, 4))
+        ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
+                  text=tr("Lit les métadonnées d'un fichier de votre ordinateur : photo (appareil, date, position GPS, "
+                          "image générée par IA), PDF, Word, Excel, PowerPoint, OpenDocument. Rien n'est envoyé.")
+                  ).pack(anchor='w', padx=16)
+        row = ttk.Frame(self)
+        row.pack(fill='x', padx=16, pady=8)
+        ttk.Button(row, text=tr('Choisir un fichier…'), style='Accent.TButton', command=self.choose).pack(side='left')
+        self.name = ttk.Label(row, text='', style='Muted.TLabel')
+        self.name.pack(side='left', padx=12)
+        bar = ttk.Frame(self)
+        bar.pack(fill='x', padx=16, pady=(0, 8))
+        self.add_btn = ttk.Button(bar, text=tr("Ajouter à l'investigation"), command=self.add, state='disabled')
+        self.add_btn.pack(side='left')
+        self.map_btn = ttk.Button(bar, text=tr('Voir sur la carte'), command=self.open_map)
+        self.status = ttk.Label(bar, text='', style='Muted.TLabel')
+        self.status.pack(side='right')
+        frame, self.tree = theme.scrolled(self, ttk.Treeview, columns=[c[0] for c in self.COLS],
+                                          show='headings', height=10)
+        for cid, label, w in self.COLS:
+            self.tree.heading(cid, text=label, anchor='w')
+            self.tree.column(cid, width=w, anchor='w')
+        for conf, col in theme.CONF.items():
+            self.tree.tag_configure(conf, foreground=col)
+        frame.pack(fill='both', expand=True, padx=16, pady=(0, 4))
+        ttk.Label(self, text=tr('Analyse en ligne'), style='H2.TLabel').pack(anchor='w', padx=16, pady=(8, 0))
+        ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',
+                  text=tr("Ces sites reçoivent le fichier que vous y déposez vous-même : à éviter pour un fichier sensible.")
+                  ).pack(anchor='w', padx=16)
+        links = ttk.Frame(self)
+        links.pack(anchor='w', padx=16, pady=(4, 12))
+        for label, url in self.SITES:
+            ttk.Button(links, text=label, command=lambda u=url: webbrowser.open(u)).pack(side='left', padx=(0, 6))
+
+    def choose(self):
+        path = filedialog.askopenfilename(title=tr('Choisir un fichier'), filetypes=[
+            (tr('Images, PDF, documents'), ' '.join('*' + e for e in fileinfo.IMAGE_EXT + ('.pdf',) + fileinfo.OFFICE_EXT)),
+            (tr('Tous les fichiers'), '*')])
+        if path:
+            self.load(path)
+
+    def load(self, path):
+        self.path, self.found = path, []
+        self.name.configure(text=os.path.basename(path))
+        self.tree.delete(*self.tree.get_children())
+        self.add_btn.configure(state='disabled')
+        self.map_btn.pack_forget()
+        self.status.configure(text=tr('Lecture…'))
+        threading.Thread(target=self._work, args=(path,), daemon=True).start()  # empreinte d'un gros fichier : pas sur le fil Tk
+
+    def _work(self, path):
+        try:
+            found, err = fileinfo.analyse(path), None
+        except (OSError, ValueError) as e:
+            found, err = [], str(e)
+        self.app.ui(self._done, path, found, err)
+
+    def _done(self, path, found, err):
+        if not _alive(self) or path != self.path:
+            return
+        if err:
+            self.status.configure(text=tr('Erreur : {e}', e=err))
+            return
+        self.found = found
+        for f in found:
+            self.tree.insert('', 'end', tags=(f['confidence'],), values=(f['kind'], f['value'], f['relation'],
+                                                                         f['confidence'], f['source'], f['detail']))
+        meta = len(found) - 2  # empreinte et format sont toujours là
+        self.status.configure(text=tr('{n} métadonnée(s) trouvée(s)', n=meta) if meta > 0
+                              else tr('Aucune métadonnée (fichier nettoyé ?)'))
+        self.add_btn.configure(state='normal')
+        if fileinfo.coords(found):
+            self.map_btn.pack(side='left', padx=(8, 0))
+
+    def open_map(self):
+        c = fileinfo.coords(self.found)
+        if c:
+            webbrowser.open(f'https://www.openstreetmap.org/?mlat={c[0]}&mlon={c[1]}#map=16/{c[0]}/{c[1]}')
+
+    def add(self):
+        """Résultats dans l'investigation active (sinon une investigation au nom du fichier, après confirmation)."""
+        if not self.found:
+            return
+        name = os.path.basename(self.path)  # seul le nom est gardé, jamais le chemin complet
+        inv = self.app.active or self.app.ensure_investigation(name, 'Fichier')
+        if inv is None:
+            return
+        self.app.db.add_findings(inv, 'fichier', name, self.found)
+        self.app.db.event(inv, 'fichier', 'Métadonnées', f'{len(self.found)} résultat(s) : {name}')
+        self.add_btn.configure(state='disabled')
+        getattr(self.app, 'notify', lambda *a: None)(tr("Ajouté à l'investigation : {n} résultat(s)", n=len(self.found)), 'ok')
 
 
 class ToolsPage(ttk.Frame):

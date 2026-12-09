@@ -733,12 +733,12 @@ def open_console(args, cwd):
 NAV = [('dashboard', tr('Tableau de bord')), ('investigations', tr('Investigations')), ('graph', tr("Graphe d'entités")),
        ('search', tr('Recherche')), (None, tr('Renseignement')), ('cat:Email', tr('Email')), ('cat:Téléphone', tr('Téléphone')),
        ('cat:Domaine / Web', tr('Domaine / Web')), ('cat:Réseau', tr('IP / Réseau')), ('cat:Dark web', tr('Dark web')),
-       (None, tr('Analyse')), ('enrich', tr('Enrichissement')), ('tools', tr('Outils')), ('reports', tr('Rapports')),
+       (None, tr('Analyse')), ('enrich', tr('Enrichissement')), ('file', tr('Fichier / image')), ('tools', tr('Outils')), ('reports', tr('Rapports')),
        ('localai', tr('IA locale')), ('assistant', tr('Assistant IA')), ('settings', tr('Paramètres'))]
 # page -> (module, classe), créées au premier affichage
 PAGES = {'dashboard': ('pages', 'DashboardPage'), 'investigations': ('pages', 'InvestigationsPage'),
          'reports': ('pages', 'ReportsPage'), 'settings': ('pages', 'SettingsPage'), 'graph': ('graph', 'GraphPage'),
-         'enrich': ('intel', 'EnrichPage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage'),
+         'enrich': ('intel', 'EnrichPage'), 'file': ('intel', 'FilePage'), 'tools': ('intel', 'ToolsPage'), 'assistant': ('intel', 'AssistantPage'),
          'localai': ('localai_page', 'LocalAIPage')}
 
 
