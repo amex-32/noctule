@@ -158,3 +158,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for tpl in ('complet', 'technique'):
         assert open(exports.write(DL, 'pdf', os.path.join(tmp, f'l_{tpl}.pdf'), template=tpl), 'rb').read(4) == b'%PDF'
 print('OK - exports phase 15')
+
+# largeurs PDF : aucun mot d'en-tête ni pastille coupé, total = largeur utile ; flèche gardée en ASCII
+import pdf_style as ps
+head = ['Relation', 'Origine', 'Source', 'Date', 'Confiance', 'Justification']
+rows = [['x ' * 80, '', 'IA', '2026-12-05 14:22', 'hypothèse', 'raison ' * 30]]
+w = ps.widths(head, rows)
+assert abs(sum(w) - ps.WIDTH) < 0.01
+assert all(w[i] >= ps._w(x, True) + 12 for i, h in enumerate(head) for x in h.split())
+assert w[4] >= ps._w('hypothèse', True) + 12
+assert ps.latin('a → b') == 'a -> b'
+print('pdf widths ok')
