@@ -24,7 +24,7 @@ import theme
 from i18n import tr
 
 ROOT_KIND = {'email': 'email', 'ip': 'ip', 'domain': 'domaine', 'url': 'url', 'address': 'adresse',
-             'username': 'pseudo', 'phone': 'téléphone'}
+             'username': 'pseudo', 'phone': 'téléphone', 'crypto': 'crypto'}
 NOCONSOLE = 0x08000000 if os.name == 'nt' else 0
 
 
