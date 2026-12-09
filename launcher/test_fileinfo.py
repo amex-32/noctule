@@ -118,8 +118,8 @@ _sys.modules['pypdf'] = None  # force la lecture directe
 try:
     p16 = os.path.join(tmp, 'utf16.pdf')
     with open(p16, 'wb') as f:
-        f.write(b'%PDF-1.4\n1 0 obj << /Author (\376\377\000J\000e\000a\000n) /Title <FEFF00C9007400E9>'
-                b' /Producer (Ren\351 \(v2\)) >> endobj\n%%EOF')
+        f.write(b'%PDF-1.4\n' + rb'1 0 obj << /Author (\376\377\000J\000e\000a\000n) /Title <FEFF00C9007400E9>'
+                rb' /Producer (Ren\351 \(v2\)) >> endobj' + b'\n%%EOF')  # échappements octaux PDF, tels quels
     vals = {x['relation']: x['value'] for x in fileinfo.analyse(p16)}
     assert 'Jean' in vals.values() and 'Été' in vals.values() and 'René (v2)' in vals.values(), vals
 finally:
@@ -137,6 +137,7 @@ raw[i:i + 40] = b'\xff' * 40  # données compressées abîmées : zlib.error att
 open(bad_docx, 'wb').write(bytes(raw))
 try:
     fileinfo.analyse(bad_docx)
+    raise AssertionError('docx abîmé accepté')
 except ValueError as e:
     assert 'illisible' in str(e) or 'Fichier' in str(e), e
 print('OK - PDF encodés et fichiers abîmés')
