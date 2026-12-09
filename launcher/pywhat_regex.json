@@ -1,5 +1,5 @@
 {
- "source": "https://github.com/bee-san/pyWhat, pywhat/Data/regex.json au commit eeca660 (2026-11-05) : motifs de rareté 0.2 ou plus, sans email/URL/IP (déjà reconnus par Noctule) ni validateurs autres que Luhn",
+ "source": "https://github.com/bee-san/pyWhat, pywhat/Data/regex.json au commit eeca660 (2026-11-05) : motifs de rareté 0.2 ou plus, sans email/URL/IP (déjà reconnus par Noctule) ni validateurs autres que Luhn ; motif « Latitude & Longitude » retiré (lent sur certaines saisies, coordonnées reconnues par enrich._coords)",
  "license": "MIT (c) bee-san",
  "patterns": [
   {
@@ -405,11 +405,6 @@
   {
    "Name": "Bitcoin (₿) Wallet Address",
    "Regex": "^(([1][a-km-zA-HJ-NP-Z1-9]{25,33})|([3][a-km-zA-HJ-NP-Z1-9]{33})|(bc|tb)1[ac-hj-np-z02-9]{39,59})$",
-   "Rarity": 0.7
-  },
-  {
-   "Name": "Latitude & Longitude Coordinates",
-   "Regex": "(?i)^((?:(?:N|W|S|E)\\s?\\d+\\s?\\u00B0\\s?\\d+\\.?\\d*\\s?\\'?\\s?\\d*\\.?\\,?\\d*?\\\"?\\s?){1,2}|(?:\\d+\\s?\\u00B0\\s?\\d+\\s?\\'?\\s?\\d+\\.?\\,?\\d{0,}?\\\"?\\s?(?:N|W|S|E)\\s?){1,2}|(?:[-+]?(?:[0-8]?\\d+\\.\\d{4,}|90(?:\\.0+)?),\\s*[-+]?(?:180(?:\\.0+)?|(?:(?:1[0-7]\\d)|(?:[1-9]?\\d))(?:\\.\\d+)?))|(?:@\\d+\\.\\d{4,},\\d+.\\d{4,},\\d+z))$",
    "Rarity": 0.7
   },
   {

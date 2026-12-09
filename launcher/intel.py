@@ -311,8 +311,8 @@ class FilePage(ttk.Frame):
     def _work(self, path):
         try:
             found, err = fileinfo.analyse(path), None
-        except (OSError, ValueError) as e:
-            found, err = [], str(e)
+        except Exception as e:  # quoi qu'il arrive, _done réaffiche la page (sinon « Lecture… » sans fin)
+            found, err = [], str(e) if isinstance(e, (OSError, ValueError)) else f'Fichier illisible ({type(e).__name__})'
         self.app.ui(self._done, path, found, err)
 
     def _done(self, path, found, err):

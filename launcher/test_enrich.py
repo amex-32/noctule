@@ -667,3 +667,25 @@ assert 'liens' not in modules_for('Jean Dupont') and 'entreprise' not in modules
 err(lambda: run('liens', '-rf', None, no_net))  # tiret initial refusé sauf coordonnées
 assert all(x['confidence'] == 'possible' for x in run('liens', 'example.com', None, no_net))
 print('OK - liens pré-remplis (crypto, IP, domaine, coordonnées)')
+
+
+# --- relecture : formes JSON inattendues, DNS bloqué, budget analytics ---
+for name, tgt in (('ipwhois', '8.8.8.8'), ('ransomlook', 'example.com'), ('entreprise', 'michelin'),
+                  ('torrelay', '8.8.8.8')):
+    for shape in (b'[]', b'"x"', b'{"data": "x", "relays": [1, "a"], "posts": [3], "results": ["r", {"siege": 4}]}'):
+        res = run(name, tgt, None, lambda u, h, s=shape: s)
+        assert isinstance(res, list), (name, shape)
+doh_calls = []
+
+
+def blocked_dns(url, headers):
+    if 'dnstwister' in url:
+        return json.dumps({'fuzzy_domains': [{'fuzzer': 'Addition', 'domain': f'example{i}.com'} for i in range(50)]}).encode()
+    doh_calls.append(url)
+    raise urllib.error.URLError('bloqué')
+
+
+err(lambda: run('typosquat', 'example.com', None, blocked_dns))
+assert len(doh_calls) == 4, len(doh_calls)  # arrêt après la 1re vague au lieu de 50 délais
+assert enrich.MODULES['analytics']['service'] == enrich.MODULES['wayback']['service']  # un seul verrou archive.org
+print('OK - robustesse des modules (JSON, DNS bloqué, verrous)')

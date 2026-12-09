@@ -606,7 +606,7 @@ def webtech(target, key, fetch):
 # un même identifiant sur deux sites = souvent le même propriétaire (méthode Bellingcat)
 RE_TRACK = re.compile(r'\b(UA-\d{4,10}-\d{1,4}|G-[A-Z0-9]{8,12}|GTM-[A-Z0-9]{5,9}|(?:ca-)?pub-\d{12,20})\b')
 TRACK_KIND = (('UA-', 'Google Analytics (Universal)'), ('G-', 'Google Analytics 4'), ('GTM-', 'Google Tag Manager'))
-ANALYTICS_SNAPS = 5  # archives lues, réparties sur toute la période
+ANALYTICS_SNAPS = 4  # archives lues, réparties sur toute la période
 
 
 def _track_ids(body):
@@ -635,7 +635,7 @@ def analytics(target, key, fetch):
         except EnrichError:
             return set()
 
-    with ThreadPoolExecutor(3) as ex:  # une archive met ~10 s : 3 à la fois pour tenir le délai global de 60 s
+    with ThreadPoolExecutor(ANALYTICS_SNAPS) as ex:  # une seule vague (~10 s par archive) : tient le délai de 60 s
         for ts, ids in zip(stamps, ex.map(snap, stamps)):
             for i in ids:
                 seen.setdefault(i, []).append(f'archive {ts[:4]}')
@@ -737,12 +737,21 @@ def crypto(target, key, fetch):
                f'envoyé au total {_amount(d.get("total_sent"), dec)} {unit}')]
 
 
+def _obj(v):
+    return v if isinstance(v, dict) else {}
+
+
+def _objs(v):
+    """Éléments dict d'une liste JSON (une API qui change de forme ne fait pas planter le module)."""
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
 # --- IP : 2e source géo / opérateur (ipwho.is, sans clé) ---
 def ipwhois(target, key, fetch):
-    d = _json(fetch, f'https://ipwho.is/{_q(target)}', {}, 'ipwho.is') or {}
+    d = _obj(_json(fetch, f'https://ipwho.is/{_q(target)}', {}, 'ipwho.is'))
     if not d.get('success'):
         return []  # IP privée ou réservée
-    c, s, out = d.get('connection') or {}, 'ipwho.is', []
+    c, s, out = _obj(d.get('connection')), 'ipwho.is', []
     place = ', '.join(_clean(d.get(k), 80) for k in ('city', 'region', 'country') if d.get(k))
     lat, lon = d.get('latitude'), d.get('longitude')
     rows = [('adresse', place, 'situé à (approximatif)'),
@@ -765,9 +774,9 @@ def peeringdb(target, key, fetch):
     num = next((f['value'][2:] for f in asn(target, key, fetch) if f['kind'] == 'asn'), '')
     if not num.isdigit():
         return []
-    d = _json(fetch, f'https://www.peeringdb.com/api/net?asn={num}', {}, 'peeringdb.com') or {}
+    d = _obj(_json(fetch, f'https://www.peeringdb.com/api/net?asn={num}', {}, 'peeringdb.com'))
     out, s = [], 'PeeringDB'
-    for n in (d.get('data') or [])[:1]:
+    for n in _objs(d.get('data'))[:1]:
         name = _clean(n.get('name'), 120)
         if name:
             out.append(_f('organisation', name, "opérateur de l'AS", 'vérifié', s,
@@ -792,9 +801,10 @@ def torrelay(target, key, fetch):
     q = f'[{target}]' if ip.version == 6 else target
     d = _json(fetch, f'https://onionoo.torproject.org/details?search={_q(q)}'
                      '&fields=nickname,or_addresses,exit_addresses,first_seen,last_seen,running,flags',
-              {}, 'onionoo.torproject.org') or {}
+              {}, 'onionoo.torproject.org')
+    d = _obj(d)
     out = []
-    for r in (d.get('relays') or [])[:200]:  # la recherche Onionoo est un préfixe : on garde l'IP exacte
+    for r in _objs(d.get('relays'))[:200]:  # la recherche Onionoo est un préfixe : on garde l'IP exacte
         addrs = [a.rsplit(':', 1)[0] for a in r.get('or_addresses') or []] + list(r.get('exit_addresses') or [])
         if not any(_ip_eq(a, ip) for a in addrs):
             continue
@@ -816,8 +826,8 @@ TYPO_ORDER = ('Common TLDs', 'Omission', 'Transposition', 'Repetition', 'Hyphena
 def typosquat(target, key, fetch):
     d = _json(fetch, f'https://dnstwister.report/api/fuzz/{target.encode().hex()}', {}, 'dnstwister.report') or {}
     cands = {}
-    for x in (d.get('fuzzy_domains') if isinstance(d, dict) else None) or []:
-        name = _clean(x.get('domain') if isinstance(x, dict) else '', 253).lower()
+    for x in _objs(_obj(d).get('fuzzy_domains')):
+        name = _clean(x.get('domain'), 253).lower()
         if x.get('fuzzer') != 'Original' and name != target and RE_DOMAIN.match(name):
             cands.setdefault(name, _clean(x.get('fuzzer'), 40) or '?')
     rank = {f: i for i, f in enumerate(TYPO_ORDER)}
@@ -829,10 +839,12 @@ def typosquat(target, key, fetch):
         except EnrichError:
             return None
 
+    names = [n for n, _ in todo]
     with ThreadPoolExecutor(4) as ex:  # 4 requêtes DNS à la fois : ~4 fois plus rapide, reste raisonnable
-        res = list(ex.map(resolve, [n for n, _ in todo]))
-    if todo and all(r is None for r in res):
-        raise EnrichError('Service injoignable : cloudflare-dns.com')
+        res = list(ex.map(resolve, names[:4]))
+        if names and all(r is None for r in res):  # DNS bloqué : on s'arrête là au lieu de 150 délais de 20 s
+            raise EnrichError('Service injoignable : cloudflare-dns.com')
+        res += list(ex.map(resolve, names[4:]))
     return [_f('domaine', name, 'domaine voisin enregistré (typosquatting)', 'possible', 'dnstwister + DNS',
                f'{fuzzer} ; résout vers {ips[0]}') for (name, fuzzer), ips in zip(todo, res) if ips]
 
@@ -869,7 +881,7 @@ def commoncrawl(target, key, fetch):
 def ransomlook(target, key, fetch):
     d = _json(fetch, f'https://www.ransomlook.io/api/search?q={_q(target)}', {}, 'ransomlook.io') or {}
     out = []
-    for p in (d.get('posts') if isinstance(d, dict) else None) or []:
+    for p in _objs(_obj(d).get('posts')):
         title = _clean(p.get('post_title'), 200)
         # la recherche est plein texte : on ne garde que les annonces dont le titre (ou le début) nomme le domaine
         if target not in title.lower() and not _clean(p.get('description'), 300).lower().startswith(target):
@@ -946,7 +958,7 @@ def entreprise(target, key, fetch):
     d = _json(fetch, f'https://recherche-entreprises.api.gouv.fr/search?q={_q(target)}&per_page=5', {},
               'recherche-entreprises.api.gouv.fr') or {}
     s, out = "Recherche d'entreprises (data.gouv)", []
-    for r in (d.get('results') if isinstance(d, dict) else None) or []:
+    for r in _objs(_obj(d).get('results')):
         nom = _clean(r.get('nom_complet'), 150)
         if not nom:
             continue
@@ -954,10 +966,10 @@ def entreprise(target, key, fetch):
         out.append(_f('organisation', nom, 'entreprise au nom proche (registre FR)', 'possible', s,
                       f'SIREN {_clean(r.get("siren"), 9)} ; créée le {_clean(r.get("date_creation"), 10) or "?"} ; '
                       f'{etat} ; activité {_clean(r.get("activite_principale"), 10) or "?"}'))
-        adr = _clean((r.get('siege') or {}).get('adresse'), 200)
+        adr = _clean(_obj(r.get('siege')).get('adresse'), 200)
         if adr:
             out.append(_f('adresse', adr, f'siège de {nom}', 'vérifié', s))
-        for p in (r.get('dirigeants') or [])[:5]:  # nom et rôle seulement : pas la date de naissance
+        for p in _objs(r.get('dirigeants'))[:5]:  # nom et rôle seulement : pas la date de naissance
             if p.get('type_dirigeant') == 'personne physique':
                 who = _clean(f'{p.get("prenoms") or ""} {p.get("nom") or ""}', 120)
                 if who:
@@ -1133,7 +1145,7 @@ MODULES = {
     'onion': {'label': 'Service .onion connu ? (AIL, CIRCL)', 'inputs': ('domain',), 'key': None,
               'service': 'onion.ail-project.org', 'fn': onion, 'when': lambda t: t.endswith('.onion')},
     'analytics': {'label': 'Identifiants Google Analytics / AdSense (page + archives)', 'inputs': ('domain',),
-                  'key': None, 'service': 'le domaine cible + web.archive.org', 'fn': analytics,
+                  'key': None, 'service': 'web.archive.org', 'fn': analytics,  # même verrou que « wayback »
                   'when': lambda t: not t.endswith('.onion')},
     'ytarchive': {'label': 'Vidéo YouTube : copies archivées, même supprimée', 'inputs': ('url',), 'key': None,
                   'service': 'findyoutubevideo.thetechrobo.ca', 'fn': ytarchive, 'when': lambda t: bool(_yt_id(t))},
