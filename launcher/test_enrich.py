@@ -105,7 +105,8 @@ def err(fn):
 assert kind_of('a@b.fr') == 'email' and kind_of('1.2.3.4') == 'ip' and kind_of('::1') == 'ip'
 assert kind_of('example.com') == 'domain' and kind_of('https://example.com/x') == 'url'
 assert kind_of('10 rue de Paris') == 'address'
-assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech']
+assert modules_for('example.com') == ['dns', 'rdap', 'crtsh', 'wayback', 'urlscan', 'otx', 'webtech', 'typosquat',
+                                     'commoncrawl', 'ransomlook', 'tweetfeed']
 assert modules_for('a@b.fr') == ['hibp', 'leakcheck', 'emailrep', 'gravatar', 'email_dns', 'hudsonrock', 'accounts']
 assert 'leakcheck' in modules_for('jdoe42')
 r = check('emailrep', 'a@b.fr', KEY, minimum=4)
@@ -186,7 +187,8 @@ assert kind_of('johndoe') == 'username' and kind_of('john_doe-1') == 'username' 
 assert kind_of('+33 6 12 34 56 78') == 'phone' and kind_of('0033-6.12.34.56.78') == 'phone'
 assert kind_of('+123') == 'address' and kind_of('0612345678') == 'phone' and kind_of('06 12 34 56 78') == 'phone' and kind_of('fe80::1%eth0') != 'ip'
 assert modules_for('johndoe') == ['leakcheck', 'nominatim', 'github', 'hudsonrock'] and modules_for('+33612345678') == ['phone']
-assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb', 'ipwhois', 'peeringdb', 'torrelay']
+assert modules_for('1.2.3.4') == ['rdap', 'otx', 'ipinfo', 'shodan', 'ptr', 'asn', 'internetdb', 'ipwhois', 'peeringdb',
+                                   'torrelay', 'tweetfeed']
 assert len(enrich._CC) >= 60 and {'33', '32', '41', '1', '44', '49', '34', '39', '212', '213', '216'} <= set(enrich._CC)
 
 DNS13 = {
@@ -502,3 +504,69 @@ assert [x['value'] for x in r] == ['relais Tor exact'] and r[0]['relation'] == '
 assert [x['value'] for x in run('torrelay', '2001:db8::5', None, fake_ip)] == ['relais Tor exact']
 assert {'ipwhois', 'peeringdb', 'torrelay'} <= set(modules_for('203.0.113.5'))
 print('OK - modules IP (ipwho.is, PeeringDB, Tor)')
+
+# Domaine : typosquatting, Common Crawl, RansomLook, TweetFeed ; .onion : AIL
+CC_API = 'https://index.commoncrawl.org/CC-MAIN-2026-47-index'
+cc_calls = []
+
+
+def fake_dom(url, headers):
+    if 'dnstwister.report/api/fuzz/' + 'example.com'.encode().hex() in url:
+        return json.dumps({'fuzzy_domains': [
+            {'domain': 'example.com', 'fuzzer': 'Original'}, {'domain': 'exampel.com', 'fuzzer': 'Transposition'},
+            {'domain': 'exanple.com', 'fuzzer': 'Bitsquatting'}, {'domain': 'example.net', 'fuzzer': 'Common TLDs'},
+            {'domain': 'exam ple.com', 'fuzzer': 'Various'}, {'domain': 'libre.com'}]}).encode()
+    if 'cloudflare-dns.com' in url:
+        hit = any(f'name={d}&' in url for d in ('exampel.com', 'exanple.com', 'example.net'))
+        return json.dumps({'Answer': [{'type': 1, 'data': '203.0.113.7'}] if hit else []}).encode()
+    if url.endswith('collinfo.json'):
+        return json.dumps([{'id': 'CC-MAIN-2026-47', 'cdx-api': CC_API}]).encode()
+    if url.startswith(CC_API):
+        cc_calls.append(url)
+        if 'vide.org' in url:
+            raise http(404)
+        if 'lent.org' in url and len(cc_calls) == 1:
+            raise http(504)
+        return (b'{"url": "https://example.com/", "timestamp": "20261106154953", "status": "200"}\n'
+                b'{"url": "https://example.com/", "timestamp": "20261107000000", "status": "200"}\n'
+                b'{"url": "javascript:alert(1)"}\nnot json\n')
+    if 'ransomlook.io/api/search' in url:
+        return json.dumps({'posts': [
+            {'post_title': 'Example Corp', 'description': 'example.com Revenue $1M', 'discovered': '2026-10-11 00:00',
+             'group_name': 'grp'},
+            {'post_title': 'Autre', 'description': 'clients : Example, example.com, ...', 'group_name': 'x'},
+            {'post_title': 'www.example.com leak', 'description': '', 'group_name': 'y'}]}).encode()
+    if 'tweetfeed.live/v1/month/domain' in url:
+        return json.dumps([{'value': 'example.com', 'date': '2026-11-09 00:00', 'tags': ['#phishing'], 'user': 'u1'},
+                           {'value': 'login.example.com', 'date': '2026-11-10', 'tags': [], 'user': 'u2'},
+                           {'value': 'notexample.com', 'date': '2026-11-10', 'tags': [], 'user': 'u3'}]).encode()
+    if 'tweetfeed.live/v1/month/ip' in url:
+        return json.dumps([{'value': '203.0.113.5', 'date': '2026-11-09', 'tags': ['#c2'], 'user': 'u'}]).encode()
+    if 'onion.ail-project.org' in url:
+        if 'a' * 56 in url:
+            return b'{"error": "domain not found"}'
+        return json.dumps({'first_seen': '2023-05-05', 'last_seen': '2026-11-01', 'titles': ['Accueil'],
+                           'tags': ['infoleak:automatic-detection="mail"']}).encode()
+    raise AssertionError(url)
+
+
+r = run('typosquat', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['example.net', 'exampel.com', 'exanple.com'], r  # trié : TLD, puis transposition...
+assert 'résout vers 203.0.113.7' in r[0]['detail']
+r = run('commoncrawl', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['https://example.com/'] and 'CC-MAIN-2026-47' in r[0]['detail'], r
+assert run('commoncrawl', 'vide.org', None, fake_dom) == []
+cc_calls.clear()
+assert len(run('commoncrawl', 'lent.org', None, fake_dom)) == 1 and len(cc_calls) == 2  # 504 puis 2e essai réussi
+r = run('ransomlook', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['Example Corp', 'www.example.com leak'] and 'grp' in r[0]['detail'], r
+r = run('tweetfeed', 'example.com', None, fake_dom)
+assert [x['value'] for x in r] == ['example.com', 'login.example.com'], r
+assert len(run('tweetfeed', '203.0.113.5', None, fake_dom)) == 1 and run('tweetfeed', '203.0.113.6', None, fake_dom) == []
+ON = 'duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion'
+r = run('onion', ON, None, fake_dom)
+assert [x['kind'] for x in r] == ['date', 'date', 'titre', 'alerte'] and r[3]['value'] == 'mail', r
+assert run('onion', 'a' * 56 + '.onion', None, fake_dom) == []
+assert 'onion' in modules_for(ON) and 'onion' not in modules_for('example.com')
+assert 'typosquat' not in modules_for(ON) and 'ne s\'applique pas' in err(lambda: run('onion', 'example.com', None, fake_dom))
+print('OK - modules domaine (typosquatting, Common Crawl, RansomLook, TweetFeed, .onion)')
