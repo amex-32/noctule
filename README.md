@@ -75,10 +75,13 @@ Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux
 
 - **Lanceur d'outils** en 3 colonnes (usage, outil, saisie) ; validation de la saisie ; aperçu de la commande (secrets masqués) ; sortie en direct ; bouton « Arrêter » qui coupe l'outil et tous ses sous-processus ; arrêt automatique d'un outil bloqué après 30 minutes.
 - **Rapport PDF** par lancement dans `Reports/<cible>/`, horodaté ; si l'outil produit son propre PDF (Blackbird, Maigret, user-scanner), il est conservé.
+- **Fichier / image** : métadonnées d'un fichier de votre ordinateur, sans rien envoyer (photo : appareil, date, position GPS avec bouton carte, image générée par IA ; PDF, Word, Excel, PowerPoint, OpenDocument : auteur, logiciel, dates), empreinte SHA-256, ajout à l'investigation ; liens vers Aperisolve et la recherche d'image inversée.
+- **Barre de recherche** : reconnaît aussi, sans rien envoyer, une clé d'API ou un jeton (GitHub, AWS, Stripe...), un IBAN, une empreinte (MD5, SHA, bcrypt), une carte bancaire, un JWT, des coordonnées GPS (motifs de pyWhat). Pour une clé ou un IBAN, aucun outil n'est proposé : rien ne part vers des sites tiers.
 - **Recherche par nom et prénom** : liens de recherche (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) et pseudos probables testés avec Sherlock et Maigret.
 - **« ★ Tous les outils »** : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés (avancement « Outil i/N » à l'écran ; la synthèse s'ouvre avec le bouton « Ouvrir la synthèse »).
 - **Dark web** : démarrage automatique de Tor (proxy SOCKS, port 9050) pour les outils concernés.
 - **Enrichissement passif**, lancé seulement après confirmation et sans aucun scan : DNS (DoH Cloudflare), RDAP, certificats crt.sh, Wayback Machine, Have I Been Pwned et Shodan (clé API), LeakCheck public (noms des fuites seulement, sans clé), EmailRep (clé gratuite), Gravatar, URLScan, AlienVault OTX, ipinfo, OpenStreetMap Nominatim, DNS de l'email, profil GitHub, numéro de téléphone (hors ligne), DNS inverse, ASN, technologies web. Les mentions de source (HIBP, OpenStreetMap, ipinfo...) sont affichées en bas de la page Enrichissement ; les conditions de ces services s'appliquent.
+- **Liens à ouvrir**, sans aucune requête : explorateurs crypto (mempool.space, Blockpath, Etherscan), bgp.he.net et Netcraft pour une IP ou un domaine, et pour des coordonnées GPS (« 48.8584, 2.2945 » ou position d'une photo) Street View, Google Earth, images satellite Copernicus et NASA Worldview.
 - **Gestionnaire d'outils** : état (installé, absent, système), version, installation des dépendances, plugins.
 - **Analyse** : corrélations automatiques (même pseudo sur plusieurs sites, email et pseudo, domaines...), suggestions à valider, analyse de plusieurs investigations par lots.
 - **Interface sombre** avec menu latéral, guide de démarrage au premier lancement, notifications non bloquantes.
@@ -94,8 +97,9 @@ Historique détaillé : [docs/CHANGELOG.md](docs/CHANGELOG.md) ; audit et feuill
 | Nom / Prénom | nom et prénom | recherche web (liens), Sherlock et Maigret sur pseudos probables |
 | Réseaux sociaux | profil Instagram | Toutatis, yesitsme (désactivés par défaut, voir plus bas) |
 | Téléphone | numéro (un 06/07 français est converti en format international) | PhoneInfoga |
-| Domaine / Web | domaine, URL | xurlfind3r, robofinder, bbot (Docker) |
+| Domaine / Web | domaine, URL | xurlfind3r, Photon (parcours du site, confirmation demandée), robofinder, bbot (Docker) |
 | Réseau | adresse IP, domaine | Nmap (scan actif, confirmation demandée), ngrok |
+| Vidéo | lien YouTube | Sous-titres YouTube (youtube-transcript-api), Commentaires YouTube (youtube-comment-downloader), Chat de direct YouTube (yt-dlp) |
 | Dark web | recherche sur Tor | OnionSearch, Darkdump, TorCrawl, TorBot, onioff, Katana, Darkus et d'autres (voir plus bas) |
 | Bibliothèques | à utiliser dans vos scripts | instagrapi (désactivé par défaut), twint, socid-extractor, stem, torrequest |
 
