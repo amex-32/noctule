@@ -75,6 +75,7 @@ Vérification réelle : seul **Windows** est testé en local par l'auteur. Linux
 
 - **Lanceur d'outils** en 3 colonnes (usage, outil, saisie) ; validation de la saisie ; aperçu de la commande (secrets masqués) ; sortie en direct ; bouton « Arrêter » qui coupe l'outil et tous ses sous-processus ; arrêt automatique d'un outil bloqué après 30 minutes.
 - **Rapport PDF** par lancement dans `Reports/<cible>/`, horodaté ; si l'outil produit son propre PDF (Blackbird, Maigret, user-scanner), il est conservé.
+- **Fichier / image** : métadonnées d'un fichier de votre ordinateur, sans rien envoyer (photo : appareil, date, position GPS avec bouton carte, image générée par IA ; PDF, Word, Excel, PowerPoint, OpenDocument : auteur, logiciel, dates), empreinte SHA-256, ajout à l'investigation ; liens vers Aperisolve et la recherche d'image inversée.
 - **Recherche par nom et prénom** : liens de recherche (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) et pseudos probables testés avec Sherlock et Maigret.
 - **« ★ Tous les outils »** : lance tous les outils d'une section à la suite, puis écrit une synthèse PDF avec tous les liens trouvés (avancement « Outil i/N » à l'écran ; la synthèse s'ouvre avec le bouton « Ouvrir la synthèse »).
 - **Dark web** : démarrage automatique de Tor (proxy SOCKS, port 9050) pour les outils concernés.
