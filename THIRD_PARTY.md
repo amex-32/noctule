@@ -13,6 +13,13 @@ Les licences ont été relevées le 5 décembre 2026, dans le fichier de licence
 | youtube-comment-downloader | [egbertbouman/youtube-comment-downloader](https://github.com/egbertbouman/youtube-comment-downloader) | MIT |
 | yt-dlp | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense |
 | Photon | [s0md3v/Photon](https://github.com/s0md3v/Photon) | GPL-3.0 |
+| osgint (catalogue de plugins) | [hippiiee/osgint](https://github.com/hippiiee/osgint) | MIT |
+| gitcolombo (catalogue de plugins) | [soxoj/gitcolombo](https://github.com/soxoj/gitcolombo) | MIT |
+| Masto (catalogue de plugins) | [C3n7ral051nt4g3ncy/Masto](https://github.com/C3n7ral051nt4g3ncy/Masto) | MIT |
+| Prot1ntelligence (catalogue de plugins) | [C3n7ral051nt4g3ncy/Prot1ntelligence](https://github.com/C3n7ral051nt4g3ncy/Prot1ntelligence) | MIT |
+| Instaloader (catalogue de plugins) | [instaloader/instaloader](https://github.com/instaloader/instaloader) | MIT |
+| gallery-dl (catalogue de plugins) | [mikf/gallery-dl](https://github.com/mikf/gallery-dl) | GPL-2.0 |
+| dnstwist (catalogue de plugins) | [elceef/dnstwist](https://github.com/elceef/dnstwist) | Apache-2.0 |
 | GitSint | [N0rz3/GitSint](https://github.com/N0rz3/GitSint) | GPL-3.0 |
 | Blackbird | [p1ngul1n0/blackbird](https://github.com/p1ngul1n0/blackbird) | aucune licence déclarée |
 | user-scanner | [kaifcodec/user-scanner](https://github.com/kaifcodec/user-scanner) | MIT |

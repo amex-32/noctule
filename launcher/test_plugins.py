@@ -196,7 +196,14 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # catalogue : local livré valide (exemple marqué), entrées invalides ignorées, écriture non approuvée
     shipped = pl.local_catalog(INPUTS)
-    assert shipped and all(e['example'] for e in shipped) and all(not pl.validate(e['manifest'], INPUTS) for e in shipped)
+    assert shipped and all(not pl.validate(e['manifest'], INPUTS) for e in shipped)
+    assert [e['manifest']['id'] for e in shipped if e['example']] == ['socialscan']
+    assert all(e['manifest'].get('install', {}).get('pip', '==').count('==') == 1 for e in shipped)  # versions figées
+    # cible toujours passée en argument séparé, jamais collée dans du code « python -c »
+    for e in shipped:
+        cmd = e['manifest']['cmd']
+        if '-c' in cmd:
+            assert '{target}' not in cmd[cmd.index('-c') + 1] and cmd[-1] == '{target}', e['manifest']['id']
     cat = pl.parse_catalog({'plugins': [{'manifest': GOOD}, {'manifest': dict(GOOD, cmd=[])}, 5, {}]}, INPUTS)
     assert len(cat) == 1 and cat[0]['example'] is False
     assert pl.parse_catalog([], INPUTS) == [] and pl.parse_catalog({'plugins': 3}, INPUTS) == []
