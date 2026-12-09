@@ -78,6 +78,7 @@ Real-world verification: only **Windows** is tested locally by the author. Linux
 - **Tool launcher** with 3 columns (use case, tool, input); input validation; command preview (secrets masked); live output; a "Stop" button that kills the tool and all its subprocesses; automatic stop of a stuck tool after 30 minutes.
 - **PDF report** per run in `Reports/<target>/`, timestamped; if the tool produces its own PDF (Blackbird, Maigret, user-scanner), it is kept.
 - **File / image**: metadata of a file on your computer, nothing is sent (photo: camera, date, GPS position with a map button, AI-generated image; PDF, Word, Excel, PowerPoint, OpenDocument: author, software, dates), SHA-256 hash, add to the investigation; links to Aperisolve and reverse image search.
+- **Search bar**: also recognises, without sending anything, an API key or token (GitHub, AWS, Stripe...), an IBAN, a hash (MD5, SHA, bcrypt), a bank card, a JWT, GPS coordinates (pyWhat patterns). For a key or an IBAN, no tool is offered: nothing goes to third-party sites.
 - **First name / last name search**: search links (Google, LinkedIn, Facebook, Pages Blanches, Pappers, Societe.com...) and likely usernames tested with Sherlock and Maigret.
 - **"★ All tools"**: runs every tool of a section one after the other, then writes a PDF summary with all the links found (progress "Tool i/N" on screen; open the summary with the "Open the summary" button).
 - **Dark web**: automatic start of Tor (SOCKS proxy, port 9050) for the tools that need it.
