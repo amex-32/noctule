@@ -468,3 +468,21 @@ assert settings.get('x', 'v', _ini) == 'é'
 open(_ini, 'w', encoding='utf-8').write('pas de section\n')
 assert settings.get('x', 'v', _ini) == '' and security.config_secrets(_ini) == []
 print('OK - config.ini tolérant')
+
+# ipinfo dans IP / Réseau : IP gardée, plage refusée, sortie lisible sans réseau
+import contextlib
+import io as _io
+import json as _json
+import ip_info
+assert by_name['ipinfo']['cat'] == 'Réseau'
+assert ip_info.resolve(' 8.8.8.8 ') == '8.8.8.8'
+try:
+    ip_info.resolve('10.0.0.0/24')
+    raise AssertionError('une plage doit être refusée')
+except ValueError:
+    pass
+_buf = _io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    ip_info.main('8.8.8.8', lambda url, h: _json.dumps({'country': 'US', 'org': 'AS15169 Google LLC'}).encode())
+assert 'situé en : US' in _buf.getvalue() and 'AS15169' in _buf.getvalue()
+print('OK - ipinfo (IP / Réseau)')
