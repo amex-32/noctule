@@ -530,7 +530,12 @@ EN = {
     'Recherche de sites .onion par mot-clé (titre, description, lien .onion).': 'Searches .onion sites by keyword (title, description, .onion link).',
     'IA locale : garder le modèle en mémoire (ex. 5m ; 0 = libérer aussitôt)': 'Local AI: keep the model in memory (e.g. 5m; 0 = free it right away)',
     'Réseau': 'Network',
+    'Copier la valeur': 'Copy value',
+    'Copier la ligne': 'Copy row',
     'Infos sur le numéro (pays, opérateur, liens de recherche).': 'Info about the number (country, carrier, search links).',
+    "Localisation approximative, pays, opérateur et nom d'hôte d'une IP (ipinfo.io, sans clé). "
+    "Un domaine est d'abord résolu en IP.": 'Approximate location, country, provider and hostname of an IP '
+    '(ipinfo.io, no key). A domain is resolved to an IP first.',
     'Expose un port local sur Internet (nécessite un compte ngrok). Bouton Arrêter pour couper.': 'Exposes a local port on the Internet (requires an ngrok account). Stop button to cut it.',
     'Collecte continue de sources .onion. Configuration manuelle (ElasticSearch...).': 'Continuous collection of .onion sources. Manual configuration (ElasticSearch...).',
     'non approuvé': 'not approved',

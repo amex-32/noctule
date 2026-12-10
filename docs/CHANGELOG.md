@@ -2,6 +2,18 @@
 
 ## Non publié
 
+## v3.6.0 (2026-12-10)
+
+- IP / Réseau : nouvel outil **ipinfo** (localisation approximative, pays, opérateur, nom d'hôte ; sans clé). Un domaine est d'abord résolu en IP ; une plage est refusée.
+- Enrichissement et Fichier / image : résultats copiables (Ctrl+C ou Cmd+C copie la valeur ; clic droit : « Copier la valeur » ou « Copier la ligne »).
+- Enrichissement : nouveaux modules adresse crypto (BTC, ETH, solde BlockCypher), ipwho.is, PeeringDB, relais Tor (Onionoo), typosquatting (dnstwister), Common Crawl, RansomLook, TweetFeed, .onion (AIL), YouTube archivée, entreprises françaises ; liens pré-remplis (crypto, IP, domaine, coordonnées GPS).
+- Nouvelle page **Fichier / image** (menu Analyse) : métadonnées locales (EXIF, GPS, prompt IA, PDF, Office, OpenDocument), hors ligne ; rien n'est envoyé.
+- Nouvelle section **Vidéo** : sous-titres, commentaires et chat de direct YouTube.
+- Web : Photon et identifiants Analytics ; Recherche rapide reconnaît clés d'API, jetons, IBAN, empreintes, cartes (pyWhat) ; 7 outils comptes et réseaux au catalogue de plugins.
+- Les scans actifs (Photon, Nmap) ne sont plus lancés dans les séries « Tous les outils ».
+- Rapports PDF : nouvelle mise en page (couverture, en-tête/pied de page) ; colonnes à la bonne largeur, plus de mots coupés.
+- Aperçu social : Noctule au lieu de Sonar.
+
 ## v3.5.0 (2026-12-09)
 
 - Enrichissement : les modules tournent en parallèle (8 à la fois, jamais deux appels simultanés vers le même service) ; chaque résultat s'affiche dès qu'il arrive ; délai global de 60 s, au-delà le module affiche « Délai dépassé ».
