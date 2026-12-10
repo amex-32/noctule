@@ -140,6 +140,38 @@ def scrolled(master, widget_cls, **kw):
     return frame, w
 
 
+def tree_text(tree, col=None):
+    """Texte des lignes sélectionnées : la colonne col seule, sinon toute la ligne (tabulations), une ligne par entrée."""
+    cols = list(tree['columns'])
+    rows = [tree.item(i, 'values') for i in tree.selection()]
+    if col is not None:
+        return '\n'.join(str(r[cols.index(col)]) for r in rows if r)
+    return '\n'.join('\t'.join(str(v) for v in r) for r in rows if r)
+
+
+def copyable(tree, col):
+    """Ctrl+C (Cmd+C sur Mac) copie la colonne col des lignes sélectionnées ; clic droit : copier la valeur ou la ligne."""
+    def copy(text):
+        if text:
+            tree.clipboard_clear()
+            tree.clipboard_append(text)
+
+    menu = tk.Menu(tree, tearoff=0)
+    menu.add_command(label=tr('Copier la valeur'), command=lambda: copy(tree_text(tree, col)))
+    menu.add_command(label=tr('Copier la ligne'), command=lambda: copy(tree_text(tree)))
+
+    def popup(e):
+        row = tree.identify_row(e.y)
+        if row and row not in tree.selection():
+            tree.selection_set(row)
+        if tree.selection():
+            menu.tk_popup(e.x_root, e.y_root)
+
+    mac = tree.tk.call('tk', 'windowingsystem') == 'aqua'
+    tree.bind('<Command-c>' if mac else '<Control-c>', lambda e: copy(tree_text(tree, col)))
+    tree.bind('<Button-2>' if mac else '<Button-3>', popup)
+
+
 def text_dialog(root, title, intro, text, ok='Envoyer', cancel='Annuler'):
     """Fenêtre modale qui montre un texte long (ex. ce qui sera envoyé) ; True si l'utilisateur valide."""
     top = tk.Toplevel(root)
