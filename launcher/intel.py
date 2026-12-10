@@ -83,6 +83,7 @@ class EnrichPage(ttk.Frame):
         self.tree.tag_configure('vide', foreground=theme.C['muted'])
         self.tree.tag_configure('erreur', foreground=theme.C['danger'])
         self.tree.bind('<Double-1>', self.open_row)
+        theme.copyable(self.tree, 'valeur')
         frame.pack(fill='both', expand=True, padx=16, pady=(0, 4))
         # mentions exigées par les conditions des services (HIBP : CC BY 4.0 avec lien ; OSM ; ipinfo)
         ttk.Label(self, text=tr("Sources : Have I Been Pwned (haveibeenpwned.com, CC BY 4.0) · Shodan · ipinfo.io · © les contributeurs d'OpenStreetMap · crt.sh · Internet Archive · URLScan · AlienVault OTX"), style='Muted.TLabel', wraplength=800,
@@ -281,6 +282,7 @@ class FilePage(ttk.Frame):
             self.tree.column(cid, width=w, anchor='w')
         for conf, col in theme.CONF.items():
             self.tree.tag_configure(conf, foreground=col)
+        theme.copyable(self.tree, 'valeur')
         frame.pack(fill='both', expand=True, padx=16, pady=(0, 4))
         ttk.Label(self, text=tr('Analyse en ligne'), style='H2.TLabel').pack(anchor='w', padx=16, pady=(8, 0))
         ttk.Label(self, style='Muted.TLabel', wraplength=800, justify='left',

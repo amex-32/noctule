@@ -208,6 +208,10 @@ TOOLS = [
      # -v et --stats-every : ports trouvés et avancement affichés pendant le scan (sinon rien avant la fin)
      'cmd': ['nmap', '--unprivileged', '-Pn', '-sT', '-sV', '-T4', '-v', '--stats-every', '30s',
              '{target}'], 'active': True},
+    {'name': 'ipinfo', 'cat': 'Réseau', 'input': 'host', 'folder': None,
+     'desc': "Localisation approximative, pays, opérateur et nom d'hôte d'une IP (ipinfo.io, sans clé). "
+             "Un domaine est d'abord résolu en IP.",
+     'cmd': ['python', os.path.join(HERE, 'ip_info.py'), '{target}']},
     {'name': 'ngrok', 'cat': 'Réseau', 'input': 'port', 'folder': None,
      'desc': "Expose un port local sur Internet (nécessite un compte ngrok). Bouton Arrêter pour couper.",
      'cmd': ['ngrok', 'http', '{target}', '--log', 'stdout'], 'timeout': None},

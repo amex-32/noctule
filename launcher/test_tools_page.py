@@ -289,5 +289,17 @@ btns[0].invoke()  # pivot : prépare l'analyse, n'envoie rien
 assert ep.var.get() == '1.2.3.4' and ep.target == '1.2.3.4' and not asked
 ep.destroy()
 assert len(ol.TOOLS) == n_tools  # la page n'ajoute aucun outil au lanceur
+# résultats copiables : valeur seule ou ligne entière, et Ctrl+C
+_f, _t = theme.scrolled(root, theme.ttk.Treeview, columns=('type', 'valeur'), show='headings')
+theme.copyable(_t, 'valeur')
+_a = _t.insert('', 'end', values=('adresse', 'Brisbane, Queensland'))
+_b = _t.insert('', 'end', values=('pays', 'AU'))
+_t.selection_set((_a, _b))
+assert theme.tree_text(_t, 'valeur') == 'Brisbane, Queensland\nAU'
+assert theme.tree_text(_t) == 'adresse\tBrisbane, Queensland\npays\tAU'
+_t.selection_set(_b)
+[w for w in _t.winfo_children() if isinstance(w, tk.Menu)][0].invoke(0)  # « Copier la valeur »
+assert root.clipboard_get() == 'AU'
+_f.destroy()
 root.destroy()
 print('test_tools_page OK')
