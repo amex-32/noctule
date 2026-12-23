@@ -1193,12 +1193,12 @@ class App(tk.Tk):
                 name=target, target=target, categories=categories,
                 scope=f"Autorisation confirmée par l'utilisateur le {store.now()}"))
         elif inv['target'].lower() != target.lower():
-            # autre identifiant (téléphone, IP…) de la même personne : rattaché à la cible dans le graphe
+            # autre identifiant (téléphone, IP…) : rattaché à la cible ; lien « possible », rien ne le prouve encore
             root = self.db.add_entity(inv['id'], 'cible', inv['target'], 'vérifié', 'saisie')
             eid = self.db.add_entity(inv['id'], enrich.ROOT_KIND.get(enrich.kind_of(target), 'autre'), target,
                                      'vérifié', 'saisie')
             if eid != root:
-                self.db.link(inv['id'], root, eid, 'identifiant', 'vérifié', 'saisie')
+                self.db.link(inv['id'], root, eid, 'identifiant', 'possible', 'saisie')
         self.set_active(inv['id'])
         return inv['id']
 

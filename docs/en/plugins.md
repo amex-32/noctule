@@ -80,7 +80,8 @@ A plugin becomes a tool of the Search page only if it is **valid, approved and e
 - **Add a plugin…**: choose a `.json` file. It is validated then copied to `plugins/<id>.json`, not approved.
   If the `id` already exists, Noctule asks for confirmation before replacing it (a new approval is needed).
 - **Catalog…**: lists `plugins/catalog.json` (shipped: osgint, gitcolombo, Masto, Prot1ntelligence, Instaloader, Osintgram, gallery-dl,
-  dnstwist, and Socialscan marked "example"; pinned versions, tried on 2026-12-09). "Add" writes the manifest,
+  dnstwist, and Socialscan marked "example"; pinned pip versions, tried on 2026-12-09;
+  osgint, Prot1ntelligence and Osintgram come from Git, not pinned; Osintgram not tried yet). "Add" writes the manifest,
   not approved, without downloading or running anything.
 - Remote catalog: set `catalog_url` in the `[plugins]` section of `config.ini` (Settings), then
   "Download remote catalog…" (confirmation with the address). Only https addresses on

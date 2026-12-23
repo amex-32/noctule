@@ -499,7 +499,7 @@ with tempfile.TemporaryDirectory() as _d:
     assert _a == _b and len(_app.db.search()) == 1
     _ents = {e['kind']: e['value'] for e in _app.db.entities(_a)}
     assert _ents == {'cible': 'jean@exemple.fr', 'téléphone': '+33612345678'}, _ents
-    assert len(_app.db.links(_a)) == 1
+    assert [l['confidence'] for l in _app.db.links(_a)] == ['possible']  # même enquête, pas une preuve de lien
     _app.set_active(None)  # « Fermer » : la recherche suivante ouvre sa propre enquête
     _c = ol.App.ensure_investigation(_app, '1.2.3.4', confirmed=True)
     assert _c != _a
