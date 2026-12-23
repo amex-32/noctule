@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Recherche et Enrichissement : une recherche lancée avec une investigation ouverte y est rattachée ; l'identifiant est relié à la cible dans le graphe (lien « possible »). Le cadre légal n'est demandé qu'à la création de l'investigation. Bouton **Fermer** : la recherche suivante ouvre sa propre investigation.
+- Catalogue de plugins : **Osintgram** (profil Instagram public ; clé HikerAPI payante ou session instagrapi).
+
 ## v3.6.0 (2026-12-10)
 
 - IP / Réseau : nouvel outil **ipinfo** (localisation approximative, pays, opérateur, nom d'hôte ; sans clé). Un domaine est d'abord résolu en IP ; une plage est refusée.

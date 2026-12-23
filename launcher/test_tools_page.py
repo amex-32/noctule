@@ -234,6 +234,7 @@ known = [None]
 app.db = type('DB', (), {'get': staticmethod(invs.get), 'by_target': staticmethod(lambda t: known[0])})
 made, pages_shown, adv = [], [], []
 app.ensure_investigation = lambda t, c='', confirmed=False: made.append(confirmed) or 'newid'
+app.open_investigation = lambda t: known[0]
 app.show = lambda n: pages_shown.append(n)
 app.pages = {'settings': type('SP', (), {'ESSENTIAL': {('ai', 'api_key')}, 'show_advanced': lambda s: adv.append(1)})()}
 app.active = None
