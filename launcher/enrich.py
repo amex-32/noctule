@@ -93,6 +93,10 @@ def kind_label(kind):
             'domain': tr('domaine'), 'email': tr('e-mail'), 'url': tr('URL'),
             'crypto': tr('adresse crypto')}.get(kind, kind)
 
+# type de cible (kind_of) -> type d'entité du graphe
+ROOT_KIND = {'email': 'email', 'ip': 'ip', 'domain': 'domaine', 'url': 'url', 'address': 'adresse',
+             'username': 'pseudo', 'phone': 'téléphone', 'crypto': 'crypto'}
+
 
 def kind_of(target):
     t = str(target or '').strip()
