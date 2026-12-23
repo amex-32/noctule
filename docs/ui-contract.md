@@ -17,7 +17,9 @@ Objet `app` (fenêtre principale, `osint_launcher.App`) :
 | `app.ui(fn, *args)` | exécute `fn(*args)` sur le fil Tk (sûr depuis un autre fil) |
 | `app.notify(text, level='info')` | bandeau non bloquant (`info`, `ok`, `error`), fil Tk seulement (sinon `app.ui(app.notify, ...)`) ; facultatif pour les pages (`pages._notify`) |
 | `app.secrets()` | valeurs de `config.ini` à masquer (à passer à `exports.write`, à `security.redact`) |
-| `app.ensure_investigation(target, categories='')` | investigation active sur la cible ; la crée après confirmation du cadre légal ; `None` si refus |
+| `app.open_investigation(target)` | investigation où ranger une recherche : l'active, sinon la plus récente sur la cible, sinon `None` |
+| `app.ensure_investigation(target, categories='', confirmed=False)` | rend active et retourne l'investigation de `open_investigation` (un autre identifiant est relié à la cible, lien « possible ») ; s'il n'y en a pas, la crée après confirmation du cadre légal (`confirmed` : déjà demandée) ; `None` si refus |
+| `app.close_investigation()` | plus d'investigation active : la recherche suivante ouvre la sienne |
 | `app.fonts` | `{'base','title','h2','mono','big'}` |
 | `app.L` | module `osint_launcher` : `TOOLS`, `CATEGORIES`, `INPUTS`, `tool_folder`, `install_command`, `open_console`, `open_path`, `resolve_exe`, `REPORT_DIR`, `rr` (`report_runner`) |
 | `app.log` | `logging.Logger` (secrets masqués) |

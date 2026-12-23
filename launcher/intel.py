@@ -24,8 +24,7 @@ import settings
 import theme
 from i18n import tr
 
-ROOT_KIND = {'email': 'email', 'ip': 'ip', 'domain': 'domaine', 'url': 'url', 'address': 'adresse',
-             'username': 'pseudo', 'phone': 'téléphone', 'crypto': 'crypto'}
+ROOT_KIND = enrich.ROOT_KIND
 NOCONSOLE = 0x08000000 if os.name == 'nt' else 0
 
 
@@ -144,7 +143,7 @@ class EnrichPage(ttk.Frame):
         target = self.target
         services = '\n'.join(f"- {enrich.service_of(m, target)}" for m in chosen)
         text = tr("Services qui seront contactés :\n{services}\n\nDonnée envoyée : {target}\n\nEn lançant, vous acceptez les conditions d'utilisation de ces services (liens dans Paramètres et docs/LEGAL.md).", services=services, target=target)
-        new = self.app.db.by_target(target) is None  # investigation à créer : cadre légal et envoi, une seule question
+        new = self.app.open_investigation(target) is None  # investigation à créer : cadre légal et envoi, une seule question
         if new:
             text = self.app.L.CONSENT.format(target) + '\n\n' + text
         if not messagebox.askyesno(tr('Cadre légal et envoi') if new else tr("Confirmer l'envoi"), text):
