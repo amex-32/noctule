@@ -109,6 +109,24 @@
     },
     {
       "manifest": {
+        "id": "osintgram",
+        "name": "Osintgram (profil)",
+        "category": "Réseaux sociaux",
+        "version": "2.0",
+        "input": "pseudo",
+        "description": "Profil Instagram public en JSON : bio, liens, compteurs, email et téléphone publics, pays et date de création du compte. Après « Installer » : python -m pip install -r requirements.txt dans le dossier de l'outil, puis une clé HikerAPI (payante) dans config/credentials.ini ou une session instagrapi (scripts/instagrapi_login.py).",
+        "folder": "Osintgram",
+        "cmd": ["python", "-c", "import sys, json; from src.osint_service import build_service; s = build_service(sys.argv[1]); print(json.dumps({'profil': s.get_user_info(), 'a_propos': s.get_account_about()}, ensure_ascii=False, indent=2, default=str))", "{target}"],
+        "timeout": 300,
+        "install": {"git": "https://github.com/Datalux/Osintgram"},
+        "terms": "Interroge des sites tiers. N'utilise cet outil que dans un cadre légal et sur des cibles que tu as le droit d'étudier. Collecte contraire aux conditions de Meta. HikerAPI est payant à la requête ; avec instagrapi, n'utilise pas ton compte Instagram principal. Les résultats contiennent des données personnelles (RGPD).",
+        "source": "https://github.com/Datalux/Osintgram",
+        "license": "GPL-3.0",
+        "outputs": ["text"]
+      }
+    },
+    {
+      "manifest": {
         "id": "gallery-dl",
         "name": "gallery-dl (liens des médias)",
         "category": "Réseaux sociaux",

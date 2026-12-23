@@ -824,7 +824,9 @@ class App(tk.Tk):
         top = ttk.Frame(body)
         top.pack(fill='x', padx=16, pady=(8, 0))
         ttk.Button(top, text=tr('Notifications'), command=self.show_notifications).pack(side='right')
-        ttk.Label(top, textvariable=self.active_var, style='Muted.TLabel').pack(side='right', padx=12)
+        self.close_inv_btn = ttk.Button(top, text=tr('Fermer'), command=self.close_investigation)
+        self.close_inv_btn.pack(side='right', padx=(4, 0))
+        ttk.Label(top, textvariable=self.active_var, style='Muted.TLabel').pack(side='right', padx=(12, 0))
         self.content = ttk.Frame(body)
         self.content.pack(fill='both', expand=True)
         search = ttk.Frame(self.content)
@@ -1114,6 +1116,7 @@ class App(tk.Tk):
         self.active = inv['id'] if inv else None
         self.active_var.set(tr('Investigation active : {v} ({v2})', v=inv['name'], v2=inv['target']) if inv
                             else tr('Aucune investigation active'))
+        self.close_inv_btn.state(['!disabled'] if inv else ['disabled'])
         page = self.pages.get(self.page_name)
         if page is not None and hasattr(page, 'refresh'):
             page.refresh()
@@ -1182,15 +1185,31 @@ class App(tk.Tk):
     def ensure_investigation(self, target, categories='', confirmed=False):
         """Investigation active sur la cible ; créée après confirmation du cadre légal (confirmed : déjà demandée
         dans une boîte de dialogue groupée). None si refus."""
-        inv = self.db.by_target(target)
+        inv = self.open_investigation(target)
         if inv is None:
             if not confirmed and not messagebox.askyesno(tr('Cadre légal'), CONSENT.format(target)):
                 return None
             inv = self.db.get(self.db.create(
                 name=target, target=target, categories=categories,
                 scope=f"Autorisation confirmée par l'utilisateur le {store.now()}"))
+        elif inv['target'].lower() != target.lower():
+            # autre identifiant (téléphone, IP…) de la même personne : rattaché à la cible dans le graphe
+            root = self.db.add_entity(inv['id'], 'cible', inv['target'], 'vérifié', 'saisie')
+            eid = self.db.add_entity(inv['id'], enrich.ROOT_KIND.get(enrich.kind_of(target), 'autre'), target,
+                                     'vérifié', 'saisie')
+            if eid != root:
+                self.db.link(inv['id'], root, eid, 'identifiant', 'vérifié', 'saisie')
         self.set_active(inv['id'])
         return inv['id']
+
+    def open_investigation(self, target):
+        """Investigation où ranger une recherche : l'active (enquête sur une personne, plusieurs identifiants),
+        sinon la plus récente sur cette cible."""
+        inv = self.db.get(self.active) if self.active else None
+        return inv if inv and not inv['archived'] else self.db.by_target(target)
+
+    def close_investigation(self):
+        self.set_active(None)  # la prochaine recherche ouvre sa propre investigation
 
     def refresh_tools(self):
         sel = self.cat_list.curselection()

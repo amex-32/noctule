@@ -486,3 +486,21 @@ with contextlib.redirect_stdout(_buf):
     ip_info.main('8.8.8.8', lambda url, h: _json.dumps({'country': 'US', 'org': 'AS15169 Google LLC'}).encode())
 assert 'situé en : US' in _buf.getvalue() and 'AS15169' in _buf.getvalue()
 print('OK - ipinfo (IP / Réseau)')
+
+# investigation active : un 2e identifiant (téléphone) s'ajoute à la même enquête, rattaché à la cible
+import store as _store  # noqa: E402
+import types as _types  # noqa: E402
+with tempfile.TemporaryDirectory() as _d:
+    _app = _types.SimpleNamespace(db=_store.Store(os.path.join(_d, 'n.db')), active=None)
+    _app.set_active = lambda i: setattr(_app, 'active', i)
+    _app.open_investigation = lambda t: ol.App.open_investigation(_app, t)
+    _a = ol.App.ensure_investigation(_app, 'jean@exemple.fr', confirmed=True)
+    _b = ol.App.ensure_investigation(_app, '+33612345678')
+    assert _a == _b and len(_app.db.search()) == 1
+    _ents = {e['kind']: e['value'] for e in _app.db.entities(_a)}
+    assert _ents == {'cible': 'jean@exemple.fr', 'téléphone': '+33612345678'}, _ents
+    assert len(_app.db.links(_a)) == 1
+    _app.set_active(None)  # « Fermer » : la recherche suivante ouvre sa propre enquête
+    _c = ol.App.ensure_investigation(_app, '1.2.3.4', confirmed=True)
+    assert _c != _a
+print('OK - plusieurs identifiants dans une investigation')
