@@ -1,6 +1,6 @@
 """Captures de la doc (docs/images) avec des données fictives, dans une base temporaire : jamais Data/ ni Reports/ réels.
 Usage (Windows, écran d'au moins 1150 px de large) : python docs/make_screenshots.py launcher docs/images"""
-import ctypes, datetime, os, sqlite3, sys, tempfile, time
+import ctypes, datetime, os, re, sqlite3, sys, tempfile, time
 from ctypes import wintypes
 
 LAUNCHER, OUT = sys.argv[1], sys.argv[2]
@@ -75,9 +75,21 @@ app.attributes('-topmost', True)
 app.set_active(soc)
 
 
+def mask_user(widget):
+    """Masque le nom du compte Windows dans les chemins affichés (C:\\Users\\nom) : les captures sont publiques."""
+    for w in widget.winfo_children():
+        if w.winfo_class() in ('Label', 'TLabel'):
+            old = str(w.cget('text'))
+            new = re.sub(r'(?i)([a-z]:[\\/]users[\\/])[^\\/]+', r'\1utilisateur', old)
+            if new != old:
+                w.configure(text=new)
+        mask_user(w)
+
+
 def grab(name):
     for _ in range(15):
         app.update(); time.sleep(0.1)
+    mask_user(app); app.update()
     r = wintypes.RECT()
     hwnd = ctypes.windll.user32.GetParent(app.winfo_id())
     ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(r), ctypes.sizeof(r))
